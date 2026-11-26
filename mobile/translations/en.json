@@ -531,7 +531,6 @@
 		"validation": {
 			"prosthesis": "Select the prosthesis related to the incident.",
 			"type": "Select the incident type.",
-			"description": "Enter an incident description.",
 			"intensity": "Set the problem intensity from 1 to 10.",
 			"point": "Mark the affected area on the diagram.",
 			"time": "Enter time in HH:MM format.",

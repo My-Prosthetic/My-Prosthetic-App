@@ -484,10 +484,6 @@ export default function NewIncidentScreen() {
 			Alert.alert(t("common.error"), t("newIncident.validation.type"))
 			return
 		}
-		if (!description.trim()) {
-			Alert.alert(t("common.error"), t("newIncident.validation.description"))
-			return
-		}
 		if (!hideIntensity && intensity < 1) {
 			Alert.alert(t("common.error"), t("newIncident.validation.intensity"))
 			return

@@ -530,7 +530,6 @@
 		"validation": {
 			"prosthesis": "Wybierz protezę powiązaną z incydentem.",
 			"type": "Wybierz typ incydentu.",
-			"description": "Wpisz opis incydentu.",
 			"intensity": "Określ natężenie problemu w skali od 1 do 10.",
 			"point": "Zaznacz miejsce dolegliwości na schemacie.",
 			"time": "Podaj godzinę w formacie GG:MM.",
