@@ -35,12 +35,13 @@ export default function SignUpScreen() {
 		const trimmedFirstName = firstName.trim()
 		const trimmedLastName = lastName.trim()
 		const trimmedEmail = email.trim()
+		const name = [trimmedFirstName, trimmedLastName].filter(Boolean).join(" ")
 
-		if (!trimmedFirstName || !trimmedLastName || !trimmedEmail || !password || !repeatPassword) {
+		if (!trimmedFirstName || !trimmedEmail || !password || !repeatPassword) {
 			return t("signup.validation.required")
 		}
 
-		if (`${trimmedFirstName} ${trimmedLastName}`.length > 255) {
+		if (name.length > 255) {
 			return t("signup.validation.nameTooLong")
 		}
 
@@ -70,7 +71,7 @@ export default function SignUpScreen() {
 		setErrorMessage("")
 		try {
 			const result = await authService.register({
-				name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+				name: [firstName.trim(), lastName.trim()].filter(Boolean).join(" "),
 				email,
 				password,
 				password_confirmation: repeatPassword,
@@ -128,7 +129,7 @@ export default function SignUpScreen() {
 
 					{/* Pole Nazwisko */}
 					<View style={styles.inputGroup}>
-						<ThemedText tx="signup.lastName" variant="H1" colorName="blue2" />
+						<ThemedText tx="signup.lastNameOptional" variant="H1" colorName="blue2" />
 						<ThemedInput
 							variant="regular"
 							value={lastName}
