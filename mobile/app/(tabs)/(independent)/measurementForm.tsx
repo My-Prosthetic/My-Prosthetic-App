@@ -2,6 +2,9 @@ import React from "react"
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useTheme } from "@/context/ThemeContext"
+import { useTranslation } from "react-i18next"
+
+import { ThemedInput } from "@/src/components/ThemedInput"
 import { ThemedDialog } from "@/src/components/ThemedDialog"
 import { DatePickerModal } from "@/src/components/DatePicker"
 import { HourPickerModal } from "@/src/components/HourPicker"
@@ -23,6 +26,7 @@ export default function AddMeasurementScreen() {
 	const measureId = Array.isArray(measureIdParam) ? measureIdParam[0] : measureIdParam
 	const form = useMeasurementForm(measureId)
 	const { colors } = useTheme()
+	const { t } = useTranslation()
 	const { width: windowWidth } = useWindowDimensions()
 	const router = useRouter()
 
@@ -145,6 +149,22 @@ export default function AddMeasurementScreen() {
 						]}
 						leftChild={<IconPlus color={colors.blue2} width={18} height={18} />}
 						centerChild={<ThemedText tx="measurements.addLevel" variant="H2" colorName="blue2" />}
+					/>
+				</View>
+
+				<View style={{ flexDirection: "column", gap: 12, width: "100%" }}>
+					<ThemedText
+						tx="measurements.description"
+						variant="H1"
+						colorName="blue2"
+						style={[styles.sectionTitle, { alignSelf: "flex-start" }]}
+					/>
+					<ThemedInput
+						variant="note"
+						value={form.note}
+						onChangeText={form.setNote}
+						viewStyle={{ backgroundColor: colors.bg_0 }}
+						placeholder={t("newProsthesis.notesPlaceholder")}
 					/>
 				</View>
 

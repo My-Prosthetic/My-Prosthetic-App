@@ -247,12 +247,15 @@ export default function MeasurementHistoryScreen() {
 						<ThemedText variant="H1" colorName="blue2" tx="measurements.history.points" />
 						<View style={styles.checkboxesList}>
 							{LEVELS.map((level) => (
-								<ThemedCheckbox
-									key={level}
-									label={`L${level}`}
-									checked={selectedLevels[level]}
-									onPress={() => toggleLevel(level)}
-								/>
+								<View style={{ flexDirection: "column", alignItems: "center" }} key={level}>
+									<ThemedCheckbox
+										checked={selectedLevels[level]}
+										onPress={() => toggleLevel(level)}
+									/>
+									<ThemedText variant="H2" colorName="blue2">
+										{`L${level}`}
+									</ThemedText>
+								</View>
 							))}
 						</View>
 					</View>
