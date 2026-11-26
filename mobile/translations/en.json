@@ -129,12 +129,13 @@
 		"funding": "Funding",
 		"myFiles": "My files and photos",
 		"addMeasure": "Add measure",
+		"lastMeasurement": "Last measurement:",
 		"prostheticDaily": "OBJ: Daily prosthesis",
 		"lastStumpMeasurement": "Last stump measurement:",
 		"lastIncident": "Last incident:",
 		"todayAt": "Today, {{time}}",
 		"daysAgo": "{{count}} days ago",
-		"showFullHistory": "Show full history",
+		"showFullHistory": "Show full measurements history",
 		"switchToHighContrast": "Switch to high contrast 🌙",
 		"switchToLightTheme": "Switch to light theme ☀️",
 		"addProsthesis": "Add prosthesis",
@@ -177,6 +178,9 @@
 		"info": "Information",
 		"yes": "Yes",
 		"search": "Search..."
+	},
+	"time": {
+		"yesterday": "Yesterday"
 	},
 	"funding": {
 		"outOf": "out of",
@@ -759,6 +763,7 @@
 	"signup": {
 		"firstName": "First name",
 		"lastName": "Last name",
+		"lastNameOptional": "Last name (optional)",
 		"emailPlaceholder": "name@email.com",
 		"passwordPlaceholder": "Enter password",
 		"repeatPassword": "Confirm password",
@@ -774,7 +779,7 @@
 		},
 		"validation": {
 			"required": "Please fill in all required fields.",
-			"nameTooLong": "First and last name must be no longer than 255 characters.",
+			"nameTooLong": "Name must be no longer than 255 characters.",
 			"invalidEmail": "Enter a valid email address.",
 			"passwordMismatch": "Passwords must match.",
 			"passwordInvalid": "Password does not meet the security requirements."

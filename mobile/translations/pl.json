@@ -129,12 +129,13 @@
 		"funding": "Dofinansowania",
 		"myFiles": "Moje pliki i zdjęcia",
 		"addMeasure": "Dodaj pomiar",
+		"lastMeasurement": "Ostatni pomiar:",
 		"prostheticDaily": "CEL: Proteza codzienna",
 		"lastStumpMeasurement": "Ostatni pomiar kikuta:",
 		"lastIncident": "Ostatni incydent:",
 		"todayAt": "Dzisiaj, {{time}}",
 		"daysAgo": "{{count}} dni temu",
-		"showFullHistory": "Pokaż całą historię",
+		"showFullHistory": "Pokaż całą historię pomiarów",
 		"switchToHighContrast": "Zmień na wysoki kontrast 🌙",
 		"switchToLightTheme": "Zmień na jasny motyw ☀️",
 		"addProsthesis": "Dodaj protezę",
@@ -177,6 +178,9 @@
 		"info": "Informacja",
 		"yes": "Tak",
 		"search": "Szukaj..."
+	},
+	"time": {
+		"yesterday": "Wczoraj"
 	},
 	"funding": {
 		"outOf": "z",
@@ -758,6 +762,7 @@
 	"signup": {
 		"firstName": "Imię",
 		"lastName": "Nazwisko",
+		"lastNameOptional": "Nazwisko (opcjonalnie)",
 		"emailPlaceholder": "adres@email.com",
 		"passwordPlaceholder": "Podaj hasło",
 		"repeatPassword": "Powtórz hasło",
