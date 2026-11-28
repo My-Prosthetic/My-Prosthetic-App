@@ -23,7 +23,7 @@ export function useShares() {
 		error: null,
 	})
 	const refresh = useCallback(() => {
-        // refresh hanlded when screen regains focus
+		// refresh hanlded when screen regains focus
 	}, [])
 
 	useEffect(() => {
