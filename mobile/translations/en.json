@@ -966,7 +966,7 @@
 			"selectFormatMessage": "Choose a file format.",
 			"selectDateRangeMessage": "Choose a date range to export.",
 			"selectDataTypeMessage": "Choose at least one data section to export.",
-			"invalidDateRangeMessage": "The start date cannot be later than the end date.",
+			"invalidDateRangeMessage": "The end date must be later than the start date.",
 			"emptyRangeTitle": "No data",
 			"emptyRangeMessage": "No data was found for the selected range and sections.",
 			"generateErrorTitle": "Could not generate the file",
@@ -1027,7 +1027,6 @@
 				}
 			},
 			"csvDataType": "data_type",
-			"futureDateMessage": "Future dates cannot be exported.",
 			"prostheses": "Prostheses",
 			"conditions": "Conditions and allergies",
 			"medications": "Regular medications",

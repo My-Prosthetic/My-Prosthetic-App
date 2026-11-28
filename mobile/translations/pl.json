@@ -965,7 +965,7 @@
 			"selectFormatMessage": "Wybierz format pliku.",
 			"selectDateRangeMessage": "Wybierz zakres dat do eksportu.",
 			"selectDataTypeMessage": "Wybierz co najmniej jeden zakres danych do eksportu.",
-			"invalidDateRangeMessage": "Data początkowa nie może być późniejsza niż data końcowa.",
+			"invalidDateRangeMessage": "Data końcowa musi być późniejsza niż początkowa.",
 			"emptyRangeTitle": "Brak danych",
 			"emptyRangeMessage": "W wybranym zakresie i dla wybranych sekcji nie znaleziono danych do eksportu.",
 			"generateErrorTitle": "Nie udało się wygenerować pliku",
@@ -1026,7 +1026,6 @@
 				}
 			},
 			"csvDataType": "typ_danych",
-			"futureDateMessage": "Nie można eksportować danych z przyszłości.",
 			"prostheses": "Protezy",
 			"conditions": "Schorzenia i alergie",
 			"medications": "Stale przyjmowane leki",
