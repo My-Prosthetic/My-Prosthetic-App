@@ -1,5 +1,5 @@
 import * as Crypto from "expo-crypto"
-import { and, eq, isNull } from "drizzle-orm"
+import { and, eq, isNull, ne } from "drizzle-orm"
 import { getDatabaseSession } from "@/db/client"
 import { shares, type SharePermissions } from "@/db/schema/shares"
 import { shareSyncQueue } from "@/db/schema/shareSyncQueue"
@@ -49,12 +49,21 @@ export function createLocalShare(expectedAccountKey: string, input: CreateLocalS
 		)
 
 		const queued = tx.select().from(shareSyncQueue).where(queueFilter).all()
+		const processing = queued.find((item) => item.status === "processing")
 
-		// if a delte is pending, the server grant still exists
-		// restore it by updating permissions rather than creating another grant
-		const operation = queued.some((item) => item.operation === "delete") ? "update" : "create"
+		let operation: "create" | "update"
 
-		tx.delete(shareSyncQueue).where(queueFilter).run()
+		if (processing) {
+			// A DELETE is already being sent. Re-create the grant after it finishes
+			operation = processing.operation === "delete" ? "create" : "update"
+		} else {
+			// A pending DELETE means the server grant still exists
+			operation = queued.some((item) => item.operation === "delete") ? "update" : "create"
+		}
+
+		tx.delete(shareSyncQueue)
+			.where(and(queueFilter, ne(shareSyncQueue.status, "processing")))
+			.run()
 
 		const permissions: SharePermissions = {
 			medical_history: input.permissions.medical_history,
@@ -166,14 +175,20 @@ export function updateLocalShare(
 		)
 
 		const queued = tx.select().from(shareSyncQueue).where(queueFilter).all()
+		const processing = queued.find((item) => item.status === "processing")
+		let operation: "create" | "update"
 
-		// Keep POST if the grant hasn't been created on the server yet.
-		const operation = queued.some((item) => item.operation === "create") ? "create" : "update"
+		if (processing) {
+			operation = processing.operation === "delete" ? "create" : "update"
+		} else {
+			operation = queued.some((item) => item.operation === "create") ? "create" : "update"
+		}
 
 		tx.update(shares).set({ permissions, updatedAt: now }).where(eq(shares.id, existing.id)).run()
 
-		// Replace older queued selections with the latest complete selection.
-		tx.delete(shareSyncQueue).where(queueFilter).run()
+		tx.delete(shareSyncQueue)
+			.where(and(queueFilter, ne(shareSyncQueue.status, "processing")))
+			.run()
 
 		tx.insert(shareSyncQueue)
 			.values({
@@ -226,18 +241,22 @@ export function deleteLocalShare(expectedAccountKey: string, specialistId: strin
 
 		const queued = tx.select().from(shareSyncQueue).where(queueFilter).all()
 
-		// if creation hasn't reached the server, cancel it instead of sending DELETE
-		const wasNeverSynced = queued.some((item) => item.operation === "create")
+		const processing = queued.find((item) => item.status === "processing")
+
+		const wasNeverSynced = !processing && queued.some((item) => item.operation === "create")
+
+		const needsDelete = processing ? processing.operation !== "delete" : !wasNeverSynced
 
 		tx.update(shares)
 			.set({ deletedAt: now, updatedAt: now })
 			.where(eq(shares.id, existing.id))
 			.run()
 
-		// Remove older queued selections.
-		tx.delete(shareSyncQueue).where(queueFilter).run()
+		tx.delete(shareSyncQueue)
+			.where(and(queueFilter, ne(shareSyncQueue.status, "processing")))
+			.run()
 
-		if (!wasNeverSynced) {
+		if (needsDelete) {
 			tx.insert(shareSyncQueue)
 				.values({
 					id: Crypto.randomUUID(),

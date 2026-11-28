@@ -14,7 +14,7 @@ export const shareSyncQueue = sqliteTable("share_sync_queue", {
 	permissions: text("permissions", { mode: "json" }).$type<SharePermissions>(),
 
 	status: text("status", {
-		enum: ["pending", "failed"],
+		enum: ["pending", "processing", "failed"],
 	})
 		.notNull()
 		.default("pending"),

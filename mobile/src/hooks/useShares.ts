@@ -14,7 +14,7 @@ type SharesState = {
 
 export function useShares() {
 	const { status, sessionKey } = useAuth()
-    const { isOnline } = useNetworkStatus()
+	const { isOnline } = useNetworkStatus()
 	const [state, setState] = useState<SharesState>({
 		sessionKey: null,
 		shares: [],
