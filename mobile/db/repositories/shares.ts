@@ -43,6 +43,19 @@ export function createLocalShare(expectedAccountKey: string, input: CreateLocalS
 			throw new ShareError("ALREADY_EXISTS")
 		}
 
+		const queueFilter = and(
+			eq(shareSyncQueue.patientId, patientId),
+			eq(shareSyncQueue.specialistId, specialistId)
+		)
+
+		const queued = tx.select().from(shareSyncQueue).where(queueFilter).all()
+
+		// if a delte is pending, the server grant still exists
+		// restore it by updating permissions rather than creating another grant
+		const operation = queued.some((item) => item.operation === "delete") ? "update" : "create"
+
+		tx.delete(shareSyncQueue).where(queueFilter).run()
+
 		const permissions: SharePermissions = {
 			medical_history: input.permissions.medical_history,
 			prostheses: [...input.permissions.prostheses],
@@ -80,7 +93,7 @@ export function createLocalShare(expectedAccountKey: string, input: CreateLocalS
 				id: Crypto.randomUUID(),
 				patientId,
 				specialistId,
-				operation: "create",
+				operation,
 				permissions,
 				status: "pending",
 				attempts: 0,
@@ -206,20 +219,26 @@ export function deleteLocalShare(expectedAccountKey: string, specialistId: strin
 			throw new ShareError("NOT_FOUND")
 		}
 
+		const queueFilter = and(
+			eq(shareSyncQueue.patientId, patientId),
+			eq(shareSyncQueue.specialistId, normalizedId)
+		)
+
+		const queued = tx.select().from(shareSyncQueue).where(queueFilter).all()
+
+		// if creation hasn't reached the server, cancel it instead of sending DELETE
+		const wasNeverSynced = queued.some((item) => item.operation === "create")
+
 		tx.update(shares)
 			.set({ deletedAt: now, updatedAt: now })
 			.where(eq(shares.id, existing.id))
 			.run()
 
 		// Remove older queued selections.
-		tx.delete(shareSyncQueue)
-			.where(
-				and(eq(shareSyncQueue.patientId, patientId), eq(shareSyncQueue.specialistId, normalizedId))
-			)
-			.run()
+		tx.delete(shareSyncQueue).where(queueFilter).run()
 
-		tx.insert(shareSyncQueue)
-			.values({
+		if (!wasNeverSynced) {
+			tx.insert(shareSyncQueue).values({
 				id: Crypto.randomUUID(),
 				patientId,
 				specialistId: normalizedId,
@@ -228,6 +247,7 @@ export function deleteLocalShare(expectedAccountKey: string, specialistId: strin
 				attempts: 0,
 				createdAt: now,
 			})
-			.run()
+            .run()
+		}
 	})
 }
