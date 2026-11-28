@@ -113,7 +113,6 @@ function endOfDayIso(date: Date) {
 }
 
 export default function ExportDataScreen() {
-	const { colors } = useTheme()
 	const { t, i18n } = useTranslation()
 
 	const [format, setFormat] = useState<ExportFileFormat | null>(null)
@@ -329,17 +328,9 @@ export default function ExportDataScreen() {
 	}
 
 	return (
-		<ThemedView colorName="bg_1" style={styles.screen}>
-			<ThemedHeader
-				tx="settings.export.title"
-				style={[styles.header, { backgroundColor: colors.bg_0 }]}
-			/>
-
-			<ScrollView
-				style={styles.scroll}
-				contentContainerStyle={styles.content}
-				showsVerticalScrollIndicator={false}
-			>
+		<ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+			<ThemedView colorName="bg_1" variant="background" style={{ paddingBottom: 20 }}>
+				<ThemedHeader tx="settings.export.title" />
 				<View>
 					<ThemedText
 						tx="settings.export.fileFormat"
@@ -503,7 +494,7 @@ export default function ExportDataScreen() {
 						}
 					/>
 				</View>
-			</ScrollView>
+			</ThemedView>
 
 			<DatePickerModal
 				key={activeDate ?? "closed"}
@@ -526,33 +517,13 @@ export default function ExportDataScreen() {
 					setGeneratedFile(null)
 				}}
 			/>
-		</ThemedView>
+		</ScrollView>
 	)
 }
 
 const styles = StyleSheet.create({
-	screen: {
-		flex: 1,
-		flexDirection: "column",
-		alignItems: "stretch",
-		justifyContent: "flex-start",
-		borderRadius: 0,
-	},
-	header: {
-		minHeight: 92,
-		justifyContent: "flex-end",
-		paddingBottom: 18,
-		borderRadius: 0,
-		elevation: 4,
-	},
 	scroll: {
 		flex: 1,
-	},
-	content: {
-		flexGrow: 1,
-		paddingHorizontal: "8%",
-		paddingTop: 30,
-		paddingBottom: 20,
 	},
 	sectionTitle: {
 		marginBottom: 16,

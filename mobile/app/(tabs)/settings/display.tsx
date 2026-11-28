@@ -30,9 +30,9 @@ export default function DisplayScreen() {
 	// const { speak } = useTts()
 
 	return (
-		<ThemedView variant="background" colorName="bg_1">
-			<ThemedHeader tx="display.name" />
-			<ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+		<ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+			<ThemedView variant="background" colorName="bg_1">
+				<ThemedHeader tx="display.name" />
 				{/* INTERFACE SETTINGS */}
 				<ThemedText
 					variant="H1"
@@ -127,8 +127,8 @@ export default function DisplayScreen() {
 					}}
 					onClose={() => setOpenModal(null)}
 				/>
-			</ScrollView>
-		</ThemedView>
+			</ThemedView>
+		</ScrollView>
 	)
 }
 
