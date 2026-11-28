@@ -205,6 +205,17 @@ async function runSync(expectedAccountKey: string): Promise<void> {
 			// The API request succeeded. Remove this queue entry.
 			database.delete(shareSyncQueue).where(eq(shareSyncQueue.id, item.id)).run()
 		} catch (error) {
+			const apiError = error as {
+				response?: {
+					status?: number
+					data?: unknown
+				}
+			}
+
+			console.log("SHARE SYNC API ERROR:", {
+				status: apiError.response?.status,
+				data: JSON.stringify(apiError.response?.data, null, 2),
+			})
 			// Keep the operation for a later retry.
 			database
 				.update(shareSyncQueue)
