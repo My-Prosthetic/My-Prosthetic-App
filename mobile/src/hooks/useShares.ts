@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react"
+import { useCallback, useState, useEffect } from "react"
 import { useFocusEffect } from "expo-router"
 import { useAuth } from "@/context/AuthContext"
 import { getLocalShares } from "@/db/repositories/shares"
 import type { Share } from "../services/sharesApi"
 import { useNetworkStatus } from "./useNetworkStatus"
+import { syncPendingShares } from "../services/sharesSync"
 
 type SharesState = {
 	sessionKey: string | null
@@ -27,6 +28,27 @@ export function useShares() {
 	const refresh = useCallback(() => {
 		setRefreshVersion((version) => version + 1)
 	}, [])
+
+	useEffect(() => {
+		if (status !== "AUTHENTICATED" || !sessionKey || !isOnline) {
+			return
+		}
+
+		let active = true
+
+		async function sync() {
+			await syncPendingShares(sessionKey!)
+
+			if (active) {
+				refresh()
+			}
+		}
+
+		void sync()
+		return () => {
+			active = false
+		}
+	}, [status, sessionKey, isOnline, refresh])
 
 	useFocusEffect(
 		useCallback(() => {
