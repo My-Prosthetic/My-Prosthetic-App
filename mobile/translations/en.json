@@ -945,7 +945,7 @@
 			"jsonTitle": "Raw Data (JSON)",
 			"jsonDescription": "A format supported by selected third-party applications.",
 			"dataRange": "DATA RANGE TO SHARE",
-			"dateRange": "Date range:",
+			"dateRange": "Date range",
 			"datePlaceholder": "Choose dates",
 			"medicalProfile": "My medical profile:",
 			"prosthesis": "My prosthesis:",
@@ -976,7 +976,56 @@
 			"shareUnavailableMessage": "The system share sheet is not available on this device.",
 			"reportTitle": "My Prosthetics Data Report",
 			"generatedAt": "Generated",
+			"profile": "Activity level",
 			"noRowsInSection": "No data in this section.",
+			"fields": {
+				"patient": {
+					"name": "Patient"
+				},
+				"profile": {
+					"kLevel": "Activity level"
+				},
+				"condition": {
+					"name": "Condition or allergy"
+				},
+				"medication": {
+					"name": "Medication",
+					"usage": "Usage"
+				},
+				"prosthesis": {
+					"name": "Name",
+					"side": "Side",
+					"limbType": "Limb",
+					"amputationLevel": "Amputation level",
+					"description": "Description",
+					"startedAt": "Start date",
+					"replacementDate": "Expected replacement date"
+				},
+				"component": {
+					"brandModel": "Brand and model",
+					"category": "Type",
+					"isFinal": "Socket type",
+					"isHistorical": "Status",
+					"assemblyDate": "Assembly date",
+					"warrantyEndDate": "Warranty end date",
+					"expectedExchangeDate": "Expected replacement date",
+					"description": "Description"
+				},
+				"incident": {
+					"component": "Component",
+					"type": "Incident type",
+					"intensity": "Pain intensity",
+					"activity": "Activity",
+					"description": "Description",
+					"occurredAt": "Date and time"
+				}
+			},
+			"values": {
+				"boolean": {
+					"yes": "Yes",
+					"no": "No"
+				}
+			},
 			"csvDataType": "data_type",
 			"futureDateMessage": "Future dates cannot be exported.",
 			"prostheses": "Prostheses",

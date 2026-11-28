@@ -3,33 +3,22 @@ import * as Print from "expo-print"
 import * as Sharing from "expo-sharing"
 import { Platform } from "react-native"
 
-import type {
-	MedicalProfileExport,
-	ProsthesisExport,
-	RawExportRow,
-	StructuredDataExport,
-} from "@/db/repositories/exportRepository"
+import type { StructuredDataExport } from "@/db/repositories/exportRepository"
+import {
+	buildExportReport,
+	type ExportRecord,
+	type ExportReport,
+	type ExportReportSection,
+	type FormatContext,
+} from "@/src/services/exportReport"
 
 export type ExportFileFormat = "pdf" | "json"
-
-export interface ExportLabels {
-	reportTitle: string
-	generatedAt: string
-	dateRange: string
-	medicalProfile: string
-	conditions: string
-	medications: string
-	prostheses: string
-	components: string
-	incidents: string
-	noRows: string
-}
 
 interface GenerateExportFileOptions {
 	format: ExportFileFormat
 	exportData: StructuredDataExport
 	locale: string
-	labels: ExportLabels
+	t: FormatContext["t"]
 }
 
 export interface GeneratedExportFile {
@@ -63,29 +52,20 @@ function escapeHtml(value: unknown) {
 		.replace(/'/g, "&#039;")
 }
 
-function prettyKey(key: string) {
-	return key
-		.replace(/_/g, " ")
-		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-		.replace(/\b\w/g, (character) => character.toUpperCase())
-}
-
-function renderObjectTable(row: Record<string, unknown>, noRowsLabel: string) {
-	const entries = Object.entries(row)
-
-	if (entries.length === 0) {
+function renderObjectTable(row: ExportRecord, noRowsLabel: string) {
+	if (row.length === 0) {
 		return `<p class="empty">${escapeHtml(noRowsLabel)}</p>`
 	}
 
 	return `
 		<table class="kv-table">
 			<tbody>
-				${entries
+				${row
 					.map(
-						([key, value]) => `
+						(field) => `
 							<tr>
-								<th>${escapeHtml(prettyKey(key))}</th>
-								<td>${escapeHtml(value)}</td>
+								<th>${escapeHtml(field.label)}</th>
+								<td>${escapeHtml(field.value)}</td>
 							</tr>
 						`
 					)
@@ -95,19 +75,21 @@ function renderObjectTable(row: Record<string, unknown>, noRowsLabel: string) {
 	`
 }
 
-function renderRowsTable(rows: RawExportRow[], noRowsLabel: string) {
+function renderRowsTable(rows: ExportRecord[], noRowsLabel: string) {
 	if (rows.length === 0) {
 		return `<p class="empty">${escapeHtml(noRowsLabel)}</p>`
 	}
 
-	const columns = Array.from(new Set(rows.flatMap((row) => Object.keys(row))))
+	const columns = Array.from(
+		new Map(rows.flatMap((row) => row.map((field) => [field.key, field.label]))).entries()
+	)
 
 	return `
 		<div class="table-wrap">
 			<table>
 				<thead>
 					<tr>
-						${columns.map((column) => `<th>${escapeHtml(prettyKey(column))}</th>`).join("")}
+						${columns.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join("")}
 					</tr>
 				</thead>
 				<tbody>
@@ -115,7 +97,12 @@ function renderRowsTable(rows: RawExportRow[], noRowsLabel: string) {
 						.map(
 							(row) => `
 								<tr>
-									${columns.map((column) => `<td>${escapeHtml(row[column])}</td>`).join("")}
+									${columns
+										.map(([key]) => {
+											const field = row.find((item) => item.key === key)
+											return `<td>${escapeHtml(field?.value)}</td>`
+										})
+										.join("")}
 								</tr>
 							`
 						)
@@ -126,62 +113,27 @@ function renderRowsTable(rows: RawExportRow[], noRowsLabel: string) {
 	`
 }
 
-function renderMedicalProfile(medicalProfile: MedicalProfileExport, labels: ExportLabels) {
+function renderSection(section: ExportReportSection, depth = 0): string {
+	const heading = depth === 0 ? "h2" : "h3"
+	const hasChildren = (section.sections?.length ?? 0) > 0
+	const rows =
+		section.records.length > 0
+			? renderRowsTable(section.records, section.noRows)
+			: hasChildren
+				? ""
+				: `<p class="empty">${escapeHtml(section.noRows)}</p>`
+	const children = section.sections?.map((child) => renderSection(child, depth + 1)).join("") ?? ""
+
 	return `
-		<section>
-			<h2>${escapeHtml(labels.medicalProfile)}</h2>
-			${renderObjectTable(medicalProfile.profile as unknown as Record<string, unknown>, labels.noRows)}
-
-			<h3>${escapeHtml(labels.conditions)}</h3>
-			${renderRowsTable(medicalProfile.conditions as unknown as RawExportRow[], labels.noRows)}
-
-			<h3>${escapeHtml(labels.medications)}</h3>
-			${renderRowsTable(medicalProfile.medications as unknown as RawExportRow[], labels.noRows)}
+		<section${section.key === "prosthesis" ? ' class="prosthesis"' : ""}>
+			<${heading}>${escapeHtml(section.label)}</${heading}>
+			${rows}
+			${children}
 		</section>
 	`
 }
 
-function renderProsthesis(entry: ProsthesisExport, labels: ExportLabels) {
-	return `
-		<section class="prosthesis">
-			<h2>${escapeHtml(entry.prosthesis.name)}</h2>
-			${renderObjectTable(entry.prosthesis as unknown as Record<string, unknown>, labels.noRows)}
-
-			${
-				entry.components
-					? `
-						<h3>${escapeHtml(labels.components)}</h3>
-						${renderRowsTable(entry.components as unknown as RawExportRow[], labels.noRows)}
-					`
-					: ""
-			}
-
-			${
-				entry.incidents
-					? `
-						<h3>${escapeHtml(labels.incidents)}</h3>
-						${renderRowsTable(entry.incidents, labels.noRows)}
-					`
-					: ""
-			}
-		</section>
-	`
-}
-
-function buildPdfHtml(exportData: StructuredDataExport, locale: string, labels: ExportLabels) {
-	const dateFormatter = new Intl.DateTimeFormat(locale, {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-	})
-	const dateTimeFormatter = new Intl.DateTimeFormat(locale, {
-		day: "2-digit",
-		month: "2-digit",
-		year: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-	})
-
+function buildPdfHtml(report: ExportReport) {
 	return `<!DOCTYPE html>
 <html>
 <head>
@@ -249,35 +201,14 @@ function buildPdfHtml(exportData: StructuredDataExport, locale: string, labels: 
 	</style>
 </head>
 <body>
-	<h1>${escapeHtml(labels.reportTitle)}</h1>
+	<h1>${escapeHtml(report.title)}</h1>
 
 	<div class="meta">
-		<p>
-			<strong>${escapeHtml(labels.generatedAt)}:</strong>
-			${escapeHtml(dateTimeFormatter.format(new Date(exportData.exportedAt)))}
-		</p>
-		<p>
-			<strong>${escapeHtml(labels.dateRange)}:</strong>
-			${escapeHtml(dateFormatter.format(new Date(exportData.dateRange.from)))}
-			–
-			${escapeHtml(dateFormatter.format(new Date(exportData.dateRange.to)))}
-		</p>
+		${report.patient.length > 0 ? renderObjectTable(report.patient, "") : ""}
+		${renderObjectTable(report.metadata, "")}
 	</div>
 
-	${
-		exportData.data.medicalProfile
-			? renderMedicalProfile(exportData.data.medicalProfile, labels)
-			: ""
-	}
-
-	${
-		exportData.data.prostheses.length > 0
-			? `
-				<h2>${escapeHtml(labels.prostheses)}</h2>
-				${exportData.data.prostheses.map((entry) => renderProsthesis(entry, labels)).join("")}
-			`
-			: ""
-	}
+	${report.sections.map((section) => renderSection(section)).join("")}
 </body>
 </html>`
 }
@@ -292,14 +223,14 @@ function buildFileName(extension: "pdf" | "json") {
 	return `my-prosthetic-export_${timestamp}.${extension}`
 }
 
-async function generateJsonFile(exportData: StructuredDataExport): Promise<GeneratedExportFile> {
+async function generateJsonFile(report: ExportReport): Promise<GeneratedExportFile> {
 	if (!FileSystem.cacheDirectory) {
 		throw new Error("Cache directory is unavailable")
 	}
 
 	const fileName = buildFileName("json")
 	const uri = `${FileSystem.cacheDirectory}${fileName}`
-	const textContent = JSON.stringify(exportData, null, 2)
+	const textContent = JSON.stringify(report, null, 2)
 
 	await FileSystem.writeAsStringAsync(uri, textContent, {
 		encoding: FileSystem.EncodingType.UTF8,
@@ -314,16 +245,12 @@ async function generateJsonFile(exportData: StructuredDataExport): Promise<Gener
 	}
 }
 
-async function generatePdfFile(
-	exportData: StructuredDataExport,
-	locale: string,
-	labels: ExportLabels
-): Promise<GeneratedExportFile> {
+async function generatePdfFile(report: ExportReport): Promise<GeneratedExportFile> {
 	if (!FileSystem.cacheDirectory) {
 		throw new Error("Cache directory is unavailable")
 	}
 
-	const html = buildPdfHtml(exportData, locale, labels)
+	const html = buildPdfHtml(report)
 	const fileName = buildFileName("pdf")
 
 	const result = await Print.printToFileAsync({
@@ -356,13 +283,32 @@ export async function generateExportFile({
 	format,
 	exportData,
 	locale,
-	labels,
+	t,
 }: GenerateExportFileOptions): Promise<GeneratedExportFile> {
+	const dateFormatter = new Intl.DateTimeFormat(locale, {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	})
+	const dateTimeFormatter = new Intl.DateTimeFormat(locale, {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+		hour: "2-digit",
+		minute: "2-digit",
+	})
+	const report = buildExportReport(exportData, {
+		t,
+		locale,
+		formatDate: (iso) => dateFormatter.format(new Date(iso)),
+		formatDateTime: (iso) => dateTimeFormatter.format(new Date(iso)),
+	})
+
 	if (format === "json") {
-		return generateJsonFile(exportData)
+		return generateJsonFile(report)
 	}
 
-	return generatePdfFile(exportData, locale, labels)
+	return generatePdfFile(report)
 }
 
 export async function downloadExportFile(file: GeneratedExportFile): Promise<DownloadExportResult> {

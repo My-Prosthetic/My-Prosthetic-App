@@ -20,7 +20,6 @@ import {
 	generateExportFile,
 	shareExportFile,
 	type ExportFileFormat,
-	type ExportLabels,
 	type GeneratedExportFile,
 } from "@/src/services/dataExportService"
 
@@ -193,19 +192,6 @@ export default function ExportDataScreen() {
 			(selection) => selection.incidents || selection.components
 		)
 
-	const labels: ExportLabels = {
-		reportTitle: t("settings.export.reportTitle"),
-		generatedAt: t("settings.export.generatedAt"),
-		dateRange: t("settings.export.dateRange"),
-		medicalProfile: t("settings.export.medicalProfile"),
-		conditions: t("settings.export.conditions"),
-		medications: t("settings.export.medications"),
-		prostheses: t("settings.export.prostheses"),
-		components: t("settings.export.components"),
-		incidents: t("settings.export.incidents"),
-		noRows: t("settings.export.noRowsInSection"),
-	}
-
 	const handleGenerate = async () => {
 		if (!format) {
 			Alert.alert(t("settings.export.validationTitle"), t("settings.export.selectFormatMessage"))
@@ -272,7 +258,7 @@ export default function ExportDataScreen() {
 				format,
 				exportData: structuredExport,
 				locale,
-				labels,
+				t: (key) => t(key as ParseKeys),
 			})
 
 			setGeneratedFile(file)

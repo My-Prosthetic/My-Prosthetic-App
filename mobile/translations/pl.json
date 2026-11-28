@@ -944,7 +944,7 @@
 			"jsonTitle": "Surowe Dane (JSON)",
 			"jsonDescription": "Format wspierany przez wybrane aplikacje trzecie.",
 			"dataRange": "ZAKRES DANYCH DO UDOSTĘPNIENIA",
-			"dateRange": "Zakres czasu:",
+			"dateRange": "Zakres czasu",
 			"datePlaceholder": "Wybierz daty",
 			"medicalProfile": "Mój profil medyczny:",
 			"prosthesis": "Moja proteza:",
@@ -975,7 +975,56 @@
 			"shareUnavailableMessage": "Na tym urządzeniu nie można otworzyć systemowego okna udostępniania.",
 			"reportTitle": "Raport danych My Prosthetics",
 			"generatedAt": "Wygenerowano",
+			"profile": "Poziom aktywności",
 			"noRowsInSection": "Brak danych w tej sekcji.",
+			"fields": {
+				"patient": {
+					"name": "Pacjent"
+				},
+				"profile": {
+					"kLevel": "Poziom aktywności"
+				},
+				"condition": {
+					"name": "Schorzenie lub alergia"
+				},
+				"medication": {
+					"name": "Lek",
+					"usage": "Sposób stosowania"
+				},
+				"prosthesis": {
+					"name": "Nazwa",
+					"side": "Strona",
+					"limbType": "Rodzaj kończyny",
+					"amputationLevel": "Poziom amputacji",
+					"description": "Opis",
+					"startedAt": "Data rozpoczęcia użytkowania",
+					"replacementDate": "Przewidywana data wymiany"
+				},
+				"component": {
+					"brandModel": "Marka i model",
+					"category": "Typ",
+					"isFinal": "Typ leja",
+					"isHistorical": "Status",
+					"assemblyDate": "Data montażu",
+					"warrantyEndDate": "Koniec gwarancji",
+					"expectedExchangeDate": "Przewidywana data wymiany",
+					"description": "Opis"
+				},
+				"incident": {
+					"component": "Komponent",
+					"type": "Rodzaj incydentu",
+					"intensity": "Intensywność bólu",
+					"activity": "Aktywność",
+					"description": "Opis",
+					"occurredAt": "Data i godzina"
+				}
+			},
+			"values": {
+				"boolean": {
+					"yes": "Tak",
+					"no": "Nie"
+				}
+			},
 			"csvDataType": "typ_danych",
 			"futureDateMessage": "Nie można eksportować danych z przyszłości.",
 			"prostheses": "Protezy",
