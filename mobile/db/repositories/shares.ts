@@ -238,16 +238,17 @@ export function deleteLocalShare(expectedAccountKey: string, specialistId: strin
 		tx.delete(shareSyncQueue).where(queueFilter).run()
 
 		if (!wasNeverSynced) {
-			tx.insert(shareSyncQueue).values({
-				id: Crypto.randomUUID(),
-				patientId,
-				specialistId: normalizedId,
-				operation: "delete",
-				status: "pending",
-				attempts: 0,
-				createdAt: now,
-			})
-            .run()
+			tx.insert(shareSyncQueue)
+				.values({
+					id: Crypto.randomUUID(),
+					patientId,
+					specialistId: normalizedId,
+					operation: "delete",
+					status: "pending",
+					attempts: 0,
+					createdAt: now,
+				})
+				.run()
 		}
 	})
 }

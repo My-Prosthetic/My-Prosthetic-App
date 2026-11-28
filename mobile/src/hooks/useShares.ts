@@ -3,6 +3,7 @@ import { useFocusEffect } from "expo-router"
 import { useAuth } from "@/context/AuthContext"
 import { getLocalShares } from "@/db/repositories/shares"
 import type { Share } from "../services/sharesApi"
+import { useNetworkStatus } from "./useNetworkStatus"
 
 type SharesState = {
 	sessionKey: string | null
@@ -13,7 +14,7 @@ type SharesState = {
 
 export function useShares() {
 	const { status, sessionKey } = useAuth()
-
+    const { isOnline } = useNetworkStatus()
 	const [state, setState] = useState<SharesState>({
 		sessionKey: null,
 		shares: [],
