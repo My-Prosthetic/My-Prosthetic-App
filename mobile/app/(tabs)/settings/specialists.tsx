@@ -325,20 +325,6 @@ const styles = StyleSheet.create({
 		textTransform: "uppercase",
 		textAlign: "center",
 	},
-	specialistRow: {
-		minHeight: 44,
-		paddingVertical: 12,
-	},
-	editButton: {
-		minHeight: 44,
-		borderWidth: 1,
-		borderRadius: 12,
-		paddingHorizontal: 16,
-		paddingVertical: 10,
-		alignItems: "center",
-		justifyContent: "center",
-		alignSelf: "flex-start",
-	},
 	specialistCard: {
 		width: "100%",
 		padding: 16,
@@ -377,10 +363,7 @@ const styles = StyleSheet.create({
 		flex: 1,
 		fontWeight: "700",
 	},
-	permissionCheck: {
-		fontSize: 26,
-		lineHeight: 30,
-	},
+
 	editAccess: {
 		flexDirection: "row",
 		alignItems: "center",

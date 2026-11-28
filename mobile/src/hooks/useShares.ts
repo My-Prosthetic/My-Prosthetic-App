@@ -22,11 +22,8 @@ export function useShares() {
 		isLoading: true,
 		error: null,
 	})
-
-	const [refreshVersion, setRefreshVersion] = useState(0)
-
 	const refresh = useCallback(() => {
-		setRefreshVersion((version) => version + 1)
+        // refresh hanlded when screen regains focus
 	}, [])
 
 	useEffect(() => {
@@ -107,7 +104,7 @@ export function useShares() {
 				active = false
 				clearTimeout(timer)
 			}
-		}, [status, sessionKey, isOnline, refreshVersion])
+		}, [status, sessionKey, isOnline])
 	)
 
 	const isAuthenticated = status === "AUTHENTICATED" && sessionKey !== null

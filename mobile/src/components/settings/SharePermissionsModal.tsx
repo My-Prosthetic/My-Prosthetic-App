@@ -421,12 +421,6 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		paddingTop: 4,
 	},
-	toggleArea: {
-		minWidth: 44,
-		minHeight: 44,
-		alignItems: "center",
-		justifyContent: "center",
-	},
 	actions: {
 		flexDirection: "row",
 		gap: 12,
@@ -456,16 +450,5 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		gap: 8,
-	},
-	revokeButton: {
-		minHeight: 44,
-		width: "100%",
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-		borderWidth: 1,
-		borderRadius: 12,
-		padding: 10,
 	},
 })

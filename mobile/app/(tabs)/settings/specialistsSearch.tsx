@@ -8,7 +8,6 @@ import { ThemedText } from "@/src/components/ThemedText"
 import { useSpecialistSearch } from "@/src/hooks/useSpecialistSearch"
 import type { Specialist } from "@/src/services/specialistsApi"
 import IconSearch from "@/assets/icons/search.svg"
-import { createShare } from "@/src/services/sharesApi"
 import { SharePermissionsModal } from "@/src/components/settings/SharePermissionsModal"
 import { getAllProstheses } from "@/db/repositories/prosthesisRepository"
 import { useAuth } from "@/context/AuthContext"
@@ -84,7 +83,7 @@ export default function SpecialistsSearchScreen() {
 			</ThemedView>
 
 			<ScrollView
-				style={styles.results}
+				style={styles.scrollView}
 				contentContainerStyle={styles.resultsContent}
 				keyboardShouldPersistTaps="handled"
 				showsVerticalScrollIndicator={false}
@@ -213,10 +212,6 @@ const styles = StyleSheet.create({
 		flex: 1,
 		minHeight: 44,
 		paddingVertical: 8,
-	},
-	results: {
-		flex: 1,
-		width: "100%",
 	},
 	resultsContent: {
 		paddingHorizontal: 16,
