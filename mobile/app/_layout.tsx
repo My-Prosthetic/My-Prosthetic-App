@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react"
 import { Text, View } from "react-native"
-import { Stack } from "expo-router"
+import { Stack, ThemeProvider as NavThemeProvider, DefaultTheme } from "expo-router"
 import { useFonts } from "expo-font"
 import * as SplashScreen from "expo-splash-screen"
 import { Roboto_500Medium } from "@expo-google-fonts/roboto"
 
 import "@/translations/i18n"
-import { ThemeProvider } from "@/context/ThemeContext"
+import { ThemeProvider, useTheme } from "@/context/ThemeContext"
 import { AuthProvider, useAuth } from "@/context/AuthContext"
 import { logFullDatabase } from "@/db/debug"
 import { initializeDatabase } from "@/db/initialize"
@@ -29,6 +29,11 @@ function RootNavigationLayout({
 	fontsError: Error | null
 }) {
 	const { status } = useAuth()
+	const { colors } = useTheme()
+	const navTheme = {
+		...DefaultTheme,
+		colors: { ...DefaultTheme.colors, background: colors.bg_1 },
+	}
 	const [migrationsLoaded, setMigrationsLoaded] = useState(false)
 	const [migrationError, setMigrationError] = useState<Error | null>(null)
 
@@ -80,17 +85,19 @@ function RootNavigationLayout({
 	}
 
 	return (
-		<Stack screenOptions={{ headerShown: false }}>
-			<Stack.Protected guard={hasActiveSession}>
-				<Stack.Screen name="(tabs)" />
-			</Stack.Protected>
-			<Stack.Protected guard={!hasActiveSession}>
-				<Stack.Screen name="index" />
-				<Stack.Screen name="login" />
-				<Stack.Screen name="signup" />
-				<Stack.Screen name="noAccount" />
-			</Stack.Protected>
-		</Stack>
+		<NavThemeProvider value={navTheme}>
+			<Stack screenOptions={{ headerShown: false }}>
+				<Stack.Protected guard={hasActiveSession}>
+					<Stack.Screen name="(tabs)" />
+				</Stack.Protected>
+				<Stack.Protected guard={!hasActiveSession}>
+					<Stack.Screen name="index" />
+					<Stack.Screen name="login" />
+					<Stack.Screen name="signup" />
+					<Stack.Screen name="noAccount" />
+				</Stack.Protected>
+			</Stack>
+		</NavThemeProvider>
 	)
 }
 
