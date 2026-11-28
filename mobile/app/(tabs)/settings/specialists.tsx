@@ -18,6 +18,7 @@ import { getAllProstheses } from "@/db/repositories/prosthesisRepository"
 import { getShareableIncidents } from "@/db/repositories/shareIncidentRepository"
 import { useAuth } from "@/context/AuthContext"
 import { updateLocalShare, deleteLocalShare } from "@/db/repositories/shares"
+import { syncPendingShares } from "@/src/services/sharesSync"
 
 export default function SpecialistsScreen() {
 	const { t } = useTranslation()
@@ -211,8 +212,16 @@ export default function SpecialistsScreen() {
 							throw new Error("An authenticated account is required.")
 						}
 
+						// Persist locally first.
 						updateLocalShare(sessionKey, editingShare.specialist.id, permissions)
 
+						// Update the UI immediately.
+						refresh()
+
+						// Synchronize the queued update with the backend.
+						await syncPendingShares(sessionKey)
+
+						// Reload the latest local state.
 						refresh()
 					}}
 					onRevoke={async () => {
@@ -221,6 +230,11 @@ export default function SpecialistsScreen() {
 						}
 
 						deleteLocalShare(sessionKey, editingShare.specialist.id)
+
+						refresh()
+
+						await syncPendingShares(sessionKey)
+
 						refresh()
 					}}
 				/>

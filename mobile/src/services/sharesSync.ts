@@ -8,7 +8,11 @@ import type { SharePermissions } from "@/db/schema/shares"
 const activeSyncAccounts = new Set<string>()
 
 export async function syncPendingShares(expectedAccountKey: string): Promise<void> {
-	if (activeSyncAccounts.has(expectedAccountKey)) return
+	console.log("SYNC CALLED:", expectedAccountKey)
+	if (activeSyncAccounts.has(expectedAccountKey)) {
+		console.log("SYNC SKIPPED: already active")
+		return
+	}
 
 	activeSyncAccounts.add(expectedAccountKey)
 
@@ -117,7 +121,13 @@ async function recoverInterruptedOperations(
 }
 
 async function runSync(expectedAccountKey: string): Promise<void> {
+	console.log("RUN SYNC:", expectedAccountKey)
 	const session = getDatabaseSession()
+
+	console.log("SHARE SYNC SESSION:", {
+		expectedAccountKey,
+		actualSessionKey: session?.key,
+	})
 
 	if (!session || session.key === "guest" || session.key !== expectedAccountKey) {
 		return
@@ -144,6 +154,7 @@ async function runSync(expectedAccountKey: string): Promise<void> {
 		)
 		.orderBy(asc(shareSyncQueue.createdAt))
 		.all()
+	console.log("SHARE SYNC QUEUE:", queue)
 
 	// Process operations one at a time.
 	for (const item of queue) {

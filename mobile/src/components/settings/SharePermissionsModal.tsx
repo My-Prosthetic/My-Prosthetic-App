@@ -235,26 +235,28 @@ export function SharePermissionsModal({
 										{prosthesis.name}
 									</ThemedText>
 
-									<View style={styles.optionRow}>
-										<ThemedText variant="H5" colorName="blue2" style={styles.optionLabel}>
-											{t("sharePermissions.incidents")}
-										</ThemedText>
+									{incidentIds.length > 0 && (
+										<View style={styles.optionRow}>
+											<ThemedText variant="H5" colorName="blue2" style={styles.optionLabel}>
+												{t("sharePermissions.incidents")}
+											</ThemedText>
 
-										<View style={styles.checkboxWrapper}>
-											<ThemedCheckbox
-												checked={allSelected}
-												onPress={() => {
-													if (isSaving || incidentIds.length === 0) return
+											<View style={styles.checkboxWrapper}>
+												<ThemedCheckbox
+													checked={allSelected}
+													onPress={() => {
+														if (isSaving) return
 
-													setSelectedIncidentIds((current) =>
-														allSelected
-															? current.filter((id) => !incidentIds.includes(id))
-															: [...new Set([...current, ...incidentIds])]
-													)
-												}}
-											/>
+														setSelectedIncidentIds((current) =>
+															allSelected
+																? current.filter((id) => !incidentIds.includes(id))
+																: [...new Set([...current, ...incidentIds])]
+														)
+													}}
+												/>
+											</View>
 										</View>
-									</View>
+									)}
 
 									<View style={styles.optionRow}>
 										<ThemedText variant="H5" colorName="blue2" style={styles.optionLabel}>

@@ -56,8 +56,7 @@ export function useShares() {
 
 			let active = true
 
-			// Run after focus; cancel if the screen loses focus.
-			const timer = setTimeout(() => {
+			const loadLocalShares = () => {
 				if (!active) return
 
 				try {
@@ -87,13 +86,28 @@ export function useShares() {
 						error: "specialists.loadError",
 					})
 				}
+			}
+
+			const timer = setTimeout(() => {
+				loadLocalShares()
+
+				if (isOnline) {
+					void syncPendingShares(sessionKey)
+						.then(() => {
+							// Reload after synchronization finishes.
+							loadLocalShares()
+						})
+						.catch((error) => {
+							console.warn("Share synchronization failed:", error)
+						})
+				}
 			}, 0)
 
 			return () => {
 				active = false
 				clearTimeout(timer)
 			}
-		}, [status, sessionKey, refreshVersion])
+		}, [status, sessionKey, isOnline, refreshVersion])
 	)
 
 	const isAuthenticated = status === "AUTHENTICATED" && sessionKey !== null
