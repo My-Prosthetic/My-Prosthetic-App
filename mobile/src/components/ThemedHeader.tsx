@@ -13,10 +13,9 @@ interface ThemedHeaderProps {
 	tx?: ParseKeys
 	onBack?: () => void
 	style?: StyleProp<ViewStyle>
-	backButtonStyle?: StyleProp<ViewStyle>
 }
 
-export const ThemedHeader = ({ tx, onBack, style, backButtonStyle }: ThemedHeaderProps) => {
+export const ThemedHeader = ({ tx, onBack, style }: ThemedHeaderProps) => {
 	const router = useRouter()
 	const { colors } = useTheme()
 	const { status } = useAuth()
@@ -56,7 +55,7 @@ export const ThemedHeader = ({ tx, onBack, style, backButtonStyle }: ThemedHeade
 		>
 			<View style={styles.container}>
 				<ThemedView
-					style={[styles.backButton, backButtonStyle]}
+					style={styles.backButton}
 					onPress={handleBack}
 					hitSlop={{ top: 15, bottom: 15, left: 13, right: 13 }}
 				>
@@ -85,7 +84,7 @@ const styles = StyleSheet.create({
 		borderBottomLeftRadius: 15,
 		borderBottomRightRadius: 15,
 		paddingBottom: 20,
-		width: "119%",
+		width: "120%",
 		marginBottom: 5,
 	},
 	container: {

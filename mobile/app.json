@@ -1,90 +1,49 @@
-{
-	"expo": {
-		"name": "MyProsthetics_local",
-		"slug": "MyProsthetics_local",
-		"version": "1.0.0",
-		"orientation": "portrait",
-		"icon": "./assets/mp_logo_accent.png",
-		"userInterfaceStyle": "light",
-		"scheme": "myprosthetics",
-		"ios": {
-			"supportsTablet": true
-		},
-		"android": {
-			"adaptiveIcon": {
-				"backgroundColor": "#E6F4FE",
-				"foregroundImage": "./assets/mp_logo_accent.png",
-				"backgroundImage": "./assets/mp_logo_accent.png",
-				"monochromeImage": "./assets/mp_logo_accent.png"
-			},
-			"predictiveBackGestureEnabled": false,
-			"package": "com.myprosthethicapp.MyProsthetics_local"
-		},
-		"web": {
-			"favicon": "./assets/mp_logo_accent.png"
-		},
-		"experiments": {
-			"typedRoutes": true
-		},
-		"plugins": [
-			"expo-router",
-			"expo-status-bar",
-			"expo-sqlite",
-			"expo-font",
-			"expo-splash-screen",
-			"@react-native-google-signin/google-signin",
-			[
-				"react-native-fbsdk-next",
-				{
-					"appID": "1953314088968715",
-					"clientToken": "0fbf321f1b3cd1e782e21b6ba9768fb8",
-					"displayName": "MyProsthetics",
-					"scheme": "fb1953314088968715",
-					"advertiserIDCollectionEnabled": false,
-					"autoLogAppEventsEnabled": false
-				}
-			],
-			[
-				"expo-audio",
-				{
-					"microphonePermission": "Allow MyProsthetics to record voice notes."
-				}
-			],
-			[
-				"expo-image-picker",
-				{
-					"photosPermission": "Allow MyProsthetics to access photos attached to incidents.",
-					"cameraPermission": "Allow MyProsthetics to use the camera for incident documentation."
-				}
-			],
-			"expo-secure-store",
-			"expo-asset",
-			[
-				"expo-build-properties",
-				{
-					"android": {
-						"usesCleartextTraffic": true
-					}
-				}
-			],
-			[
-				"expo-tracking-transparency",
-				{
-					"userTrackingPermission": "Zgoda na śledzenie pozwala zalogować się przez Facebooka."
-				}
-			]
-		],
-		"extra": {
-			"router": {},
-			"eas": {
-				"projectId": "e54e6169-31d2-4197-ae42-5e3a2e74106e"
-			}
-		},
-		"runtimeVersion": {
-			"policy": "appVersion"
-		},
-		"updates": {
-			"url": "https://u.expo.dev/e54e6169-31d2-4197-ae42-5e3a2e74106e"
+"plugins": [
+	"expo-router",
+	"expo-status-bar",
+	"expo-sqlite",
+	"expo-font",
+	"expo-splash-screen",
+	"@react-native-google-signin/google-signin",
+	[
+		"react-native-fbsdk-next",
+		{
+			"appID": "1953314088968715",
+			"clientToken": "0fbf321f1b3cd1e782e21b6ba9768fb8",
+			"displayName": "MyProsthetics",
+			"scheme": "fb1953314088968715",
+			"advertiserIDCollectionEnabled": false,
+			"autoLogAppEventsEnabled": false
 		}
-	}
-}
+	],
+	[
+		"expo-audio",
+		{
+			"microphonePermission": "Allow MyProsthetics to record voice notes."
+		}
+	],
+	[
+		"expo-image-picker",
+		{
+			"photosPermission": "Allow MyProsthetics to access photos for your files and documentation.",
+			"cameraPermission": "Allow MyProsthetics to take photos for your files and documentation."
+		}
+	],
+	"expo-secure-store",
+	"expo-sharing",
+	"expo-asset",
+	[
+		"expo-build-properties",
+		{
+			"android": {
+				"usesCleartextTraffic": true
+			}
+		}
+	],
+	[
+		"expo-tracking-transparency",
+		{
+			"userTrackingPermission": "Zgoda na śledzenie pozwala zalogować się przez Facebooka."
+		}
+	]
+],

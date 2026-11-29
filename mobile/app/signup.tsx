@@ -8,29 +8,11 @@ import { useRouter } from "expo-router"
 import { useTranslation } from "react-i18next"
 import { useAuth } from "@/context/AuthContext"
 import { AuthApiError, authService } from "@/src/services/authService"
-import { createUser } from "@/db/repositories/userRepository"
-import { ParseKeys } from "i18next"
 import { isValidEmail } from "@/src/utils/emailValidation"
 import { ThemedInput } from "@/src/components/ThemedInput"
 import { useOAuthLogin } from "@/src/hooks/useOAuthLogin"
-
-const getPasswordRequirements = (value: string, repeatedValue: string) => {
-	const hasMinLength = value.length >= 12
-	const hasUppercase = /[A-Z]/.test(value)
-	const hasLowercase = /[a-z]/.test(value)
-	const hasNumber = /\d/.test(value)
-	const hasSymbol = /[^A-Za-z0-9]/.test(value)
-	const passwordsMatch = value.length > 0 && value === repeatedValue
-
-	return [
-		{ id: "minLength", label: "signup.passwordRules.minLength", valid: hasMinLength },
-		{ id: "uppercase", label: "signup.passwordRules.uppercase", valid: hasUppercase },
-		{ id: "lowercase", label: "signup.passwordRules.lowercase", valid: hasLowercase },
-		{ id: "number", label: "signup.passwordRules.number", valid: hasNumber },
-		{ id: "symbol", label: "signup.passwordRules.symbol", valid: hasSymbol },
-		{ id: "match", label: "signup.passwordRules.match", valid: passwordsMatch },
-	]
-}
+import { getPasswordRequirements } from "@/src/utils/passwordRequirements"
+import type { ParseKeys } from "i18next"
 
 export default function SignUpScreen() {
 	const router = useRouter()
@@ -95,9 +77,7 @@ export default function SignUpScreen() {
 				password,
 				password_confirmation: repeatPassword,
 			})
-			if (!(await loginWithToken(result.token))) return
-			const apiFirstName = result.data.name.trim().split(/\s+/)[0] ?? ""
-			await createUser({ name: apiFirstName })
+			if (!(await loginWithToken(result.token, result.data))) return
 		} catch (error) {
 			setErrorMessage(
 				t(error instanceof AuthApiError ? error.translationKey : "auth.errors.unexpected")
@@ -196,10 +176,10 @@ export default function SignUpScreen() {
 								<View key={rule.id} style={styles.requirementRow}>
 									<View
 										style={[
-											styles.requirementBullet, //TODO nowa logika wyświetlania
+											styles.requirementBullet,
 											{
-												backgroundColor: rule.valid ? colors.true : colors.primary_base_4,
-												borderColor: rule.valid ? colors.true : colors.primary_base_3,
+												backgroundColor: rule.valid ? colors.true : "transparent",
+												borderColor: rule.valid ? colors.true : colors.blue1,
 											},
 										]}
 									/>
@@ -316,7 +296,7 @@ export default function SignUpScreen() {
 				onRequestClose={() => {}}
 			>
 				<View style={styles.loadingOverlay}>
-					<ActivityIndicator size="large" color={colors.primary_base} />
+					<ActivityIndicator size="large" color={colors.blue2} />
 				</View>
 			</Modal>
 		</>
@@ -359,25 +339,6 @@ const styles = StyleSheet.create({
 		borderRadius: 999,
 		borderWidth: 1,
 	},
-	themedInputWrapper: {
-		borderWidth: 1,
-		minHeight: 44,
-		paddingVertical: 0,
-		paddingHorizontal: 0,
-		justifyContent: "center",
-		borderRadius: 12,
-	},
-	repeatPasswordWrapper: {
-		flexDirection: "row",
-		alignItems: "center",
-		paddingRight: 14,
-	},
-	input: {
-		width: "100%",
-		fontSize: 16,
-		paddingLeft: 16,
-		fontFamily: "Afacad-SemiBold",
-	},
 	errorMessage: {
 		width: "100%",
 		fontSize: 14,
@@ -397,11 +358,6 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 		gap: 40,
-	},
-	centerRow: {
-		justifyContent: "center",
-		paddingLeft: 0,
-		marginTop: 6,
 	},
 	actionsSection: {
 		gap: 16,

@@ -7,7 +7,7 @@ import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ProgrammeSummary } from "@/src/components/programmes/ProgrammeSummary"
 
-import IconChevronRigh from "@/assets/icons/chevron-right.svg"
+import IconChevronRight from "@/assets/icons/chevron-right.svg"
 
 import fundingConfig from "@/config/fundingConfig.json"
 
@@ -34,7 +34,7 @@ export default function ProgrammeDetailsScreen() {
 	if (!programme) {
 		return (
 			<ThemedView variant="wide" colorName="bg_1" style={styles.notFoundContainer}>
-				<ThemedText tx="funding.notFound" variant="subTitle1" colorName="blue2" />
+				<ThemedText tx="funding.notFound" variant="H5" colorName="blue2" />
 			</ThemedView>
 		)
 	}
@@ -232,7 +232,7 @@ export default function ProgrammeDetailsScreen() {
 											{translate(foundation.descriptionKey)}
 										</ThemedText>
 									</View>
-									<IconChevronRigh color={colors.blue1} />
+									<IconChevronRight color={colors.blue1} />
 								</ThemedView>
 								<ThemedView
 									variant="divider"
@@ -268,6 +268,7 @@ const styles = StyleSheet.create({
 		marginTop: 20,
 		marginBottom: 28,
 		paddingHorizontal: 10,
+		flexDirection: "column",
 	},
 	summaryRow: {
 		minHeight: 40,
@@ -275,6 +276,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "space-between",
 		paddingHorizontal: 12,
+		width: "100%",
 	},
 	stepsContainer: {
 		gap: 0,
@@ -305,19 +307,10 @@ const styles = StyleSheet.create({
 		height: 38,
 		paddingVertical: 5,
 	},
-	stepDot: {
-		width: 3,
-		height: 3,
-		borderRadius: 1.5,
-		backgroundColor: "#E0E0E0",
-	},
 	stepLine: {
 		borderRadius: 1000,
 		width: 2,
 		height: 25,
-		// marginLeft: 23,
-		// overflow: "visible",
-		// marginVertical: -10,
 	},
 	stepContent: {
 		flex: 1,
@@ -344,9 +337,6 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "flex-start",
 		marginBottom: 8,
-	},
-	bullet: {
-		marginRight: 4,
 	},
 	eligibilityText: {
 		flex: 1,

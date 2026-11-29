@@ -12,6 +12,9 @@ import m0007 from "./0007_known_pete_wisdom.sql"
 import m0008 from "./0008_awesome_black_tarantula.sql"
 import m0009 from "./0009_wet_mentor.sql"
 import m0010 from "./0010_outstanding_hedge_knight.sql"
+import m0011 from "./0011_file_entries.sql"
+import m0012 from "./0012_blue_obadiah_stane.sql"
+import m0013 from "./0013_free_blacklash.sql"
 
 export default {
 	journal,
@@ -27,5 +30,8 @@ export default {
 		m0008,
 		m0009,
 		m0010,
+		m0011,
+		m0012,
+		m0013,
 	},
 }
