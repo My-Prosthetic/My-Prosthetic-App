@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\ExternalIdentity;
 use App\Models\User;
 use App\Services\Auth\GoogleTokenVerifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class GoogleOAuthLoginTest extends TestCase
@@ -13,12 +15,19 @@ class GoogleOAuthLoginTest extends TestCase
 
     public function test_invalid_google_id_token_is_rejected(): void
     {
-        $response = $this->postJson('/api/oauth/login', [
+        $this->mock(GoogleTokenVerifier::class)
+            ->shouldReceive('verify')
+            ->once()
+            ->with('invalid-test-token')
+            ->andThrow(ValidationException::withMessages([
+                'id_token' => 'Invalid Google ID token.',
+            ]));
+
+        $this->postJson('/api/oauth/login', [
             'provider' => 'google',
             'id_token' => 'invalid-test-token',
-        ]);
-
-        $response->assertStatus(422)
+        ])
+            ->assertStatus(422)
             ->assertJsonValidationErrors(['id_token']);
     }
 
@@ -112,5 +121,9 @@ class GoogleOAuthLoginTest extends TestCase
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('external_identities', 1);
+
+        $this->assertNotNull(
+            ExternalIdentity::where('provider_user_id', 'google-existing-123')->value('last_login_at')
+        );
     }
 }

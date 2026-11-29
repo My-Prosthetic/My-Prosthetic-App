@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class FacebookTokenVerifier
@@ -15,16 +16,23 @@ class FacebookTokenVerifier
             $appId = config('services.facebook.client_id');
             $appSecret = config('services.facebook.client_secret');
 
-            $response = Http::timeout(10)->get(
-                'https://graph.facebook.com/debug_token',
-                [
+            $response = Http::timeout(10)
+                ->withToken("{$appId}|{$appSecret}")
+                ->get('https://graph.facebook.com/debug_token', [
                     'input_token' => $accessToken,
-                    'access_token' => "{$appId}|{$appSecret}",
-                ]
-            );
+                ]);
 
             if ($response->serverError()) {
                 abort(503, 'Facebook authentication is temporarily unavailable.');
+            }
+
+            if ($response->clientError()) {
+                Log::error('Facebook debug_token request rejected', [
+                    'status' => $response->status(),
+                    'error' => $response->json('error.message'),
+                ]);
+
+                abort(500, 'Facebook authentication is misconfigured.');
             }
 
             $tokenData = $response->json('data');
@@ -33,6 +41,7 @@ class FacebookTokenVerifier
                 ! $response->successful()
                 || ! is_array($tokenData)
                 || ($tokenData['is_valid'] ?? false) !== true
+                || ($tokenData['type'] ?? null) !== 'USER'
                 || (string) ($tokenData['app_id'] ?? '') !== (string) $appId
                 || empty($tokenData['user_id'])
             ) {
@@ -40,13 +49,12 @@ class FacebookTokenVerifier
                     'access_token' => 'Invalid Facebook access token.',
                 ]);
             }
-            $profileResponse = Http::timeout(10)->get(
-                'https://graph.facebook.com/me',
-                [
+
+            $profileResponse = Http::timeout(10)
+                ->withToken($accessToken)
+                ->get('https://graph.facebook.com/me', [
                     'fields' => 'id,name,email',
-                    'access_token' => $accessToken,
-                ]
-            );
+                ]);
 
             if ($profileResponse->serverError()) {
                 abort(503, 'Facebook authentication is temporarily unavailable.');

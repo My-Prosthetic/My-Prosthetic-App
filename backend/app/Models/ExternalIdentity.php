@@ -11,7 +11,18 @@ class ExternalIdentity extends Model
         'user_id',
         'provider',
         'provider_user_id',
+        'last_login_at',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'last_login_at' => 'datetime',
+        ];
+    }
 
     /**
      * @return BelongsTo<User, $this>

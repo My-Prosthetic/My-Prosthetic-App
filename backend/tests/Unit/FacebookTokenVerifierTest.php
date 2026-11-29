@@ -20,6 +20,7 @@ class FacebookTokenVerifierTest extends TestCase
             'graph.facebook.com/debug_token*' => Http::response([
                 'data' => [
                     'is_valid' => true,
+                    'type' => 'USER',
                     'app_id' => 'test-app-id',
                     'user_id' => 'facebook-user-123',
                 ],
@@ -54,6 +55,7 @@ class FacebookTokenVerifierTest extends TestCase
             'graph.facebook.com/debug_token*' => Http::response([
                 'data' => [
                     'is_valid' => true,
+                    'type' => 'USER',
                     'app_id' => 'another-app-id',
                     'user_id' => 'facebook-user-123',
                 ],
@@ -81,6 +83,7 @@ class FacebookTokenVerifierTest extends TestCase
             'graph.facebook.com/debug_token*' => Http::response([
                 'data' => [
                     'is_valid' => true,
+                    'type' => 'USER',
                     'app_id' => 'test-app-id',
                     'user_id' => 'facebook-user-123',
                 ],
@@ -114,6 +117,7 @@ class FacebookTokenVerifierTest extends TestCase
             'graph.facebook.com/debug_token*' => Http::response([
                 'data' => [
                     'is_valid' => true,
+                    'type' => 'USER',
                     'app_id' => 'test-app-id',
                     'user_id' => 'facebook-user-123',
                 ],

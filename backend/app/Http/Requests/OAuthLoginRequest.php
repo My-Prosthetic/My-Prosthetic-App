@@ -26,7 +26,7 @@ class OAuthLoginRequest extends FormRequest
             'provider' => ['required', 'string', 'in:google,facebook'],
             'id_token' => ['required_if:provider,google', 'string'],
             'access_token' => ['required_if:provider,facebook', 'string'],
-            'deviceName' => ['nullable', 'string', 'max:100'],
+            'device_name' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

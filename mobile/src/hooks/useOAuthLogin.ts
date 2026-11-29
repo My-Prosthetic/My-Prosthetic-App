@@ -6,10 +6,11 @@ import {
 	statusCodes,
 } from "@react-native-google-signin/google-signin"
 import { AccessToken, LoginManager } from "react-native-fbsdk-next"
-
 import { useAuth } from "@/context/AuthContext"
 import { AuthApiError, authService } from "@/src/services/authService"
 import { createUser } from "@/db/repositories/userRepository"
+import { Platform } from "react-native"
+import { requestTrackingPermissionsAsync } from "expo-tracking-transparency"
 
 GoogleSignin.configure({
 	webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
@@ -23,10 +24,19 @@ export const useOAuthLogin = () => {
 	const [oauthError, setOAuthError] = useState("")
 
 	const completeOAuthLogin = async (token: string, name: string) => {
-		if (!(await loginWithToken(token))) return
+		const loggedWithToken = await loginWithToken(token)
 
-		const firstName = name.trim().split(/\s+/)[0] ?? ""
-		await createUser({ name: firstName })
+		if (!loggedWithToken) {
+			setOAuthError(t("auth.errors.unexpected"))
+			return
+		}
+
+		try {
+			const firstName = (name ?? "").trim().split(/\s+/)[0] ?? ""
+			await createUser({ name: firstName })
+		} catch (error) {
+			console.warn("createUser failed after OAuth login", error)
+		}
 	}
 
 	const handleGoogleLogin = async () => {
@@ -75,6 +85,10 @@ export const useOAuthLogin = () => {
 		setIsOAuthLoading(true)
 
 		try {
+			if (Platform.OS === "ios") {
+				await requestTrackingPermissionsAsync()
+			}
+
 			const loginResult = await LoginManager.logInWithPermissions(["public_profile", "email"])
 
 			if (loginResult.isCancelled) return
@@ -83,7 +97,8 @@ export const useOAuthLogin = () => {
 			const accessToken = tokenData?.accessToken
 
 			if (!accessToken) {
-				throw new Error("Facebook did not return an access token.")
+				setOAuthError(t("auth.errors.facebookLimitedLogin"))
+				return
 			}
 
 			const result = await authService.oauthLogin({

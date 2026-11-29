@@ -16,7 +16,7 @@ class FacebookOAuthLoginTest extends TestCase
     public function test_invalid_facebook_access_token_is_rejected(): void
     {
         Http::fake([
-            'graph.facebook.com/debug_token' => Http::response([
+            'graph.facebook.com/debug_token*' => Http::response([
                 'data' => [
                     'is_valid' => false,
                 ],

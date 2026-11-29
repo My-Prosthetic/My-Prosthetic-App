@@ -21,6 +21,9 @@ return new class extends Migration
      */
     public function down(): void
     {
+        DB::table('users')
+            ->whereNull('password')
+            ->update(['password' => Hash::make(Str::random(64))]);
         Schema::table('users', function (Blueprint $table) {
             $table->string('password')->nullable(false)->change();
         });

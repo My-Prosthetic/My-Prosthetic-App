@@ -66,6 +66,12 @@
 						"usesCleartextTraffic": true
 					}
 				}
+			],
+			[
+				"expo-tracking-transparency",
+				{
+					"userTrackingPermission": "Zgoda na śledzenie pozwala zalogować się przez Facebooka."
+				}
 			]
 		],
 		"extra": {

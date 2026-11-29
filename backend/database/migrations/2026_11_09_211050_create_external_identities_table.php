@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('external_identities', function (Blueprint $table) {
             $table->id();
-            $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignUuid('user_id')->index()->constrained('users')->cascadeOnDelete();
             $table->string('provider', 30);
             $table->string('provider_user_id', 255);
             $table->unique(['provider', 'provider_user_id']);

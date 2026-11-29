@@ -11,6 +11,8 @@ use App\Services\Auth\FacebookTokenVerifier;
 use App\Services\Auth\GoogleTokenVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 class OAuthController extends Controller
@@ -36,6 +38,19 @@ class OAuthController extends Controller
 
         if ($externalIdentity) {
             $user = $externalIdentity->user;
+
+            if (! $user) {
+                Log::warning('OAuth identity without an existing user', [
+                    'external_identity_id' => $externalIdentity->id,
+                    'provider' => $provider,
+                ]);
+
+                throw ValidationException::withMessages([
+                    $provider === 'google' ? 'id_token' : 'access_token' => 'This account is no longer available.',
+                ]);
+            }
+
+            $externalIdentity->update(['last_login_at' => now()]);
 
             $token = $user->createToken(
                 $data['device_name'] ?? 'mobile'

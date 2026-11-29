@@ -139,12 +139,11 @@ export default function LoginScreen() {
 
 				{/* Sekcja Przycisków Akcji */}
 				<View style={styles.actionsSection}>
-					{errorMessage ||
-						(oauthError && (
-							<ThemedText accessibilityRole="alert" variant="H3" colorName="false">
-								{errorMessage || oauthError}
-							</ThemedText>
-						))}
+					{errorMessage || oauthError ? (
+						<ThemedText accessibilityRole="alert" variant="H3" colorName="false">
+							{errorMessage || oauthError}
+						</ThemedText>
+					) : null}
 
 					{/* Przycisk ZALOGUJ */}
 					<ThemedView
