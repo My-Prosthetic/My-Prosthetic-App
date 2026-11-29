@@ -7,7 +7,7 @@ import {
 } from "@react-native-google-signin/google-signin"
 import { AccessToken, LoginManager } from "react-native-fbsdk-next"
 import { useAuth } from "@/context/AuthContext"
-import { AuthApiError, authService } from "@/src/services/authService"
+import { AuthApiError, authService, AuthenticatedUser } from "@/src/services/authService"
 import { createUser } from "@/db/repositories/userRepository"
 import { Platform } from "react-native"
 import { requestTrackingPermissionsAsync } from "expo-tracking-transparency"
@@ -23,8 +23,8 @@ export const useOAuthLogin = () => {
 	const [isOAuthLoading, setIsOAuthLoading] = useState(false)
 	const [oauthError, setOAuthError] = useState("")
 
-	const completeOAuthLogin = async (token: string, name: string) => {
-		const loggedWithToken = await loginWithToken(token)
+	const completeOAuthLogin = async (token: string, user: AuthenticatedUser) => {
+		const loggedWithToken = await loginWithToken(token, user)
 
 		if (!loggedWithToken) {
 			setOAuthError(t("auth.errors.unexpected"))
@@ -32,7 +32,7 @@ export const useOAuthLogin = () => {
 		}
 
 		try {
-			const firstName = (name ?? "").trim().split(/\s+/)[0] ?? ""
+			const firstName = (user.name ?? "").trim().split(/\s+/)[0] ?? ""
 			await createUser({ name: firstName })
 		} catch (error) {
 			console.warn("createUser failed after OAuth login", error)
@@ -64,7 +64,7 @@ export const useOAuthLogin = () => {
 				id_token: idToken,
 			})
 
-			await completeOAuthLogin(result.token, result.data.name)
+			await completeOAuthLogin(result.token, result.data)
 		} catch (error) {
 			if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED) {
 				return
@@ -106,7 +106,7 @@ export const useOAuthLogin = () => {
 				access_token: accessToken,
 			})
 
-			await completeOAuthLogin(result.token, result.data.name)
+			await completeOAuthLogin(result.token, result.data)
 		} catch (error) {
 			setOAuthError(
 				t(error instanceof AuthApiError ? error.translationKey : "auth.errors.unexpected")
