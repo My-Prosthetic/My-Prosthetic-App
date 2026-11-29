@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "frontend/**"
+      - '.github/workflows/frontend-ci.yml'
 
   push:
     branches:
@@ -11,13 +12,32 @@ on:
       - "!dependabot/**"
     paths:
       - "frontend/**"
+      - '.github/workflows/frontend-ci.yml'
 
 permissions:
   contents: read
 
 jobs:
+  pre_job:
+    name: Skip duplicate runs
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    outputs:
+      should_skip: ${{ steps.skip_check.outputs.should_skip }}
+    steps:
+      - id: skip_check
+        uses: fkirc/skip-duplicate-actions@b974a9395958c231af965b70070979a577efa578
+        with:
+          concurrent_skipping: same_content_newer
+          skip_after_successful_duplicate: 'true'
+          do_not_skip: '["workflow_dispatch", "schedule"]'
+
   quality:
     name: Frontend Quality Checks
+    needs: pre_job
+    if: needs.pre_job.outputs.should_skip != 'true'
     runs-on: ubuntu-latest
 
     defaults:
