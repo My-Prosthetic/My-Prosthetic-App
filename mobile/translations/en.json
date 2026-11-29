@@ -9,6 +9,7 @@
 		"add": "ADD",
 		"sourceTitle": "CHOOSE FILE SOURCE",
 		"renameTitle": "RENAME FILE",
+		"savedToProsthesis": "The file was saved and attached to the prosthesis.",
 		"camera": "Take a photo",
 		"cameraHint": "Open the system camera",
 		"gallery": "Choose from gallery",
