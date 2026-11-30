@@ -266,8 +266,10 @@ patient's current grant. The grant is checked on every request, so narrowing or
 revoking it takes effect on the next read. The list is not paginated.
 
 Each prosthesis has `id`, `name`, `side`, `limb_type`, `amputation_level`,
-`replacement_at`, `created_at`, `updated_at`, and `components`, ordered by
-`installed_at`. Each component has `id`, `type`, `name`, `manufacturer`, `model`,
+`start_date`, `replacement_date`, `description`, `created_at`, `updated_at`, and
+`components`, ordered by `installed_at`. `start_date` and `replacement_date` are
+calendar dates (`YYYY-MM-DD`) or `null`; `description` is encrypted at rest.
+Each component has `id`, `type`, `name`, `manufacturer`, `model`,
 `serial_number`, `is_test_socket`, `installed_at`, `replacement_at`, and
 `warranty_until`.
 

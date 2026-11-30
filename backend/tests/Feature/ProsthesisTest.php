@@ -37,7 +37,8 @@ class ProsthesisTest extends TestCase
             'side' => 'left',
             'limb_type' => 'lower',
             'amputation_level' => 'transtibial',
-            'replacement_at' => Carbon::parse('2030-01-15'),
+            'start_date' => Carbon::parse('2026-09-01'),
+            'replacement_date' => Carbon::parse('2030-01-15'),
         ]);
 
         $component = Component::create([
@@ -68,7 +69,9 @@ class ProsthesisTest extends TestCase
             'side' => 'left',
             'limb_type' => 'lower',
             'amputation_level' => 'transtibial',
-            'replacement_at' => '2030-01-15 00:00:00',
+            'start_date' => '2026-09-01',
+            'replacement_date' => '2030-01-15',
+            'description' => 'Liner rubs after long walks',
             'unexpected' => 'ignored',
         ]);
 
@@ -81,7 +84,9 @@ class ProsthesisTest extends TestCase
             'unexpected' => 'ignored',
         ]);
 
-        $this->assertInstanceOf(Carbon::class, $prosthesis->replacement_at);
+        $this->assertInstanceOf(Carbon::class, $prosthesis->start_date);
+        $this->assertInstanceOf(Carbon::class, $prosthesis->replacement_date);
+        $this->assertSame('Liner rubs after long walks', $prosthesis->description);
         $this->assertSame(ProsthesisSide::LEFT, $prosthesis->side);
         $this->assertSame(LimbType::LOWER, $prosthesis->limb_type);
         $this->assertInstanceOf(Carbon::class, $component->installed_at);
@@ -89,6 +94,16 @@ class ProsthesisTest extends TestCase
         $this->assertTrue($component->is_test_socket);
         $this->assertArrayNotHasKey('unexpected', $prosthesis->getAttributes());
         $this->assertArrayNotHasKey('unexpected', $component->getAttributes());
+    }
+
+    public function test_prosthesis_description_is_encrypted_at_rest(): void
+    {
+        $prosthesis = Prosthesis::factory()->create(['description' => 'Liner rubs after long walks']);
+
+        $storedDescription = DB::table('prostheses')->where('id', $prosthesis->id)->value('description');
+
+        $this->assertStringNotContainsString('Liner', $storedDescription);
+        $this->assertSame('Liner rubs after long walks', $prosthesis->refresh()->description);
     }
 
     public function test_prosthesis_rejects_an_unknown_side(): void
@@ -166,19 +181,21 @@ class ProsthesisTest extends TestCase
         ]);
     }
 
-    public function test_prosthesis_requires_a_replacement_date(): void
+    public function test_prosthesis_dates_and_description_are_optional(): void
     {
         $patient = User::factory()->create();
 
-        $this->expectException(QueryException::class);
-
-        Prosthesis::create([
+        $prosthesis = Prosthesis::create([
             'user_id' => $patient->id,
             'name' => 'Daily left leg',
             'side' => 'left',
             'limb_type' => 'lower',
             'amputation_level' => 'transtibial',
-        ]);
+        ])->refresh();
+
+        $this->assertNull($prosthesis->start_date);
+        $this->assertNull($prosthesis->replacement_date);
+        $this->assertNull($prosthesis->description);
     }
 
     public function test_soft_deleting_a_prosthesis_hides_its_components(): void
@@ -190,7 +207,6 @@ class ProsthesisTest extends TestCase
             'side' => 'left',
             'limb_type' => 'lower',
             'amputation_level' => 'transtibial',
-            'replacement_at' => Carbon::parse('2030-01-15'),
         ]);
         $component = Component::create([
             'prosthesis_id' => $prosthesis->id,

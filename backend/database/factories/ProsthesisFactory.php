@@ -26,7 +26,9 @@ class ProsthesisFactory extends Factory
                 'transtibial',
                 'transfemoral',
             ]),
-            'replacement_at' => fake()->dateTimeBetween('+1 month', '+5 years'),
+            'start_date' => fake()->optional()->dateTimeBetween('-2 years', 'now'),
+            'replacement_date' => fake()->optional()->dateTimeBetween('+1 month', '+5 years'),
+            'description' => fake()->optional()->sentence(),
         ];
     }
 }

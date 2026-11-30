@@ -41,7 +41,8 @@ class ProsthesisSeeder extends Seeder
                 'side' => ProsthesisSide::LEFT,
                 'limb_type' => LimbType::LOWER,
                 'amputation_level' => 'transtibial',
-                'replacement_at' => '2030-01-15 00:00:00',
+                'start_date' => '2026-09-01',
+                'replacement_date' => '2030-01-15',
             ],
         );
 
