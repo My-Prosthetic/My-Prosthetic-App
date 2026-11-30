@@ -38,6 +38,7 @@ import { IncidentBodyMap, type IncidentBodyView } from "@/src/components/inciden
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
 import IconChevronDown from "@/assets/icons/incident/chevron-down.svg"
 import IconSchemaArrow from "@/assets/icons/incident/schema-arrow.svg"
 import IconFile from "@/assets/icons/incident/file.svg"
@@ -992,6 +993,7 @@ function CustomValueInput({
 				value={value}
 				onChangeText={onChange}
 				placeholder={t("newIncident.customValuePlaceholder")}
+				maxLength={SHORT_TEXT_MAX_LENGTH}
 				viewStyle={localStyles.customValueInput}
 			/>
 			<ThemedView onPress={onAdd} colorName="blue2" style={localStyles.customValueButton}>
