@@ -41,7 +41,8 @@ class ProsthesisSeeder extends Seeder
                 'side' => ProsthesisSide::LEFT,
                 'limb_type' => LimbType::LOWER,
                 'amputation_level' => 'transtibial',
-                'replacement_at' => '2030-01-15 00:00:00',
+                'start_date' => '2026-09-01',
+                'replacement_date' => '2030-01-15',
             ],
         );
 
@@ -53,9 +54,24 @@ class ProsthesisSeeder extends Seeder
                 'model' => 'Socket 2000',
                 'serial_number' => 'DEMO-SOCKET-001',
                 'is_test_socket' => false,
+                'is_historical' => false,
                 'installed_at' => '2026-09-01 00:00:00',
                 'replacement_at' => '2030-01-15 00:00:00',
                 'warranty_until' => '2028-09-01 00:00:00',
+                'description' => null,
+            ],
+            [
+                'name' => 'Demo test socket',
+                'type' => ComponentType::SOCKET,
+                'manufacturer' => 'Demo Prosthetics',
+                'model' => 'Socket 2000',
+                'serial_number' => 'DEMO-SOCKET-000',
+                'is_test_socket' => true,
+                'is_historical' => true,
+                'installed_at' => '2026-06-01 00:00:00',
+                'replacement_at' => '2026-09-01 00:00:00',
+                'warranty_until' => null,
+                'description' => 'Replaced by the final socket after the fitting period.',
             ],
             [
                 'name' => 'Demo liner',
@@ -64,9 +80,11 @@ class ProsthesisSeeder extends Seeder
                 'model' => 'Liner 1000',
                 'serial_number' => 'DEMO-LINER-001',
                 'is_test_socket' => null,
+                'is_historical' => false,
                 'installed_at' => '2026-09-01 00:00:00',
                 'replacement_at' => '2027-09-01 00:00:00',
                 'warranty_until' => '2027-09-01 00:00:00',
+                'description' => null,
             ],
             [
                 'name' => 'Demo prosthetic foot',
@@ -75,9 +93,11 @@ class ProsthesisSeeder extends Seeder
                 'model' => 'Foot 3000',
                 'serial_number' => 'DEMO-FOOT-001',
                 'is_test_socket' => null,
+                'is_historical' => false,
                 'installed_at' => '2026-09-01 00:00:00',
                 'replacement_at' => '2030-01-15 00:00:00',
                 'warranty_until' => '2028-09-01 00:00:00',
+                'description' => null,
             ],
         ] as $component) {
             Component::query()->updateOrCreate(
