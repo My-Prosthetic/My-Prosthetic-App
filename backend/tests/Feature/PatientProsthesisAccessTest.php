@@ -45,9 +45,11 @@ class PatientProsthesisAccessTest extends TestCase
             'model' => 'Triton',
             'serial_number' => 'SN-0002',
             'is_test_socket' => null,
+            'is_historical' => false,
             'installed_at' => '2026-06-01 00:00:00',
             'replacement_at' => null,
             'warranty_until' => '2028-06-01 00:00:00',
+            'description' => null,
         ]);
         $socket = Component::factory()->for($daily)->create([
             'type' => 'socket',
@@ -56,9 +58,11 @@ class PatientProsthesisAccessTest extends TestCase
             'model' => null,
             'serial_number' => null,
             'is_test_socket' => true,
+            'is_historical' => true,
             'installed_at' => '2026-01-10 00:00:00',
             'replacement_at' => '2026-07-10 00:00:00',
             'warranty_until' => null,
+            'description' => 'Replaced by the final socket',
         ]);
         Component::factory()->for($daily)->create()->delete();
 
@@ -91,9 +95,11 @@ class PatientProsthesisAccessTest extends TestCase
                         'model' => null,
                         'serial_number' => null,
                         'is_test_socket' => true,
+                        'is_historical' => true,
                         'installed_at' => '2026-01-10T00:00:00.000000Z',
                         'replacement_at' => '2026-07-10T00:00:00.000000Z',
                         'warranty_until' => null,
+                        'description' => 'Replaced by the final socket',
                     ],
                     [
                         'id' => $foot->id,
@@ -103,9 +109,11 @@ class PatientProsthesisAccessTest extends TestCase
                         'model' => 'Triton',
                         'serial_number' => 'SN-0002',
                         'is_test_socket' => null,
+                        'is_historical' => false,
                         'installed_at' => '2026-06-01T00:00:00.000000Z',
                         'replacement_at' => null,
                         'warranty_until' => '2028-06-01T00:00:00.000000Z',
+                        'description' => null,
                     ],
                 ],
                 'created_at' => '2026-10-19T12:00:00.000000Z',

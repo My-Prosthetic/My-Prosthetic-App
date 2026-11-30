@@ -24,9 +24,11 @@ class ComponentResource extends JsonResource
             'model' => $this->model,
             'serial_number' => $this->serial_number,
             'is_test_socket' => $this->is_test_socket,
+            'is_historical' => $this->is_historical,
             'installed_at' => $this->installed_at->toISOString(),
             'replacement_at' => $this->replacement_at?->toISOString(),
             'warranty_until' => $this->warranty_until?->toISOString(),
+            'description' => $this->description,
         ];
     }
 }

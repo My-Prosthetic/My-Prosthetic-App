@@ -25,6 +25,14 @@ class ComponentFactory extends Factory
             'installed_at' => fake()->dateTimeBetween('-2 years', 'now'),
             'replacement_at' => fake()->optional()->dateTimeBetween('+1 month', '+5 years'),
             'warranty_until' => fake()->optional()->dateTimeBetween('+1 month', '+5 years'),
+            'is_historical' => false,
+            'description' => fake()->optional()->sentence(),
+            'remind_exchange_email' => fake()->optional()->boolean(),
+            'remind_exchange_app' => fake()->optional()->boolean(),
+            'remind_exchange_push' => fake()->optional()->boolean(),
+            'remind_warranty_email' => fake()->optional()->boolean(),
+            'remind_warranty_app' => fake()->optional()->boolean(),
+            'remind_warranty_push' => fake()->optional()->boolean(),
         ];
     }
 }

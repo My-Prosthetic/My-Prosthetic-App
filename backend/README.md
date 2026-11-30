@@ -270,8 +270,9 @@ Each prosthesis has `id`, `name`, `side`, `limb_type`, `amputation_level`,
 `components`, ordered by `installed_at`. `start_date` and `replacement_date` are
 calendar dates (`YYYY-MM-DD`) or `null`; `description` is encrypted at rest.
 Each component has `id`, `type`, `name`, `manufacturer`, `model`,
-`serial_number`, `is_test_socket`, `installed_at`, `replacement_at`, and
-`warranty_until`.
+`serial_number`, `is_test_socket`, `is_historical`, `installed_at`,
+`replacement_at`, `warranty_until`, and `description`; `description` is
+encrypted at rest.
 
 Every refusal is the same `403`, whether the record does not exist, belongs to
 someone else, is deleted, or is not shared, so clients must not expect `404`
