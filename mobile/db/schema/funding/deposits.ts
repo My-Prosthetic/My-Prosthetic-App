@@ -4,8 +4,8 @@ import { goals } from "./goals"
 export const deposits = sqliteTable(
 	"deposits",
 	{
-		id: integer("id").primaryKey({ autoIncrement: true }),
-		goalId: integer("goal_id")
+		id: text("id").primaryKey(),
+		goalId: text("goal_id")
 			.notNull()
 			.references(() => goals.id, { onDelete: "cascade" }),
 		source: text("source").notNull(),
