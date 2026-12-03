@@ -26,9 +26,8 @@ export default function LoginScreen() {
 
 	const { handleGoogleLogin, handleFacebookLogin, isOAuthLoading, oauthError } = useOAuthLogin()
 
-	//TODO
 	const handleResetPassword = () => {
-		router.back()
+		router.push("/reset-password")
 	}
 
 	const handleLogin = async () => {

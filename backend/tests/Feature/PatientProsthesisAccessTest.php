@@ -28,9 +28,15 @@ class PatientProsthesisAccessTest extends TestCase
             'side' => 'left',
             'limb_type' => 'lower',
             'amputation_level' => 'transtibial',
-            'replacement_at' => '2030-01-15 00:00:00',
+            'start_date' => '2026-09-01',
+            'replacement_date' => '2030-01-15',
+            'description' => 'Liner rubs after long walks',
         ]);
-        $sports = Prosthesis::factory()->for($patient)->create(['name' => 'Sports leg']);
+        $sports = Prosthesis::factory()->for($patient)->create([
+            'name' => 'Sports leg',
+            'start_date' => null,
+            'replacement_date' => null,
+        ]);
         Prosthesis::factory()->for($patient)->create(['name' => 'Archived leg'])->delete();
         $foot = Component::factory()->for($daily)->create([
             'type' => 'foot',
@@ -39,9 +45,11 @@ class PatientProsthesisAccessTest extends TestCase
             'model' => 'Triton',
             'serial_number' => 'SN-0002',
             'is_test_socket' => null,
+            'is_historical' => false,
             'installed_at' => '2026-06-01 00:00:00',
             'replacement_at' => null,
             'warranty_until' => '2028-06-01 00:00:00',
+            'description' => null,
         ]);
         $socket = Component::factory()->for($daily)->create([
             'type' => 'socket',
@@ -50,9 +58,11 @@ class PatientProsthesisAccessTest extends TestCase
             'model' => null,
             'serial_number' => null,
             'is_test_socket' => true,
+            'is_historical' => true,
             'installed_at' => '2026-01-10 00:00:00',
             'replacement_at' => '2026-07-10 00:00:00',
             'warranty_until' => null,
+            'description' => 'Replaced by the final socket',
         ]);
         Component::factory()->for($daily)->create()->delete();
 
@@ -60,7 +70,9 @@ class PatientProsthesisAccessTest extends TestCase
             ->getJson("/api/patients/{$patient->id}/prostheses")
             ->assertOk()
             ->assertJsonPath('data.*.id', [$daily->id, $sports->id])
-            ->assertJsonPath('data.0.components.*.id', [$socket->id, $foot->id]);
+            ->assertJsonPath('data.0.components.*.id', [$socket->id, $foot->id])
+            ->assertJsonPath('data.1.start_date', null)
+            ->assertJsonPath('data.1.replacement_date', null);
 
         $this->asPatient($patient)
             ->getJson("/api/patients/{$patient->id}/prostheses/{$daily->id}")
@@ -71,7 +83,9 @@ class PatientProsthesisAccessTest extends TestCase
                 'side' => 'left',
                 'limb_type' => 'lower',
                 'amputation_level' => 'transtibial',
-                'replacement_at' => '2030-01-15T00:00:00.000000Z',
+                'start_date' => '2026-09-01',
+                'replacement_date' => '2030-01-15',
+                'description' => 'Liner rubs after long walks',
                 'components' => [
                     [
                         'id' => $socket->id,
@@ -81,9 +95,11 @@ class PatientProsthesisAccessTest extends TestCase
                         'model' => null,
                         'serial_number' => null,
                         'is_test_socket' => true,
+                        'is_historical' => true,
                         'installed_at' => '2026-01-10T00:00:00.000000Z',
                         'replacement_at' => '2026-07-10T00:00:00.000000Z',
                         'warranty_until' => null,
+                        'description' => 'Replaced by the final socket',
                     ],
                     [
                         'id' => $foot->id,
@@ -93,9 +109,11 @@ class PatientProsthesisAccessTest extends TestCase
                         'model' => 'Triton',
                         'serial_number' => 'SN-0002',
                         'is_test_socket' => null,
+                        'is_historical' => false,
                         'installed_at' => '2026-06-01T00:00:00.000000Z',
                         'replacement_at' => null,
                         'warranty_until' => '2028-06-01T00:00:00.000000Z',
+                        'description' => null,
                     ],
                 ],
                 'created_at' => '2026-10-19T12:00:00.000000Z',

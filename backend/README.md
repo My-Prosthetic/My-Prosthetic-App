@@ -266,10 +266,13 @@ patient's current grant. The grant is checked on every request, so narrowing or
 revoking it takes effect on the next read. The list is not paginated.
 
 Each prosthesis has `id`, `name`, `side`, `limb_type`, `amputation_level`,
-`replacement_at`, `created_at`, `updated_at`, and `components`, ordered by
-`installed_at`. Each component has `id`, `type`, `name`, `manufacturer`, `model`,
-`serial_number`, `is_test_socket`, `installed_at`, `replacement_at`, and
-`warranty_until`.
+`start_date`, `replacement_date`, `description`, `created_at`, `updated_at`, and
+`components`, ordered by `installed_at`. `start_date` and `replacement_date` are
+calendar dates (`YYYY-MM-DD`) or `null`; `description` is encrypted at rest.
+Each component has `id`, `type`, `name`, `manufacturer`, `model`,
+`serial_number`, `is_test_socket`, `is_historical`, `installed_at`,
+`replacement_at`, `warranty_until`, and `description`; `description` is
+encrypted at rest.
 
 Every refusal is the same `403`, whether the record does not exist, belongs to
 someone else, is deleted, or is not shared, so clients must not expect `404`
@@ -335,6 +338,35 @@ prosthesis, the intensity range or media limits; the API/sync layer must.
 
 ```bash
 php artisan test --filter=IncidentTest
+```
+
+## Measurement card persistence
+
+A `Measurement` records the stump of one limb at `measured_at`; the limb is its
+`side` (`left`, `right`) and `limb_type` (`upper`, `lower`). Each
+`MeasurementLevel` holds a label (`level`, shown as L1 to L5), `distance_cm` from
+the stump tip and `circumference_cm`. Both tables use UUID keys.
+
+| Relation | Returns |
+|---|---|
+| `User::measurements()` | The patient's measurement card (`hasMany`) |
+| `Measurement::levels()` | The measurement's levels ordered by `level` (`hasMany`) |
+
+`circumference_cm` is encrypted with `APP_KEY` by the `AsEncryptedFloat` cast and
+read as a float. Losing `APP_KEY` loses this data; rotate it only through
+`APP_PREVIOUS_KEYS`. Within one measurement each `level` and each `distance_cm`
+is unique.
+
+Measurements are soft-deleted and keep their levels. Deleting the patient
+cascades to their measurements, deleted ones included, and to all levels. Foreign
+keys are not mass assignable: create measurements through `User::measurements()`
+and levels through `Measurement::levels()`.
+
+`php artisan db:seed` adds six measurements of the left lower limb, with three
+levels each, for `prosthesis.patient@example.com`.
+
+```bash
+php artisan test --filter=MeasurementTest
 ```
 
 ## About Laravel
