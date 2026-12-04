@@ -6,7 +6,7 @@
 		"orientation": "portrait",
 		"icon": "./assets/branding/icon-ios.png",
 		"userInterfaceStyle": "light",
-		"scheme": "your-app-scheme",
+		"scheme": "myprosthetics",
 		"ios": {
 			"icon": "./assets/branding/icon-ios.png",
 			"supportsTablet": true
@@ -43,6 +43,16 @@
 						"imageWidth": 168
 					},
 					"dark": { "backgroundColor": "#065A8E" }
+			"@react-native-google-signin/google-signin",
+			[
+				"react-native-fbsdk-next",
+				{
+					"appID": "1953314088968715",
+					"clientToken": "0fbf321f1b3cd1e782e21b6ba9768fb8",
+					"displayName": "MyProsthetics",
+					"scheme": "fb1953314088968715",
+					"advertiserIDCollectionEnabled": false,
+					"autoLogAppEventsEnabled": false
 				}
 			],
 			[
@@ -69,8 +79,12 @@
 					}
 				}
 			],
-			"expo-build-properties",
-			"expo-sharing"
+			[
+				"expo-tracking-transparency",
+				{
+					"userTrackingPermission": "Zgoda na śledzenie pozwala zalogować się przez Facebooka."
+				}
+			]
 		],
 		"extra": {
 			"router": {},
