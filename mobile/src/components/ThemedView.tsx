@@ -168,8 +168,7 @@ const styles = StyleSheet.create({
 	},
 })
 
-/* eslint-disable react-native/no-unused-styles -- keys are picked at runtime via sizes[size] */
-const sizes = StyleSheet.create({
+const sizes: Record<ThemedViewSize, ViewStyle> = {
 	none: {},
 	background: {
 		flex: 1,
@@ -198,5 +197,4 @@ const sizes = StyleSheet.create({
 		flexDirection: "row",
 		alignItems: "center",
 	},
-})
-/* eslint-enable react-native/no-unused-styles */
+}
