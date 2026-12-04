@@ -18,6 +18,8 @@ function harness(t) {
 	const kv = new Map()
 	const profiles = new Map()
 	const logs = []
+	const api = { calls: [], logoutError: null }
+	let hookHost = null
 	t.after(() => {
 		for (const item of connections.values()) item.sql.close()
 		assert.equal(path.dirname(root), fs.realpathSync(os.tmpdir()))
@@ -99,6 +101,18 @@ function harness(t) {
 		const adapter = {
 			__testSql: sql,
 			execSync: (query) => sql.exec(query),
+			getAllAsync: async (query) => sql.prepare(query).all(),
+			execAsync: async (query) => sql.exec(query),
+			async withTransactionAsync(action) {
+				sql.exec("BEGIN")
+				try {
+					await action()
+					sql.exec("COMMIT")
+				} catch (error) {
+					sql.exec("ROLLBACK")
+					throw error
+				}
+			},
 			prepareSync(query) {
 				const statement = sql.prepare(query)
 				return {
@@ -139,10 +153,42 @@ function harness(t) {
 		shared: null,
 	}
 	const native = {
-		"react-native": { Platform: { OS: "android" } },
+		react: {
+			createContext: () => ({ Provider: "Provider" }),
+			useState(initial) {
+				const host = hookHost
+				const index = host.index++
+				if (!(index in host.state)) host.state[index] = initial
+				return [
+					host.state[index],
+					(value) => {
+						host.state[index] = value
+					},
+				]
+			},
+			useEffect(effect) {
+				if (!hookHost.mounted) hookHost.effects.push(effect)
+			},
+		},
+		"react/jsx-runtime": { jsx: (type, props) => ({ type, props }) },
+		"react-i18next": { useTranslation: () => ({ t: (key) => key }) },
+		"react-native": {
+			Platform: { OS: "android" },
+			Alert: { alert() {} },
+		},
 		"drizzle-orm/expo-sqlite": { drizzle },
 		"expo-sqlite": { openDatabaseSync: (name) => connection(name).adapter },
 		"expo-sqlite/kv-store": {
+			__esModule: true,
+			default: {
+				getItem: async (key) => kv.get(key) ?? null,
+				setItem: async (key, value) => {
+					kv.set(key, value)
+				},
+				removeItem: async (key) => {
+					kv.delete(key)
+				},
+			},
 			Storage: {
 				getItemAsync: async (key) => kv.get(key) ?? null,
 				setItemAsync: async (key, value) => {
@@ -210,11 +256,18 @@ function harness(t) {
 				t: (key) => (key === "files.unknownDate" ? "Unknown date" : "dzisiaj"),
 			},
 		},
-		"@/src/services/authService": {
-			authService: {
-				profile: async (token) => {
+		"@/src/services/apiClient": {
+			apiClient: {
+				post: async (url) => {
+					api.calls.push([url, secure.get("auth_token")])
+					if (api.logoutError) throw api.logoutError
+					return { data: {} }
+				},
+				get: async (url, config) => {
+					const token = config.headers.Authorization.replace("Bearer ", "")
+					api.calls.push([url, token])
 					if (!profiles.has(token)) throw new Error("Injected profile lookup failure")
-					return profiles.get(token)
+					return { data: { data: profiles.get(token) } }
 				},
 			},
 		},
@@ -240,6 +293,7 @@ function harness(t) {
 		const output = ts.transpileModule(fs.readFileSync(file, "utf8"), {
 			compilerOptions: {
 				module: ts.ModuleKind.CommonJS,
+				jsx: ts.JsxEmit.ReactJSX,
 				target: ts.ScriptTarget.ES2022,
 				esModuleInterop: true,
 			},
@@ -304,10 +358,39 @@ function harness(t) {
 		cache,
 		picker,
 		secure,
+		kv,
+		api,
 		profiles,
 		logs,
 		get client() {
 			return client
+		},
+		async mountAuth() {
+			const host = { state: [], index: 0, effects: [], mounted: false }
+			const { AuthProvider } = load("context/AuthContext.tsx")
+			const render = () => {
+				hookHost = host
+				host.index = 0
+				try {
+					return AuthProvider({ children: null }).props.value
+				} finally {
+					hookHost = null
+				}
+			}
+			render()
+			host.mounted = true
+			const cleanups = host.effects.map((effect) => effect())
+			for (let i = 0; render().status === "INITIALIZING" && i < 100; i++)
+				await new Promise(setImmediate)
+			assert.notEqual(render().status, "INITIALIZING", "authentication initialization completed")
+			return {
+				get value() {
+					return render()
+				},
+				unmount() {
+					for (const cleanup of cleanups) cleanup?.()
+				},
+			}
 		},
 		restart() {
 			cache.clear()
