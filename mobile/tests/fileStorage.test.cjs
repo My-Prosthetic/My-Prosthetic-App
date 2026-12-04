@@ -436,7 +436,7 @@ test("legacy account A survives logout, account B is isolated, and A reopens its
 	)
 	assert.equal(h.client.getDatabaseSession().database.name, "prosthetic-app.db")
 	const aAccess = h.access
-	await h.load("db/purgeDataBase.ts").purgeDatabase(accounts.clearLocalCredentials)
+	await h.service.withFileSessionTransition(accounts.clearLocalCredentials)
 	assert.equal(h.client.getDatabaseSession(), null)
 	assert.deepEqual(h.rows(), before)
 	await assert.rejects(h.service.getManagedFile(aAccess, before[1].id), { code: "context" })
@@ -460,7 +460,7 @@ test("legacy account A survives logout, account B is isolated, and A reopens its
 	assert.ok(
 		h.rows()[0].storage_path.startsWith("accounts/user_00000000-0000-4000-8000-000000000038/")
 	)
-	await h.load("db/purgeDataBase.ts").purgeDatabase(accounts.clearLocalCredentials)
+	await h.service.withFileSessionTransition(accounts.clearLocalCredentials)
 	await accounts.loginLocalAccount("rotated-token-A", user(37, "Renamed account"))
 	assert.deepEqual(h.rows(), before)
 	assert.equal(h.sql.prepare("SELECT COUNT(*) AS n FROM users").get().n, 1)
@@ -585,19 +585,33 @@ test("API UUID identity is canonical, rejects invalid IDs and never uses display
 
 test("file selection remains separate from saving existing prosthesis and component forms", () => {
 	const ts = require("typescript")
-	for (const file of [
-		"app/(tabs)/(home)/prosthesis/new.tsx",
-		"app/(tabs)/(home)/prosthesis/[prosthesisId]/components/new.tsx",
+	for (const [file, hookName] of [
+		["app/(tabs)/(independent)/prosthesis/prosthesisForm.tsx", "useProsthesisForm"],
+		[
+			"app/(tabs)/(independent)/prosthesis/[prosthesisId]/components/componentForm.tsx",
+			"useComponentForm",
+		],
 	]) {
 		const code = fs.readFileSync(file, "utf8")
+		const hookFile = `src/hooks/${hookName}.ts`
+		const hookCode = fs.readFileSync(hookFile, "utf8")
 		const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+		const hookSource = ts.createSourceFile(hookFile, hookCode, ts.ScriptTarget.Latest, true)
 		const buttonHandlers = []
-		let saveHandlerFound = false
+		const declarations = new Map()
+		let hookBindingFound = false
 		function visit(node) {
-			if (ts.isVariableDeclaration(node) && node.name.getText(source) === "handleSave") {
-				assert.ok(node.initializer && ts.isArrowFunction(node.initializer), file)
-				assert.equal(node.initializer.parameters.length, 0, file)
-				saveHandlerFound = true
+			if (
+				ts.isVariableDeclaration(node) &&
+				ts.isObjectBindingPattern(node.name) &&
+				node.initializer &&
+				ts.isCallExpression(node.initializer) &&
+				node.initializer.expression.getText(source) === hookName
+			) {
+				const bindings = node.name.elements.map((element) => element.name.getText(source))
+				assert.ok(bindings.includes("handleSave"), file)
+				assert.ok(bindings.includes("filesRef"), file)
+				hookBindingFound = true
 			}
 			if (
 				ts.isJsxAttribute(node) &&
@@ -611,7 +625,25 @@ test("file selection remains separate from saving existing prosthesis and compon
 			ts.forEachChild(node, visit)
 		}
 		visit(source)
-		assert.ok(saveHandlerFound, file)
+		function visitHook(node) {
+			if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name))
+				declarations.set(node.name.text, node.initializer)
+			ts.forEachChild(node, visitHook)
+		}
+		visitHook(hookSource)
+		assert.ok(hookBindingFound, file)
+		assert.ok(code.includes(`from "@/src/hooks/${hookName}"`), file)
+		const save = declarations.get("handleSave")
+		assert.ok(save, hookFile)
+		const saveHandlers = ts.isConditionalExpression(save) ? [save.whenTrue, save.whenFalse] : [save]
+		for (const handler of saveHandlers) {
+			const implementation = ts.isIdentifier(handler) ? declarations.get(handler.text) : handler
+			assert.ok(implementation && ts.isArrowFunction(implementation), hookFile)
+			assert.equal(implementation.parameters.length, 0, hookFile)
+			const body = implementation.body.getText(hookSource)
+			assert.ok(body.includes("await filesRef.current?.save("), hookFile)
+			assert.ok(body.includes("savingRef.current"), hookFile)
+		}
 		assert.ok(
 			buttonHandlers.some((handler) => handler.includes("handleSave")),
 			file
@@ -623,10 +655,8 @@ test("file selection remains separate from saving existing prosthesis and compon
 			),
 			file
 		)
-		assert.ok(code.includes("filesRef.current?.open()"), file)
-		assert.ok(code.includes("await filesRef.current?.save("), file)
-		assert.ok(code.includes("savingRef.current"), file)
-		assert.ok(!code.includes("handleSave(true)"), file)
+		assert.ok(`${code}\n${hookCode}`.includes("filesRef.current?.open()"), file)
+		assert.ok(!`${code}\n${hookCode}`.includes("handleSave(true)"), file)
 	}
 })
 
