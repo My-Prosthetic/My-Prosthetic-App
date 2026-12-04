@@ -12,7 +12,7 @@ export const apiClient = create({
 	},
 })
 
-// runs before every request.
+// runs before every request
 apiClient.interceptors.request.use(async (config) => {
 	const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY)
 	if (token && !config.headers.Authorization) {
