@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext"
 import { AuthApiError, authService } from "@/src/services/authService"
 import { isValidEmail } from "@/src/utils/emailValidation"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { useOAuthLogin } from "@/src/hooks/useOAuthLogin"
 
 export default function LoginScreen() {
 	const router = useRouter()
@@ -22,6 +23,8 @@ export default function LoginScreen() {
 	const [password, setPassword] = useState("")
 	const [isLoading, setIsLoading] = useState(false)
 	const [errorMessage, setErrorMessage] = useState("")
+
+	const { handleGoogleLogin, handleFacebookLogin, isOAuthLoading, oauthError } = useOAuthLogin()
 
 	const handleResetPassword = () => {
 		router.push("/reset-password")
@@ -54,12 +57,6 @@ export default function LoginScreen() {
 			setIsLoading(false)
 		}
 	}
-
-	//TODO
-	const handleGoogleLogin = () => {}
-
-	//TODO
-	const handleFacebookLogin = () => {}
 
 	const handleSignUp = () => {
 		router.push("../signup")
@@ -138,9 +135,9 @@ export default function LoginScreen() {
 
 				{/* Sekcja Przycisków Akcji */}
 				<View style={styles.actionsSection}>
-					{errorMessage ? (
+					{errorMessage || oauthError ? (
 						<ThemedText accessibilityRole="alert" variant="H3" colorName="false">
-							{errorMessage}
+							{errorMessage || oauthError}
 						</ThemedText>
 					) : null}
 
@@ -202,7 +199,7 @@ export default function LoginScreen() {
 			/>
 			<Modal
 				transparent
-				visible={isLoading}
+				visible={isLoading || isOAuthLoading}
 				animationType="fade"
 				statusBarTranslucent
 				navigationBarTranslucent
