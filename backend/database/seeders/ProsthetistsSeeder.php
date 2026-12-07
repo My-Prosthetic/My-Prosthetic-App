@@ -27,16 +27,19 @@ class ProsthetistsSeeder extends Seeder
         ];
 
         foreach ($specialists as $specialist) {
-            User::updateOrCreate(
-                ['email' => $specialist['email']],
-                [
-                    'id' => (string) Str::uuid(),
-                    'name' => $specialist['name'],
-                    'password' => Hash::make(Str::random(32)),
-                    'role' => 'prosthetist',
-                    'email_verified_at' => now(),
-                ]
+            $user = User::firstOrNew(
+                ['email' => $specialist['email']]
             );
+
+            if (! $user->exists) {
+                $user->id = (string) Str::uuid();
+                $user->password = Hash::make(Str::random(32));
+                $user->role = 'prosthetist';
+                $user->email_verified_at = now();
+            }
+
+            $user->name = $specialist['name'];
+            $user->save();
         }
     }
 }
