@@ -4,7 +4,7 @@ import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedText } from "@/src/components/ThemedText"
 import { useTheme } from "@/context/ThemeContext"
-import { router } from "expo-router"
+import { router, useFocusEffect } from "expo-router"
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconPlus from "@/assets/icons/plus.svg"
 import IconChatMessage from "@/assets/icons/chat-message.svg"
@@ -12,7 +12,7 @@ import IconPencil from "@/assets/icons/pencil.svg"
 import IconCheck from "@/assets/icons/check.svg"
 import type { Share } from "@/src/services/sharesApi"
 import { SharePermissionsModal } from "@/src/components/settings/SharePermissionsModal"
-import { useEffect, useState } from "react"
+import { useState, useCallback } from "react"
 import { getAllProstheses } from "@/db/repositories/prosthesisRepository"
 import { getShareableIncidents } from "@/db/repositories/shareIncidentRepository"
 import { useShareActions } from "@/src/hooks/useShareActions"
@@ -30,35 +30,39 @@ export default function SpecialistsScreen() {
 	const [prosthesesLoading, setProsthesesLoading] = useState(true)
 	const [prosthesesError, setProsthesesError] = useState(false)
 
-	useEffect(() => {
-		let active = true
+	useFocusEffect(
+		useCallback(() => {
+			let cancelled = false
+			setProsthesesLoading(true)
+			setProsthesesError(false)
 
-		async function loadOptions() {
-			try {
-				const prosthesisRows = await getAllProstheses()
-				const incidentRows = getShareableIncidents()
+			async function loadOptions() {
+				try {
+					const prosthesisRows = await getAllProstheses()
+					const incidentRows = getShareableIncidents()
 
-				if (active) {
-					setProstheses(prosthesisRows.map(({ id, name }) => ({ id, name })))
-					setIncidents(incidentRows)
-				}
-			} catch {
-				if (active) {
-					setProsthesesError(true)
-				}
-			} finally {
-				if (active) {
-					setProsthesesLoading(false)
+					if (!cancelled) {
+						setProstheses(prosthesisRows.map(({ id, name }) => ({ id, name })))
+						setIncidents(incidentRows)
+					}
+				} catch {
+					if (!cancelled) {
+						setProsthesesError(true)
+					}
+				} finally {
+					if (!cancelled) {
+						setProsthesesLoading(false)
+					}
 				}
 			}
-		}
 
-		void loadOptions()
+			void loadOptions()
 
-		return () => {
-			active = false
-		}
-	}, [])
+			return () => {
+				cancelled = true
+			}
+		}, [])
+	)
 	return (
 		<ThemedView variant="background" colorName="bg_1" style={styles.screen}>
 			<ThemedHeader tx="specialists.headerTitle" />
