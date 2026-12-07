@@ -1,7 +1,7 @@
-import { useCallback, useState, useEffect } from "react"
+import { useCallback, useState } from "react"
 import { useFocusEffect } from "expo-router"
 import { useAuth } from "@/context/AuthContext"
-import { getLocalShares } from "@/db/repositories/shares"
+import { getLocalShares } from "@/db/repositories/shareRepository"
 import type { Share } from "../services/sharesApi"
 import { useNetworkStatus } from "./useNetworkStatus"
 import { syncPendingShares } from "../services/sharesSync"
@@ -23,51 +23,51 @@ export function useShares() {
 		error: null,
 	})
 
+	const refreshShares = useCallback(() => {
+		if (status !== "AUTHENTICATED" || !sessionKey) return
+
+		try {
+			const rows = getLocalShares(sessionKey)
+
+			const shares: Share[] = rows.map((row) => ({
+				specialist: {
+					id: row.specialistId,
+					name: row.specialistName,
+				},
+				permissions: row.permissions,
+				created_at: row.createdAt,
+				updated_at: row.updatedAt,
+			}))
+
+			setState({
+				sessionKey,
+				shares,
+				isLoading: false,
+				error: null,
+			})
+		} catch {
+			setState({
+				sessionKey,
+				shares: [],
+				isLoading: false,
+				error: "specialists.loadError",
+			})
+		}
+	}, [status, sessionKey])
+
 	useFocusEffect(
 		useCallback(() => {
 			if (status !== "AUTHENTICATED" || !sessionKey) return
 
 			let active = true
 
-			const loadLocalShares = () => {
-				if (!active) return
-
-				try {
-					const rows = getLocalShares(sessionKey)
-
-					const shares: Share[] = rows.map((row) => ({
-						specialist: {
-							id: row.specialistId,
-							name: row.specialistName,
-						},
-						permissions: row.permissions,
-						created_at: row.createdAt,
-						updated_at: row.updatedAt,
-					}))
-
-					setState({
-						sessionKey,
-						shares,
-						isLoading: false,
-						error: null,
-					})
-				} catch {
-					setState({
-						sessionKey,
-						shares: [],
-						isLoading: false,
-						error: "specialists.loadError",
-					})
-				}
-			}
-
-			loadLocalShares()
+			refreshShares()
 
 			if (isOnline) {
 				void syncPendingShares(sessionKey)
 					.then(() => {
 						if (active) {
-							loadLocalShares()
+							refreshShares()
 						}
 					})
 					.catch((error) => {
@@ -78,7 +78,7 @@ export function useShares() {
 			return () => {
 				active = false
 			}
-		}, [status, sessionKey, isOnline])
+		}, [status, sessionKey, isOnline, refreshShares])
 	)
 
 	const isAuthenticated = status === "AUTHENTICATED" && sessionKey !== null
@@ -89,5 +89,6 @@ export function useShares() {
 		isLoading:
 			status === "INITIALIZING" || (isAuthenticated && (!isCurrentAccount || state.isLoading)),
 		error: isCurrentAccount ? state.error : null,
+		refreshShares,
 	}
 }

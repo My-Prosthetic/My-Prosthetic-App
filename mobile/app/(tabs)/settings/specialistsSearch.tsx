@@ -11,7 +11,7 @@ import IconSearch from "@/assets/icons/search.svg"
 import { SharePermissionsModal } from "@/src/components/settings/SharePermissionsModal"
 import { getAllProstheses } from "@/db/repositories/prosthesisRepository"
 import { useAuth } from "@/context/AuthContext"
-import { createLocalShare } from "@/db/repositories/shares"
+import { createLocalShare } from "@/db/repositories/shareRepository"
 import { getShareableIncidents } from "@/db/repositories/shareIncidentRepository"
 
 export default function SpecialistsSearchScreen() {

@@ -10,28 +10,25 @@ import IconPlus from "@/assets/icons/plus.svg"
 import IconChatMessage from "@/assets/icons/chat-message.svg"
 import IconPencil from "@/assets/icons/pencil.svg"
 import IconCheck from "@/assets/icons/check.svg"
-import { useShares } from "@/src/hooks/useShares"
 import type { Share } from "@/src/services/sharesApi"
 import { SharePermissionsModal } from "@/src/components/settings/SharePermissionsModal"
 import { useEffect, useState } from "react"
 import { getAllProstheses } from "@/db/repositories/prosthesisRepository"
 import { getShareableIncidents } from "@/db/repositories/shareIncidentRepository"
-import { useAuthenticatedAction } from "@/src/hooks/useAuthenticatedAction"
-import { updateLocalShare, deleteLocalShare } from "@/db/repositories/shares"
-import { syncPendingShares } from "@/src/services/sharesSync"
+import { useShareActions } from "@/src/hooks/useShareActions"
+import { useShares } from "@/src/hooks/useShares"
 
 export default function SpecialistsScreen() {
 	const { t } = useTranslation()
-	const { shares, isLoading, error } = useShares()
+	const { saveShare, revokeShare } = useShareActions()
 	const { colors } = useTheme()
 	const [editingShare, setEditingShare] = useState<Share | null>(null)
 	const [prostheses, setProstheses] = useState<{ id: string; name: string }[]>([])
-
+	const { shares, isLoading, error, refreshShares } = useShares()
 	const [incidents, setIncidents] = useState<{ id: string; prosthesisId: string }[]>([])
 
 	const [prosthesesLoading, setProsthesesLoading] = useState(true)
 	const [prosthesesError, setProsthesesError] = useState(false)
-	const { withAuth } = useAuthenticatedAction()
 
 	useEffect(() => {
 		let active = true
@@ -207,18 +204,20 @@ export default function SpecialistsScreen() {
 					incidents={incidents}
 					initialPermissions={editingShare.permissions}
 					onClose={() => setEditingShare(null)}
-					onSave={(permissions) =>
-						withAuth(async (key) => {
-							updateLocalShare(key, editingShare.specialist.id, permissions)
-							await syncPendingShares(key)
-						})
-					}
-					onRevoke={() =>
-						withAuth(async (key) => {
-							deleteLocalShare(key, editingShare.specialist.id)
-							await syncPendingShares(key)
-						})
-					}
+					onSave={async (permissions) => {
+						try {
+							await saveShare(editingShare.specialist.id, permissions)
+						} finally {
+							refreshShares()
+						}
+					}}
+					onRevoke={async () => {
+						try {
+							await revokeShare(editingShare.specialist.id)
+						} finally {
+							refreshShares()
+						}
+					}}
 				/>
 			)}
 			{/* Buttons */}
