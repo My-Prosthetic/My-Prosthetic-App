@@ -196,7 +196,6 @@ async function runSync(expectedAccountKey: string): Promise<void> {
 			// The API request succeeded. Remove this queue entry.
 			database.delete(shareSyncQueue).where(eq(shareSyncQueue.id, item.id)).run()
 		} catch (error) {
-
 			// Keep the operation for a later retry.
 			database
 				.update(shareSyncQueue)

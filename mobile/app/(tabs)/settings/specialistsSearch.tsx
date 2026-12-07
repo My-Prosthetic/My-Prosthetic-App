@@ -18,7 +18,7 @@ export default function SpecialistsSearchScreen() {
 	const { t } = useTranslation()
 	const [query, setQuery] = useState("")
 	const { colors } = useTheme()
-	const { specialists, isLoading, error, canSearch, hasSearched } = useSpecialistSearch(query)
+	const { specialists, isLoading, error, hasSearched } = useSpecialistSearch(query)
 	const [selectedSpecialist, setSelectedSpecialist] = useState<Specialist | null>(null)
 
 	const [prostheses, setProstheses] = useState<{ id: string; name: string }[]>([])
