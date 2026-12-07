@@ -22,7 +22,7 @@ import { syncPendingShares } from "@/src/services/sharesSync"
 
 export default function SpecialistsScreen() {
 	const { t } = useTranslation()
-	const { shares, isLoading, error, refresh } = useShares()
+	const { shares, isLoading, error } = useShares()
 	const { colors } = useTheme()
 	const [editingShare, setEditingShare] = useState<Share | null>(null)
 	const [prostheses, setProstheses] = useState<{ id: string; name: string }[]>([])
@@ -215,14 +215,8 @@ export default function SpecialistsScreen() {
 						// Persist locally first.
 						updateLocalShare(sessionKey, editingShare.specialist.id, permissions)
 
-						// Update the UI immediately.
-						refresh()
-
 						// Synchronize the queued update with the backend.
 						await syncPendingShares(sessionKey)
-
-						// Reload the latest local state.
-						refresh()
 					}}
 					onRevoke={async () => {
 						if (status !== "AUTHENTICATED" || !sessionKey) {
@@ -231,11 +225,7 @@ export default function SpecialistsScreen() {
 
 						deleteLocalShare(sessionKey, editingShare.specialist.id)
 
-						refresh()
-
 						await syncPendingShares(sessionKey)
-
-						refresh()
 					}}
 				/>
 			)}

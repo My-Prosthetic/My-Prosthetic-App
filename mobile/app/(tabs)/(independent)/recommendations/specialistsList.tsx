@@ -84,7 +84,7 @@ export default function SpecialistsListScreen() {
 
 	const handleOnSpecialistPress = (_specialistId: string) => {
 		router.push({
-			pathname: "/recommendations/[specialistId]/index",
+			pathname: "/recommendations/[specialistId]",
 			params: { specialistId: _specialistId },
 		})
 	}

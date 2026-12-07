@@ -22,30 +22,6 @@ export function useShares() {
 		isLoading: true,
 		error: null,
 	})
-	const refresh = useCallback(() => {
-		// refresh hanlded when screen regains focus
-	}, [])
-
-	useEffect(() => {
-		if (status !== "AUTHENTICATED" || !sessionKey || !isOnline) {
-			return
-		}
-
-		let active = true
-
-		async function sync() {
-			await syncPendingShares(sessionKey!)
-
-			if (active) {
-				refresh()
-			}
-		}
-
-		void sync()
-		return () => {
-			active = false
-		}
-	}, [status, sessionKey, isOnline, refresh])
 
 	useFocusEffect(
 		useCallback(() => {
@@ -85,24 +61,22 @@ export function useShares() {
 				}
 			}
 
-			const timer = setTimeout(() => {
-				loadLocalShares()
+			loadLocalShares()
 
-				if (isOnline) {
-					void syncPendingShares(sessionKey)
-						.then(() => {
-							// Reload after synchronization finishes.
+			if (isOnline) {
+				void syncPendingShares(sessionKey)
+					.then(() => {
+						if (active) {
 							loadLocalShares()
-						})
-						.catch((error) => {
-							console.warn("Share synchronization failed:", error)
-						})
-				}
-			}, 0)
+						}
+					})
+					.catch((error) => {
+						console.warn("Share synchronization failed:", error)
+					})
+			}
 
 			return () => {
 				active = false
-				clearTimeout(timer)
 			}
 		}, [status, sessionKey, isOnline])
 	)
@@ -115,6 +89,5 @@ export function useShares() {
 		isLoading:
 			status === "INITIALIZING" || (isAuthenticated && (!isCurrentAccount || state.isLoading)),
 		error: isCurrentAccount ? state.error : null,
-		refresh,
 	}
 }
