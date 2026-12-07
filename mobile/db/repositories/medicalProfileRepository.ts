@@ -2,9 +2,13 @@ import * as Crypto from "expo-crypto"
 import { and, asc, eq, isNull } from "drizzle-orm"
 
 import { db } from "../client"
-import { conditions } from "../schema/medical/conditions"
-import { medicalProfiles, type MedicalKLevel } from "../schema/medical/medicalProfiles"
-import { medications } from "../schema/medical/medications"
+import { conditions, type MedicalCondition } from "../schema/medical/conditions"
+import {
+	medicalProfiles,
+	type MedicalKLevel,
+	type MedicalProfile,
+} from "../schema/medical/medicalProfiles"
+import { medications, type Medication } from "../schema/medical/medications"
 
 export type CreateMedicalConditionInput = {
 	name: string
@@ -26,11 +30,7 @@ async function getActiveMedicalProfile() {
 	return profile ?? null
 }
 
-async function requireActiveMedicalProfile() {
-	return getOrCreateMedicalProfile()
-}
-
-export async function getOrCreateMedicalProfile() {
+async function getOrCreateMedicalProfile() {
 	const existingProfile = await getActiveMedicalProfile()
 
 	if (existingProfile) {
@@ -57,8 +57,16 @@ export async function getOrCreateMedicalProfile() {
 	return profile
 }
 
-export async function getMedicalProfileData() {
-	const profile = await getOrCreateMedicalProfile()
+export async function getMedicalProfileData(): Promise<{
+	profile: MedicalProfile | null
+	conditions: MedicalCondition[]
+	medications: Medication[]
+}> {
+	const profile = await getActiveMedicalProfile()
+
+	if (!profile) {
+		return { profile: null, conditions: [], medications: [] }
+	}
 
 	const [profileConditions, profileMedications] = await Promise.all([
 		db
@@ -81,7 +89,7 @@ export async function getMedicalProfileData() {
 }
 
 export async function updateMedicalKLevel(kLevel: MedicalKLevel) {
-	const profile = await requireActiveMedicalProfile()
+	const profile = await getOrCreateMedicalProfile()
 	const now = new Date().toISOString()
 
 	const [updatedProfile] = await db
@@ -102,7 +110,7 @@ export async function updateMedicalKLevel(kLevel: MedicalKLevel) {
 }
 
 export async function addMedicalCondition(input: CreateMedicalConditionInput) {
-	const profile = await requireActiveMedicalProfile()
+	const profile = await getOrCreateMedicalProfile()
 	const now = new Date().toISOString()
 
 	const [condition] = await db
@@ -125,7 +133,7 @@ export async function addMedicalCondition(input: CreateMedicalConditionInput) {
 }
 
 export async function addMedicalMedication(input: CreateMedicalMedicationInput) {
-	const profile = await requireActiveMedicalProfile()
+	const profile = await getOrCreateMedicalProfile()
 	const now = new Date().toISOString()
 
 	const [medication] = await db
