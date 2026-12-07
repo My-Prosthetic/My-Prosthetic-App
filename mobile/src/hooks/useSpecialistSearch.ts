@@ -24,7 +24,16 @@ export function useSpecialistSearch(query: string) {
 	const canSearch = trimmedQuery.length >= 3 && trimmedQuery.length <= 100 && wordCount <= 5
 
 	useEffect(() => {
-		if (!canSearch) return
+		if (!canSearch) {
+			setState({
+				query: trimmedQuery,
+				specialists: [],
+				isLoading: false,
+				error: null,
+				hasSearched: false,
+			})
+			return
+		}
 
 		let active = true
 
@@ -66,15 +75,14 @@ export function useSpecialistSearch(query: string) {
 			active = false
 			clearTimeout(timer)
 		}
-	}, [trimmedQuery, canSearch])
+	}, [trimmedQuery])
 
-	const isCurrentQuery = canSearch && state.query === trimmedQuery
+	const isCurrentQuery = state.query === trimmedQuery
 
 	return {
 		specialists: isCurrentQuery ? state.specialists : [],
 		isLoading: isCurrentQuery ? state.isLoading : false,
 		error: isCurrentQuery ? state.error : null,
 		hasSearched: isCurrentQuery ? state.hasSearched : false,
-		canSearch,
 	}
 }

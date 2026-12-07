@@ -119,7 +119,6 @@ async function recoverInterruptedOperations(
 }
 
 async function runSync(expectedAccountKey: string): Promise<void> {
-
 	const session = getDatabaseSession()
 
 	if (!session || session.key === "guest" || session.key !== expectedAccountKey) {
@@ -197,12 +196,6 @@ async function runSync(expectedAccountKey: string): Promise<void> {
 			// The API request succeeded. Remove this queue entry.
 			database.delete(shareSyncQueue).where(eq(shareSyncQueue.id, item.id)).run()
 		} catch (error) {
-			const apiError = error as {
-				response?: {
-					status?: number
-					data?: unknown
-				}
-			}
 
 			// Keep the operation for a later retry.
 			database
