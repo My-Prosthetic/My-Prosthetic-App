@@ -114,7 +114,6 @@ function FilesScreen({ initial }: { initial: Filter }) {
 	}, [])
 	const errorKey = (cause: unknown, fallback: ParseKeys): ParseKeys =>
 		cause instanceof ManagedFileError ? `files.errors.${cause.code}` : fallback
-
 	const load = useCallback(async () => {
 		setLoading(true)
 		setLoadError(false)

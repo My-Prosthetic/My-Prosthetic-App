@@ -122,6 +122,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<Measurement, $this>
+     */
+    public function measurements(): HasMany
+    {
+        return $this->hasMany(Measurement::class);
+    }
+
+    /**
      * @return HasOne<MedicalProfile, $this>
      */
     public function medicalProfile(): HasOne
@@ -208,5 +216,11 @@ class User extends Authenticatable
     public function walletEntries(): HasMany
     {
         return $this->hasMany(WalletEntry::class);
+    }
+
+    // each user can have many external identities (one for each provider: google, facebook, apple etc)
+    public function externalIdentities(): HasMany
+    {
+        return $this->hasMany(ExternalIdentity::class);
     }
 }

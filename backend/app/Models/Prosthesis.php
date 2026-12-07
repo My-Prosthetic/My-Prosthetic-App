@@ -22,7 +22,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'side',
     'limb_type',
     'amputation_level',
-    'replacement_at',
+    'start_date',
+    'replacement_date',
+    'description',
 ])]
 class Prosthesis extends Model
 {
@@ -82,7 +84,9 @@ class Prosthesis extends Model
      * @return array{
      *     side: 'App\\Enums\\ProsthesisSide',
      *     limb_type: 'App\\Enums\\LimbType',
-     *     replacement_at: 'datetime',
+     *     start_date: 'date',
+     *     replacement_date: 'date',
+     *     description: 'encrypted',
      * }
      */
     protected function casts(): array
@@ -90,7 +94,9 @@ class Prosthesis extends Model
         return [
             'side' => ProsthesisSide::class,
             'limb_type' => LimbType::class,
-            'replacement_at' => 'datetime',
+            'start_date' => 'date',
+            'replacement_date' => 'date',
+            'description' => 'encrypted',
         ];
     }
 }
