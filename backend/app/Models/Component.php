@@ -24,6 +24,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'installed_at',
     'replacement_at',
     'warranty_until',
+    'is_historical',
+    'description',
+    'remind_exchange_email',
+    'remind_exchange_app',
+    'remind_exchange_push',
+    'remind_warranty_email',
+    'remind_warranty_app',
+    'remind_warranty_push',
 ])]
 class Component extends Model
 {
@@ -61,6 +69,14 @@ class Component extends Model
      *     installed_at: 'datetime',
      *     replacement_at: 'datetime',
      *     warranty_until: 'datetime',
+     *     is_historical: 'boolean',
+     *     description: 'encrypted',
+     *     remind_exchange_email: 'boolean',
+     *     remind_exchange_app: 'boolean',
+     *     remind_exchange_push: 'boolean',
+     *     remind_warranty_email: 'boolean',
+     *     remind_warranty_app: 'boolean',
+     *     remind_warranty_push: 'boolean',
      * }
      */
     protected function casts(): array
@@ -71,6 +87,14 @@ class Component extends Model
             'installed_at' => 'datetime',
             'replacement_at' => 'datetime',
             'warranty_until' => 'datetime',
+            'is_historical' => 'boolean',
+            'description' => 'encrypted',
+            'remind_exchange_email' => 'boolean',
+            'remind_exchange_app' => 'boolean',
+            'remind_exchange_push' => 'boolean',
+            'remind_warranty_email' => 'boolean',
+            'remind_warranty_app' => 'boolean',
+            'remind_warranty_push' => 'boolean',
         ];
     }
 }

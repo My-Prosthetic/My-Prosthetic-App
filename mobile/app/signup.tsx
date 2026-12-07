@@ -10,6 +10,7 @@ import { useAuth } from "@/context/AuthContext"
 import { AuthApiError, authService } from "@/src/services/authService"
 import { isValidEmail } from "@/src/utils/emailValidation"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { useOAuthLogin } from "@/src/hooks/useOAuthLogin"
 import { getPasswordRequirements } from "@/src/utils/passwordRequirements"
 import type { ParseKeys } from "i18next"
 
@@ -18,6 +19,7 @@ export default function SignUpScreen() {
 	const { t } = useTranslation()
 	const { colors } = useTheme()
 	const { loginWithToken } = useAuth()
+	const { handleGoogleLogin, handleFacebookLogin, isOAuthLoading, oauthError } = useOAuthLogin()
 
 	const [firstName, setFirstName] = useState("")
 	const [lastName, setLastName] = useState("")
@@ -85,11 +87,6 @@ export default function SignUpScreen() {
 			setIsSubmitting(false)
 		}
 	}
-
-	//TODO
-	const handleGoogleLogin = () => {}
-	//TODO
-	const handleFacebookLogin = () => {}
 
 	const handleLogin = () => {
 		router.push("../login")
@@ -214,14 +211,14 @@ export default function SignUpScreen() {
 
 				{/* Sekcja Przycisków Akcji */}
 				<View style={styles.actionsSection}>
-					{errorMessage ? (
+					{errorMessage || oauthError ? (
 						<ThemedText
 							accessibilityRole="alert"
 							variant="H3"
 							colorName="false"
 							style={styles.errorMessage}
 						>
-							{errorMessage}
+							{errorMessage || oauthError}
 						</ThemedText>
 					) : null}
 
@@ -230,10 +227,10 @@ export default function SignUpScreen() {
 						variant="narrow"
 						colorName="blue2"
 						onPress={handleRegister}
-						disabled={isSubmitting}
+						disabled={isSubmitting || isOAuthLoading}
 						accessibilityState={{
-							disabled: isSubmitting,
-							busy: isSubmitting,
+							disabled: isSubmitting || isOAuthLoading,
+							busy: isSubmitting || isOAuthLoading,
 						}}
 					>
 						<ThemedText tx="login.createAccount" variant="H1" colorName="bg_0" />
@@ -243,11 +240,13 @@ export default function SignUpScreen() {
 					<ThemedView
 						variant="narrow"
 						colorName="blue0"
-						onPress={handleGoogleLogin}
-						disabled={isSubmitting}
+						onPress={() => {
+							handleGoogleLogin()
+						}}
+						disabled={isSubmitting || isOAuthLoading}
 						accessibilityState={{
-							disabled: isSubmitting,
-							busy: isSubmitting,
+							disabled: isSubmitting || isOAuthLoading,
+							busy: isSubmitting || isOAuthLoading,
 						}}
 					>
 						<ThemedText tx="login.continueGoogle" variant="H1" colorName="blue2" />
@@ -258,10 +257,10 @@ export default function SignUpScreen() {
 						variant="narrow"
 						colorName="blue0"
 						onPress={handleFacebookLogin}
-						disabled={isSubmitting}
+						disabled={isSubmitting || isOAuthLoading}
 						accessibilityState={{
-							disabled: isSubmitting,
-							busy: isSubmitting,
+							disabled: isSubmitting || isOAuthLoading,
+							busy: isSubmitting || isOAuthLoading,
 						}}
 					>
 						<ThemedText tx="login.continueFacebook" variant="H1" colorName="blue2" />
@@ -291,7 +290,7 @@ export default function SignUpScreen() {
 			/>
 			<Modal
 				transparent
-				visible={isSubmitting}
+				visible={isSubmitting || isOAuthLoading}
 				animationType="fade"
 				statusBarTranslucent
 				navigationBarTranslucent
