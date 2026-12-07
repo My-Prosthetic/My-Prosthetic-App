@@ -16,7 +16,7 @@ import { SharePermissionsModal } from "@/src/components/settings/SharePermission
 import { useEffect, useState } from "react"
 import { getAllProstheses } from "@/db/repositories/prosthesisRepository"
 import { getShareableIncidents } from "@/db/repositories/shareIncidentRepository"
-import { useAuth } from "@/context/AuthContext"
+import { useAuthenticatedAction } from "@/src/hooks/useAuthenticatedAction"
 import { updateLocalShare, deleteLocalShare } from "@/db/repositories/shares"
 import { syncPendingShares } from "@/src/services/sharesSync"
 
@@ -31,7 +31,7 @@ export default function SpecialistsScreen() {
 
 	const [prosthesesLoading, setProsthesesLoading] = useState(true)
 	const [prosthesesError, setProsthesesError] = useState(false)
-	const { status, sessionKey } = useAuth()
+	const { withAuth } = useAuthenticatedAction()
 
 	useEffect(() => {
 		let active = true
@@ -207,26 +207,18 @@ export default function SpecialistsScreen() {
 					incidents={incidents}
 					initialPermissions={editingShare.permissions}
 					onClose={() => setEditingShare(null)}
-					onSave={async (permissions) => {
-						if (status !== "AUTHENTICATED" || !sessionKey) {
-							throw new Error("An authenticated account is required.")
-						}
-
-						// Persist locally first.
-						updateLocalShare(sessionKey, editingShare.specialist.id, permissions)
-
-						// Synchronize the queued update with the backend.
-						await syncPendingShares(sessionKey)
-					}}
-					onRevoke={async () => {
-						if (status !== "AUTHENTICATED" || !sessionKey) {
-							throw new Error("An authenticated account is required.")
-						}
-
-						deleteLocalShare(sessionKey, editingShare.specialist.id)
-
-						await syncPendingShares(sessionKey)
-					}}
+					onSave={(permissions) =>
+						withAuth(async (key) => {
+							updateLocalShare(key, editingShare.specialist.id, permissions)
+							await syncPendingShares(key)
+						})
+					}
+					onRevoke={() =>
+						withAuth(async (key) => {
+							deleteLocalShare(key, editingShare.specialist.id)
+							await syncPendingShares(key)
+						})
+					}
 				/>
 			)}
 			{/* Buttons */}
