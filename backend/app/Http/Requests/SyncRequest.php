@@ -7,6 +7,7 @@ use App\Enums\KLevel;
 use App\Enums\LimbType;
 use App\Enums\ProsthesisSide;
 use App\Enums\SocketView;
+use Closure;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -19,7 +20,7 @@ class SyncRequest extends PatientRequest
 
     private const DATE = 'date_format:Y-m-d';
 
-    private const LISTS = ['prostheses', 'components', 'incidents', 'conditions', 'medications'];
+    private const LISTS = ['prostheses', 'components', 'incidents', 'conditions', 'medications', 'measurements'];
 
     private const PROFILE_PRESENT = 'required_unless:changes.medical_profile,null';
 
@@ -91,6 +92,23 @@ class SyncRequest extends PatientRequest
                 'name' => ['required', 'string', 'max:100'],
                 'usage' => ['required', 'string', 'max:160'],
             ]),
+            ...$this->records('measurements', [
+                'side' => ['required', Rule::enum(ProsthesisSide::class)],
+                'limb_type' => ['required', Rule::enum(LimbType::class)],
+                'measured_at' => ['required', self::MOMENT],
+                'levels' => [
+                    'bail',
+                    'nullable',
+                    'required_without:changes.measurements.*.deleted_at',
+                    'list',
+                    'max:5',
+                    $this->distinctLevels(...),
+                ],
+                'levels.*' => ['array'],
+                'levels.*.level' => ['required', 'integer', 'between:1,5'],
+                'levels.*.distance_cm' => ['required', 'integer', 'between:1,100'],
+                'levels.*.circumference_cm' => ['required', 'numeric', 'gt:0', 'max:300', 'decimal:0,2'],
+            ], withCreatedAt: false),
         ];
     }
 
@@ -131,6 +149,23 @@ class SyncRequest extends PatientRequest
     public function changes(): array
     {
         return $this->validated('changes');
+    }
+
+    /**
+     * Levels and distances repeat only across Measurements, never within one; the distinct rule
+     * would compare across all Measurements of the request.
+     *
+     * @param  list<mixed>  $levels
+     */
+    private function distinctLevels(string $attribute, array $levels, Closure $fail): void
+    {
+        foreach (['level', 'distance_cm'] as $field) {
+            $values = array_column(array_filter($levels, is_array(...)), $field);
+
+            if (count($values) !== count(array_unique($values))) {
+                $fail("The {$attribute} must not repeat a {$field}.");
+            }
+        }
     }
 
     /**

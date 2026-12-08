@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Sync\Collections\ComponentCollection;
 use App\Sync\Collections\ConditionCollection;
 use App\Sync\Collections\IncidentCollection;
+use App\Sync\Collections\MeasurementCollection;
 use App\Sync\Collections\MedicalProfileCollection;
 use App\Sync\Collections\MedicationCollection;
 use App\Sync\Collections\ProsthesisCollection;
@@ -65,6 +66,7 @@ class SyncService
             new MedicalProfileCollection($run),
             new ConditionCollection($run),
             new MedicationCollection($run),
+            new MeasurementCollection($run),
         ];
     }
 }

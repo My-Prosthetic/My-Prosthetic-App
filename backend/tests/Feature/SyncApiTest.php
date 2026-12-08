@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\Component;
 use App\Models\Condition;
+use App\Models\Measurement;
+use App\Models\MeasurementLevel;
 use App\Models\MedicalProfile;
 use App\Models\Prosthesis;
 use App\Models\User;
@@ -128,6 +130,10 @@ class SyncApiTest extends TestCase
             ],
             'conditions' => [$this->conditionRecord(self::PROFILE)],
             'medications' => [$this->medicationRecord(self::PROFILE)],
+            'measurements' => [
+                $this->measurementRecord(),
+                $this->measurementRecord(['levels' => [['level' => 1, 'distance_cm' => 10, 'circumference_cm' => 30.75]]]),
+            ],
         ];
         $profile = $this->profileRecord(['k_level' => 'K3']);
 
@@ -260,6 +266,19 @@ class SyncApiTest extends TestCase
                 ])]],
                 'changes.incidents.0.pain_point',
             ],
+            'level repeated in one Measurement' => [
+                fn (self $test): array => ['measurements' => [$test->measurementRecord(['levels' => [
+                    ['level' => 1, 'distance_cm' => 5, 'circumference_cm' => 30.5],
+                    ['level' => 1, 'distance_cm' => 10, 'circumference_cm' => 31.5],
+                ]])]],
+                'changes.measurements.0.levels',
+            ],
+            'Circumference with three decimals' => [
+                fn (self $test): array => ['measurements' => [$test->measurementRecord(['levels' => [
+                    ['level' => 1, 'distance_cm' => 5, 'circumference_cm' => 30.125],
+                ]])]],
+                'changes.measurements.0.levels.0.circumference_cm',
+            ],
         ];
     }
 
@@ -366,6 +385,26 @@ class SyncApiTest extends TestCase
         $this->assertSame($cloudProfile->id, Condition::query()->findOrFail($condition['id'])->medical_profile_id);
     }
 
+    public function test_a_winning_measurement_replaces_its_levels(): void
+    {
+        $patient = User::factory()->create();
+        $measurement = Measurement::factory()->withLevels(3)->for($patient)->create(['updated_at' => '2026-11-29 09:00:00.000']);
+        $levels = [
+            ['level' => 1, 'distance_cm' => 5, 'circumference_cm' => 28.5],
+            ['level' => 2, 'distance_cm' => 15, 'circumference_cm' => 33.25],
+        ];
+
+        $this->as($patient)
+            ->postJson('/api/sync', ['cursor' => null, 'changes' => [
+                'measurements' => [$this->measurementRecord(['id' => $measurement->id, 'levels' => $levels])],
+            ]])
+            ->assertOk();
+
+        $this->assertSame($levels, $measurement->levels()->get()
+            ->map(fn (MeasurementLevel $level): array => $level->only('level', 'distance_cm', 'circumference_cm'))
+            ->all());
+    }
+
     public function test_one_refused_record_rolls_back_the_whole_sync(): void
     {
         $patient = User::factory()->create(['sync_version' => 4]);
@@ -382,6 +421,28 @@ class SyncApiTest extends TestCase
 
         $this->assertDatabaseMissing('prostheses', ['id' => $prosthesis['id']]);
         $this->assertSame(4, $patient->fresh()?->sync_version);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function measurementRecord(array $overrides = []): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'side' => 'right',
+            'limb_type' => 'lower',
+            'measured_at' => '2026-11-29T18:00:00.300Z',
+            'levels' => [
+                ['level' => 1, 'distance_cm' => 5, 'circumference_cm' => 72.5],
+                ['level' => 2, 'distance_cm' => 10, 'circumference_cm' => 70.25],
+                ['level' => 3, 'distance_cm' => 15, 'circumference_cm' => 66.75],
+            ],
+            'updated_at' => '2026-11-30T09:00:00.300Z',
+            'deleted_at' => null,
+            ...$overrides,
+        ];
     }
 
     /**

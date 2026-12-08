@@ -40,6 +40,13 @@ class Measurement extends Model
         return $this->hasMany(MeasurementLevel::class)->orderBy('level');
     }
 
+    /**
+     * @return array{
+     *     side: 'App\\Enums\\ProsthesisSide',
+     *     limb_type: 'App\\Enums\\LimbType',
+     *     measured_at: 'datetime',
+     * }
+     */
     protected function casts(): array
     {
         return [
