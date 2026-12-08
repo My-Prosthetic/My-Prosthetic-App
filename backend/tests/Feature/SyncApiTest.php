@@ -160,8 +160,7 @@ class SyncApiTest extends TestCase
     }
 
     /**
-     * Stored and pushed versions as [updated_at, deleted], then the winner, the stored
-     * updated_at afterwards and whether the response returns the cloud's version.
+     * Rows: stored and pushed [updated_at, deleted], winner, stored updated_at after, cloud version echoed.
      *
      * @return array<string, array{array{string, bool}, array{string, bool}, string, string, bool}>
      */
@@ -319,6 +318,14 @@ class SyncApiTest extends TestCase
                     return ['components' => [$test->componentRecord(self::OWN_PROSTHESIS, ['id' => $component->id])]];
                 },
                 'changes.components.0.id',
+            ],
+            'medical profile of another patient' => [
+                function (self $test, Prosthesis $foreign): array {
+                    $profile = MedicalProfile::factory()->for($foreign->user, 'patient')->create();
+
+                    return ['medical_profile' => $test->profileRecord(['id' => $profile->id])];
+                },
+                'changes.medical_profile.id',
             ],
         ];
     }
