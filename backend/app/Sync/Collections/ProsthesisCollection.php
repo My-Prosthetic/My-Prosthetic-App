@@ -5,15 +5,37 @@ namespace App\Sync\Collections;
 use App\Models\Prosthesis;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 
 class ProsthesisCollection extends SyncCollection
 {
+    public function key(): string
+    {
+        return 'prostheses';
+    }
+
     /**
      * @return Builder<Prosthesis>
      */
     protected function query(): Builder
     {
-        return Prosthesis::query()->withTrashed()->whereBelongsTo($this->patient, 'user');
+        return Prosthesis::query()->withTrashed()->whereBelongsTo($this->run->patient, 'user');
+    }
+
+    protected function attributes(array $record): array
+    {
+        return [
+            'user_id' => $this->run->patient->id,
+            ...Arr::only($record, [
+                'name',
+                'side',
+                'limb_type',
+                'amputation_level',
+                'description',
+                'start_date',
+                'replacement_date',
+            ]),
+        ];
     }
 
     /**

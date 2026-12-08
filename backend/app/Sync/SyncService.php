@@ -4,6 +4,8 @@ namespace App\Sync;
 
 use App\Models\User;
 use App\Sync\Collections\ProsthesisCollection;
+use App\Sync\Collections\SyncCollection;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 class SyncService
@@ -14,20 +16,45 @@ class SyncService
      */
     public function sync(User $patient, ?int $cursor, array $changes): array
     {
-        return DB::transaction(function () use ($patient, $cursor): array {
+        return DB::transaction(function () use ($patient, $cursor, $changes): array {
             $patient = User::query()->whereKey($patient->getKey())->lockForUpdate()->firstOrFail();
-            $counter = $patient->sync_version;
 
-            if ($cursor !== null && $cursor > $counter) {
+            if ($cursor !== null && $cursor > $patient->sync_version) {
                 $cursor = null;
             }
 
-            return [
-                'cursor' => $counter,
-                'changes' => [
-                    'prostheses' => (new ProsthesisCollection($patient))->changedSince($cursor),
-                ],
-            ];
+            $run = new SyncRun($patient, CarbonImmutable::now()->startOfMillisecond(), $patient->sync_version + 1);
+            $collections = $this->collections($run);
+
+            foreach ($collections as $collection) {
+                $collection->push($changes);
+            }
+
+            if ($run->wrote) {
+                $patient->timestamps = false;
+                $patient->sync_version = $run->version;
+                $patient->save();
+            }
+
+            $pulled = [];
+
+            foreach ($collections as $collection) {
+                $pulled[$collection->key()] = $collection->pull($cursor);
+            }
+
+            return ['cursor' => $patient->sync_version, 'changes' => $pulled];
         });
+    }
+
+    /**
+     * Parents come first, so a parent pushed in the same request exists when its children are checked.
+     *
+     * @return list<SyncCollection>
+     */
+    private function collections(SyncRun $run): array
+    {
+        return [
+            new ProsthesisCollection($run),
+        ];
     }
 }
