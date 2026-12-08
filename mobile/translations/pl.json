@@ -190,7 +190,8 @@
 			"logoutCredentialsReadFailed": "Nie udało się odczytać danych sesji. Spróbuj ponownie.",
 			"logoutCleanupFailed": "Nie udało się wyczyścić danych lokalnych. Pozostajesz w bieżącej sesji.",
 			"oauthAccountConflict": "Konto z tym adresem e-mail już istnieje. Zaloguj się za pomocą hasła.",
-			"facebookLimitedLogin": "Logowanie przez Facebooka wymaga zgody na śledzenie. Włącz ją w ustawieniach lub użyj innej metody logowania."
+			"facebookLimitedLogin": "Logowanie przez Facebooka wymaga zgody na śledzenie. Włącz ją w ustawieniach lub użyj innej metody logowania.",
+			"appleUnavailable": "Logowanie przez Apple jest niedostępne. Spróbuj użyć innej metody logowania."
 		}
 	},
 	"common": {
@@ -801,7 +802,8 @@
 		"forgotPassword": "Nie pamiętasz hasła?",
 		"reset": "Resetuj",
 		"continueGoogle": "Kontynuuj z Google",
-		"continueFacebook": "Kontynuuj z Facebook"
+		"continueFacebook": "Kontynuuj z Facebook",
+		"continueApple": "Kontynuuj z Apple"
 	},
 	"signup": {
 		"firstName": "Imię",

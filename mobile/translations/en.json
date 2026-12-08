@@ -190,7 +190,8 @@
 			"logoutCredentialsReadFailed": "We couldn't read your session data. Please try again.",
 			"logoutCleanupFailed": "We couldn't clear local data. You remain in the current session.",
 			"oauthAccountConflict": "An account with this email already exists. Sign in using your password.",
-			"facebookLimitedLogin": "Facebook login requires tracking permission. Enable it in Settings or use another sign-in method."
+			"facebookLimitedLogin": "Facebook login requires tracking permission. Enable it in Settings or use another sign-in method.",
+			"appleUnavailable": "Apple login is unavailable. Please try another sign-in method."
 		}
 	},
 	"common": {
@@ -800,7 +801,8 @@
 		"forgotPassword": "Forgot password?",
 		"reset": "Reset",
 		"continueGoogle": "Continue with Google",
-		"continueFacebook": "Continue with Facebook"
+		"continueFacebook": "Continue with Facebook",
+		"continueApple": "Continue with Apple"
 	},
 	"signup": {
 		"firstName": "First name",

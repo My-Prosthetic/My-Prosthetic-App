@@ -19,7 +19,14 @@ export default function SignUpScreen() {
 	const { t } = useTranslation()
 	const { colors } = useTheme()
 	const { loginWithToken } = useAuth()
-	const { handleGoogleLogin, handleFacebookLogin, isOAuthLoading, oauthError } = useOAuthLogin()
+	const {
+		handleGoogleLogin,
+		handleFacebookLogin,
+		handleAppleLogin,
+		isAppleLoginAvailable,
+		isOAuthLoading,
+		oauthError,
+	} = useOAuthLogin()
 
 	const [firstName, setFirstName] = useState("")
 	const [lastName, setLastName] = useState("")
@@ -240,9 +247,7 @@ export default function SignUpScreen() {
 					<ThemedView
 						variant="narrow"
 						colorName="blue0"
-						onPress={() => {
-							handleGoogleLogin()
-						}}
+						onPress={handleGoogleLogin}
 						disabled={isSubmitting || isOAuthLoading}
 						accessibilityState={{
 							disabled: isSubmitting || isOAuthLoading,
@@ -265,6 +270,22 @@ export default function SignUpScreen() {
 					>
 						<ThemedText tx="login.continueFacebook" variant="H1" colorName="blue2" />
 					</ThemedView>
+
+					{/* Przycisk Kontynuuj z Apple */}
+					{isAppleLoginAvailable && (
+						<ThemedView
+							variant="narrow"
+							colorName="blue0"
+							onPress={handleAppleLogin}
+							disabled={isSubmitting || isOAuthLoading}
+							accessibilityState={{
+								disabled: isSubmitting || isOAuthLoading,
+								busy: isSubmitting || isOAuthLoading,
+							}}
+						>
+							<ThemedText tx="login.continueApple" variant="H1" colorName="blue2" />
+						</ThemedView>
+					)}
 
 					{/* Link powrotu do logowania */}
 					<View style={styles.inlineRow}>

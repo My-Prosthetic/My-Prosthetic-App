@@ -8,7 +8,8 @@
 		"userInterfaceStyle": "light",
 		"scheme": "myprosthetics",
 		"ios": {
-			"supportsTablet": true
+			"supportsTablet": true,
+			"usesAppleSignIn": true
 		},
 		"android": {
 			"adaptiveIcon": {
@@ -32,6 +33,7 @@
 			"expo-sqlite",
 			"expo-font",
 			"expo-splash-screen",
+			"expo-apple-authentication",
 			"@react-native-google-signin/google-signin",
 			[
 				"react-native-fbsdk-next",
