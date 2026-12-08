@@ -74,7 +74,7 @@ abstract class SyncCollection
     protected function pushRecord(array $record, int $index): void
     {
         $stored = $this->find($record['id'], $index);
-        $corrected = $this->withReferences($record, $index);
+        $corrected = $this->corrected($record);
         $device = self::parseMoment($record['updated_at']);
         $storedTime = $stored?->getAttribute('updated_at');
         $time = LastWriteWins::timeToStore($storedTime, $device, $this->run->now);
@@ -87,6 +87,9 @@ abstract class SyncCollection
 
             return;
         }
+
+        // Only a winning change is checked, so a stale one with an outdated reference is echoed, not refused.
+        $this->checkReferences($corrected, $index);
 
         $model = $stored ?? $this->newRecord($record);
         $model->forceFill([
@@ -109,14 +112,29 @@ abstract class SyncCollection
     }
 
     /**
-     * Checks the record's references and returns it with any the cloud corrects.
+     * The record with the references the cloud corrects.
      *
      * @param  array<string, mixed>  $record
      * @return array<string, mixed>
      */
-    protected function withReferences(array $record, int $index): array
+    protected function corrected(array $record): array
     {
         return $record;
+    }
+
+    /**
+     * @param  array<string, mixed>  $record
+     */
+    protected function checkReferences(array $record, int $index): void {}
+
+    /**
+     * @param  array<string, mixed>  $record
+     */
+    protected function checkOwnProsthesis(array $record, int $index): void
+    {
+        if (! $this->prosthesesOfPatient()->whereKey($record['prosthesis_id'])->exists()) {
+            throw $this->refusal($index, 'prosthesis_id');
+        }
     }
 
     /**

@@ -7,14 +7,17 @@ namespace App\Sync\Collections;
  */
 abstract class ProfileListCollection extends SyncCollection
 {
-    protected function withReferences(array $record, int $index): array
+    protected function corrected(array $record): array
     {
         $profileId = $this->profileOfPatient()->value('id');
 
-        if ($profileId === null) {
+        return $profileId === null ? $record : [...$record, 'medical_profile_id' => $profileId];
+    }
+
+    protected function checkReferences(array $record, int $index): void
+    {
+        if (! $this->profileOfPatient()->whereKey($record['medical_profile_id'])->exists()) {
             throw $this->refusal($index, 'medical_profile_id');
         }
-
-        return [...$record, 'medical_profile_id' => $profileId];
     }
 }

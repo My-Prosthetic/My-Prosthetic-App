@@ -45,13 +45,9 @@ class ComponentCollection extends SyncCollection
             ->whereIn('prosthesis_id', $this->prosthesesOfPatient()->select('id'));
     }
 
-    protected function withReferences(array $record, int $index): array
+    protected function checkReferences(array $record, int $index): void
     {
-        if (! $this->prosthesesOfPatient()->whereKey($record['prosthesis_id'])->exists()) {
-            throw $this->refusal($index, 'prosthesis_id');
-        }
-
-        return $record;
+        $this->checkOwnProsthesis($record, $index);
     }
 
     protected function attributes(array $record): array

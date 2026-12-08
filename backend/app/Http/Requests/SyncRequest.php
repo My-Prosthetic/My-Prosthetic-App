@@ -7,6 +7,7 @@ use App\Enums\KLevel;
 use App\Enums\LimbType;
 use App\Enums\ProsthesisSide;
 use App\Enums\SocketView;
+use App\Sync\Collections\SyncCollection;
 use Closure;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Validator;
  */
 class SyncRequest extends PatientRequest
 {
-    private const MOMENT = 'date_format:Y-m-d\TH:i:s.v\Z';
+    private const MOMENT = 'date_format:'.SyncCollection::MOMENT_FORMAT;
 
     private const DATE = 'date_format:Y-m-d';
 
@@ -152,8 +153,7 @@ class SyncRequest extends PatientRequest
     }
 
     /**
-     * Levels and distances repeat only across Measurements, never within one; the distinct rule
-     * would compare across all Measurements of the request.
+     * The distinct rule would compare levels across all Measurements of the request, not within one.
      *
      * @param  list<mixed>  $levels
      */

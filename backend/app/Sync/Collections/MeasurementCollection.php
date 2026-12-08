@@ -44,7 +44,7 @@ class MeasurementCollection extends SyncCollection
      */
     protected function afterWrite(Model $model, array $record): void
     {
-        if (! is_array($record['levels'] ?? null)) {
+        if (empty($record['levels'])) {
             return;
         }
 

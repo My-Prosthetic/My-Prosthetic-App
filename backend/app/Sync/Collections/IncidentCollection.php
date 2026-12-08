@@ -28,11 +28,9 @@ class IncidentCollection extends SyncCollection
             ->whereIn('prosthesis_id', $this->prosthesesOfPatient()->select('id'));
     }
 
-    protected function withReferences(array $record, int $index): array
+    protected function checkReferences(array $record, int $index): void
     {
-        if (! $this->prosthesesOfPatient()->whereKey($record['prosthesis_id'])->exists()) {
-            throw $this->refusal($index, 'prosthesis_id');
-        }
+        $this->checkOwnProsthesis($record, $index);
 
         $componentId = $record['component_id'] ?? null;
         $sameProsthesis = $componentId === null || Component::query()
@@ -45,8 +43,6 @@ class IncidentCollection extends SyncCollection
         if (! $sameProsthesis) {
             throw $this->refusal($index, 'component_id');
         }
-
-        return $record;
     }
 
     protected function attributes(array $record): array
