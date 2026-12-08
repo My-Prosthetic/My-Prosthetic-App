@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Component;
 use App\Models\Prosthesis;
 use App\Models\User;
 use App\Sync\Collections\SyncCollection;
@@ -17,6 +18,8 @@ use Tests\TestCase;
 class SyncApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const OWN_PROSTHESIS = '11111111-1111-4111-8111-111111111111';
 
     /**
      * @return array<string, array{UserRole|null, int}>
@@ -83,18 +86,40 @@ class SyncApiTest extends TestCase
     public function test_pushed_records_come_back_unchanged_in_a_full_pull(): void
     {
         $patient = User::factory()->create();
+        $prosthesis = $this->prosthesisRecord(['description' => 'Daily use', 'start_date' => '2026-01-15', 'replacement_date' => '2030-01-15']);
         $changes = [
             'prostheses' => [
-                $this->prosthesis(['description' => 'Daily use', 'start_date' => '2026-01-15', 'replacement_date' => '2030-01-15']),
-                $this->prosthesis(['deleted_at' => '2026-11-30T09:00:00.300Z']),
+                $prosthesis,
+                $this->prosthesisRecord(['deleted_at' => '2026-11-30T09:00:00.300Z']),
+            ],
+            'components' => [
+                $this->componentRecord($prosthesis['id'], [
+                    'type' => 'socket',
+                    'name' => 'Test socket',
+                    'serial_number' => 'SN-1',
+                    'is_test_socket' => true,
+                    'is_historical' => true,
+                    'replacement_at' => '2027-01-01T00:00:00.300Z',
+                    'warranty_until' => '2028-01-01T00:00:00.300Z',
+                    'description' => 'Rubs after long walks',
+                    'remind_exchange_email' => true,
+                    'remind_exchange_app' => false,
+                    'remind_exchange_push' => true,
+                    'remind_warranty_email' => false,
+                    'remind_warranty_app' => true,
+                    'remind_warranty_push' => false,
+                ]),
             ],
         ];
 
-        $this->as($patient)
+        $first = $this->as($patient)
             ->postJson('/api/sync', ['cursor' => null, 'changes' => $changes])
             ->assertOk()
-            ->assertJsonPath('data.cursor', 1)
-            ->assertJsonPath('data.changes.prostheses', []);
+            ->assertJsonPath('data.cursor', 1);
+
+        foreach (array_keys($changes) as $collection) {
+            $first->assertJsonPath("data.changes.{$collection}", []);
+        }
 
         $pulled = $this->as($patient)
             ->postJson('/api/sync', ['cursor' => null, 'changes' => []])
@@ -149,7 +174,7 @@ class SyncApiTest extends TestCase
 
         $response = $this->as($patient)
             ->postJson('/api/sync', ['cursor' => 0, 'changes' => ['prostheses' => [
-                $this->prosthesis([
+                $this->prosthesisRecord([
                     'id' => $prosthesis->id,
                     'name' => 'device',
                     'updated_at' => $moment($pushed[0]),
@@ -184,7 +209,7 @@ class SyncApiTest extends TestCase
     {
         return [
             'moment without milliseconds' => [
-                fn (self $test): array => ['prostheses' => [$test->prosthesis(['updated_at' => '2026-11-30T09:00:00Z'])]],
+                fn (self $test): array => ['prostheses' => [$test->prosthesisRecord(['updated_at' => '2026-11-30T09:00:00Z'])]],
                 'changes.prostheses.0.updated_at',
             ],
             'unknown Collection' => [
@@ -195,9 +220,13 @@ class SyncApiTest extends TestCase
                 function (self $test): array {
                     config(['sync.max_records' => 2]);
 
-                    return ['prostheses' => [$test->prosthesis(), $test->prosthesis(), $test->prosthesis()]];
+                    return ['prostheses' => [$test->prosthesisRecord(), $test->prosthesisRecord(), $test->prosthesisRecord()]];
                 },
                 'changes',
+            ],
+            'test socket flag on a liner' => [
+                fn (self $test): array => ['components' => [$test->componentRecord((string) Str::uuid(), ['type' => 'liner', 'is_test_socket' => false])]],
+                'changes.components.0.is_test_socket',
             ],
         ];
     }
@@ -225,8 +254,20 @@ class SyncApiTest extends TestCase
     {
         return [
             'prosthesis of another patient' => [
-                fn (self $test, Prosthesis $foreign): array => ['prostheses' => [$test->prosthesis(['id' => $foreign->id])]],
+                fn (self $test, Prosthesis $foreign): array => ['prostheses' => [$test->prosthesisRecord(['id' => $foreign->id])]],
                 'changes.prostheses.0.id',
+            ],
+            'component under a prosthesis of another patient' => [
+                fn (self $test, Prosthesis $foreign): array => ['components' => [$test->componentRecord($foreign->id)]],
+                'changes.components.0.prosthesis_id',
+            ],
+            'component of another patient' => [
+                function (self $test, Prosthesis $foreign): array {
+                    $component = Component::factory()->for($foreign)->create();
+
+                    return ['components' => [$test->componentRecord(self::OWN_PROSTHESIS, ['id' => $component->id])]];
+                },
+                'changes.components.0.id',
             ],
         ];
     }
@@ -239,20 +280,23 @@ class SyncApiTest extends TestCase
     {
         $foreign = Prosthesis::factory()->create(['name' => 'foreign', 'updated_at' => now()->subYear()]);
 
-        $this->as(User::factory()->create())
+        $patient = User::factory()->create();
+        Prosthesis::factory()->for($patient)->create(['id' => self::OWN_PROSTHESIS]);
+
+        $this->as($patient)
             ->postJson('/api/sync', ['cursor' => null, 'changes' => $changes($this, $foreign)])
             ->assertUnprocessable()
             ->assertOnlyJsonValidationErrors([$path]);
 
         $this->assertSame('foreign', $foreign->fresh()?->name);
-        $this->assertDatabaseCount('prostheses', 1);
+        $this->assertSame(0, $patient->fresh()?->sync_version);
     }
 
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
      */
-    private function prosthesis(array $overrides = []): array
+    private function prosthesisRecord(array $overrides = []): array
     {
         return [
             'id' => (string) Str::uuid(),
@@ -263,6 +307,39 @@ class SyncApiTest extends TestCase
             'description' => null,
             'start_date' => null,
             'replacement_date' => null,
+            'created_at' => '2026-11-30T08:00:00.300Z',
+            'updated_at' => '2026-11-30T09:00:00.300Z',
+            'deleted_at' => null,
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function componentRecord(string $prosthesisId, array $overrides = []): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'prosthesis_id' => $prosthesisId,
+            'type' => 'foot',
+            'name' => null,
+            'manufacturer' => 'Ottobock',
+            'model' => 'Triton',
+            'serial_number' => null,
+            'is_test_socket' => null,
+            'is_historical' => false,
+            'installed_at' => '2026-02-01T00:00:00.300Z',
+            'replacement_at' => null,
+            'warranty_until' => null,
+            'description' => null,
+            'remind_exchange_email' => null,
+            'remind_exchange_app' => null,
+            'remind_exchange_push' => null,
+            'remind_warranty_email' => null,
+            'remind_warranty_app' => null,
+            'remind_warranty_push' => null,
             'created_at' => '2026-11-30T08:00:00.300Z',
             'updated_at' => '2026-11-30T09:00:00.300Z',
             'deleted_at' => null,

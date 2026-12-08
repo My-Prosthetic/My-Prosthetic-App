@@ -19,7 +19,7 @@ class ProsthesisCollection extends SyncCollection
      */
     protected function query(): Builder
     {
-        return Prosthesis::query()->withTrashed()->whereBelongsTo($this->run->patient, 'user');
+        return $this->prosthesesOfPatient();
     }
 
     protected function attributes(array $record): array

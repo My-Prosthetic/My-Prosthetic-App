@@ -2,6 +2,7 @@
 
 namespace App\Sync\Collections;
 
+use App\Models\Prosthesis;
 use App\Sync\LastWriteWins;
 use App\Sync\SyncRun;
 use Carbon\CarbonImmutable;
@@ -127,6 +128,14 @@ abstract class SyncCollection
         $this->echoed[$record->getKey()] = $record;
     }
 
+    /**
+     * @return Builder<Prosthesis>
+     */
+    protected function prosthesesOfPatient(): Builder
+    {
+        return Prosthesis::query()->withTrashed()->whereBelongsTo($this->run->patient, 'user');
+    }
+
     protected function refusal(int $index, string $field): ValidationException
     {
         $path = $this->path($index, $field);
@@ -172,7 +181,7 @@ abstract class SyncCollection
         return $model;
     }
 
-    private static function parseMoment(?string $value): ?CarbonImmutable
+    protected static function parseMoment(?string $value): ?CarbonImmutable
     {
         return $value === null ? null : CarbonImmutable::createFromFormat(self::MOMENT_FORMAT, $value, 'UTC');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ComponentType;
 use App\Enums\LimbType;
 use App\Enums\ProsthesisSide;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ class SyncRequest extends PatientRequest
 
     private const DATE = 'date_format:Y-m-d';
 
-    private const LISTS = ['prostheses'];
+    private const LISTS = ['prostheses', 'components'];
 
     /**
      * @return array<string, array<int, mixed>>
@@ -34,6 +35,26 @@ class SyncRequest extends PatientRequest
                 'description' => ['nullable', 'string', 'max:10000'],
                 'start_date' => ['nullable', self::DATE],
                 'replacement_date' => ['nullable', self::DATE],
+            ]),
+            ...$this->records('components', [
+                'prosthesis_id' => ['required', 'uuid'],
+                'type' => ['required', Rule::enum(ComponentType::class)],
+                'name' => ['nullable', 'string', 'max:255'],
+                'manufacturer' => ['required', 'string', 'max:255'],
+                'model' => ['required', 'string', 'max:255'],
+                'serial_number' => ['nullable', 'string', 'max:255'],
+                'is_test_socket' => ['nullable', 'boolean', 'prohibited_unless:changes.components.*.type,socket'],
+                'is_historical' => ['required', 'boolean'],
+                'installed_at' => ['required', self::MOMENT],
+                'replacement_at' => ['nullable', self::MOMENT],
+                'warranty_until' => ['nullable', self::MOMENT],
+                'description' => ['nullable', 'string', 'max:10000'],
+                'remind_exchange_email' => ['nullable', 'boolean'],
+                'remind_exchange_app' => ['nullable', 'boolean'],
+                'remind_exchange_push' => ['nullable', 'boolean'],
+                'remind_warranty_email' => ['nullable', 'boolean'],
+                'remind_warranty_app' => ['nullable', 'boolean'],
+                'remind_warranty_push' => ['nullable', 'boolean'],
             ]),
         ];
     }
