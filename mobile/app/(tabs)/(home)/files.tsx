@@ -24,7 +24,7 @@ import {
 	captureFileAccess,
 	type FileAccess,
 } from "@/src/services/fileStorageService"
-import { openManagedFile, type FileSource } from "@/src/services/filePickerService"
+import { openManagedFile, pickManagedFile, type FileSource } from "@/src/services/filePickerService"
 import { useFilePicker } from "@/src/hooks/useFilePicker"
 import {
 	filterFileEntries,
@@ -332,7 +332,10 @@ function FilesScreen({ initial }: { initial: Filter }) {
 		operation.current = true
 		setBusy(true)
 		try {
-			const result = await pickFile(source, () => setSheet(null))
+			const result = await pickFile(
+				() => pickManagedFile(source),
+				() => setSheet(null)
+			)
 			if (!mounted.current || !result) return
 			setPicked(result)
 			setName(result.name)

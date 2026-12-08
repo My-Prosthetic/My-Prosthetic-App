@@ -22,14 +22,14 @@ import {
 	type PickedFile,
 } from "@/src/utils/fileMetadata"
 import { useFilePicker } from "@/src/hooks/useFilePicker"
-import type { FileSource } from "@/src/services/filePickerService"
+import { pickManagedFile, type FileSource } from "@/src/services/filePickerService"
 import { captureFileAccess, saveManagedEntry } from "@/src/services/fileStorageService"
 import { FileSheet, FileSheetButton } from "@/src/components/files/FileSheet"
+import { ProsthesisImage } from "@/src/components/prosthesis/ProsthesisImage"
 
 import IconChevronUp from "@/assets/icons/chevron-up.svg"
 import IconChevronDown from "@/assets/icons/chevron-down.svg"
 import IconPencil from "@/assets/icons/pencil.svg"
-import IconLeg from "@/assets/icons/leg_logo.svg"
 import IconFile from "@/assets/icons/file.svg"
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconPlus from "@/assets/icons/plus.svg"
@@ -88,9 +88,12 @@ export function ProsthesisOverview({ prosthesis, onEdit }: ProsthesisOverviewPro
 		operation.current = true
 		setBusy(true)
 		try {
-			const result = await pickFile(source, () => {
-				if (mounted.current) setSheet(null)
-			})
+			const result = await pickFile(
+				() => pickManagedFile(source),
+				() => {
+					if (mounted.current) setSheet(null)
+				}
+			)
 			if (!mounted.current || !result) return
 			setPicked(result)
 			setFileName(result.name)
@@ -158,7 +161,7 @@ export function ProsthesisOverview({ prosthesis, onEdit }: ProsthesisOverviewPro
 
 				<View style={styles.headerCard}>
 					<ThemedView colorName="blue2" style={styles.prosthesisIconContainer}>
-						<IconLeg color={colors.blue0} width={"80%"} height={"80%"} />
+						<ProsthesisImage imageRef={prosthesis.imageRef} size={64} iconColor={colors.blue0} />
 					</ThemedView>
 					<View style={styles.headerTextContainer}>
 						<ThemedText variant="H0" colorName="blue2" numberOfLines={2}>

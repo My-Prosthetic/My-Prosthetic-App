@@ -406,6 +406,9 @@
 	"newProsthesis": {
 		"title": "New prosthesis",
 		"icon": "Icon",
+		"photoTitle": "PROSTHESIS PHOTO",
+		"removePhoto": "Remove photo",
+		"photoSaveError": "The prosthesis photo could not be saved. You can try again by editing it.",
 		"name": "Prosthesis name",
 		"namePlaceholder": "Enter name",
 		"selectLimb": "Select limb",

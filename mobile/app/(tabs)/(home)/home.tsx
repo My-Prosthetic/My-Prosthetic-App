@@ -8,6 +8,7 @@ import { ThemedView } from "@/src/components/ThemedView"
 
 import { useAuth } from "@/context/AuthContext"
 import { Carousel } from "@/src/components/Carousel"
+import { ProsthesisImage } from "@/src/components/prosthesis/ProsthesisImage"
 import { formatDate, formatDateBadge } from "@/src/utils/dateTimeUtils"
 
 import IconPlus from "@/assets/icons/plus.svg"
@@ -16,7 +17,6 @@ import IconEventLive from "@/assets/icons/event-live-outline-thin.svg"
 import IconMeasure from "@/assets/icons/measure-filled.svg"
 import IconMagnifyingGlass from "@/assets/icons/magnifying_glass_dolar.svg"
 import IconFile from "@/assets/icons/file.svg"
-import IconLegLogo from "@/assets/icons/leg_logo.svg"
 
 import { getLatestUser } from "@/db/repositories/userRepository"
 import { getAllProstheses, Prosthesis } from "@/db/repositories/prosthesisRepository"
@@ -181,7 +181,7 @@ export default function HomeScreen() {
 			onPress={() => router.push(`/prosthesis/${prosthesis.id}/`)}
 		>
 			<View style={styles.cardIcon}>
-				<IconLegLogo color={colors.blue0} />
+				<ProsthesisImage imageRef={prosthesis.imageRef} size={151} iconColor={colors.blue0} />
 			</View>
 			<ThemedText variant="H2" colorName="bg_0">
 				{prosthesis.name}

@@ -134,6 +134,8 @@ function harness(t) {
 		result: { canceled: true, assets: null },
 		permission: { granted: true, canAskAgain: true },
 		calls: [],
+		cameraOptions: null,
+		galleryOptions: null,
 		openError: null,
 		sharingAvailable: true,
 		shared: null,
@@ -172,12 +174,14 @@ function harness(t) {
 				picker.calls.push("permission")
 				return picker.permission
 			},
-			launchCameraAsync: async () => {
+			launchCameraAsync: async (options) => {
 				picker.calls.push("camera")
+				picker.cameraOptions = options
 				return picker.result
 			},
-			launchImageLibraryAsync: async () => {
+			launchImageLibraryAsync: async (options) => {
 				picker.calls.push("gallery")
+				picker.galleryOptions = options
 				return picker.result
 			},
 		},

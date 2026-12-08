@@ -1,8 +1,7 @@
-import React from "react"
+import { useState } from "react"
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
 import { useTranslation } from "react-i18next"
-import type { SvgProps } from "react-native-svg"
 
 import { useTheme } from "@/context/ThemeContext"
 import { DatePickerModal } from "@/src/components/DatePicker"
@@ -15,16 +14,29 @@ import { AmputationLevelSelector } from "@/src/components/prosthesis/AmputationL
 import { ThemedInput } from "@/src/components/ThemedInput"
 import ThemedSelectiveSwitch from "@/src/components/ThemedSelectiveSwitch"
 import { useProsthesisForm, type FormMode } from "@/src/hooks/useProsthesisForm"
+import { ProsthesisImage } from "@/src/components/prosthesis/ProsthesisImage"
+import { FileSheet, FileSheetButton } from "@/src/components/files/FileSheet"
+import { useFilePicker } from "@/src/hooks/useFilePicker"
+import { pickProfilePhoto } from "@/src/services/filePickerService"
+import {
+	parseProsthesisImage,
+	prosthesisIcons,
+	type ProsthesisIconKey,
+} from "@/src/utils/prosthesisImage"
 
-import IconLeg from "@/assets/icons/leg_logo.svg"
 import IconPlus from "@/assets/icons/plus.svg"
 import IconFile from "@/assets/icons/file.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
 import { PendingFileAttachments } from "@/src/components/files/PendingFileAttachments"
 
+const prosthesisIconKeys = Object.keys(prosthesisIcons) as ProsthesisIconKey[]
+
 export default function ProsthesisFormScreen() {
 	const { colors } = useTheme()
 	const { t } = useTranslation()
+	const { pickFile, onSourceDismiss } = useFilePicker()
+	const [photoSheetVisible, setPhotoSheetVisible] = useState(false)
+	const [isPickingPhoto, setIsPickingPhoto] = useState(false)
 	const params = useLocalSearchParams<{ mode?: string; prosthesisId?: string }>()
 	const formMode: FormMode = params.mode === "Edit" ? "Edit" : "Create"
 	const {
@@ -37,6 +49,10 @@ export default function ProsthesisFormScreen() {
 		replacementDate,
 		activeDatePicker,
 		notes,
+		savedImageRef,
+		pendingPhotoUri,
+		displayedImageRef,
+		hasPhoto,
 		isSaving,
 		canSave,
 		handleDateSave,
@@ -50,11 +66,33 @@ export default function ProsthesisFormScreen() {
 		setAmputationLevel,
 		setActiveDatePicker,
 		setNotes,
+		setSelectedIcon,
+		setPendingPhotoUri,
 		savingRef,
 		filesRef,
 	} = useProsthesisForm(formMode, params.prosthesisId)
 
-	const iconsList = [IconLeg, IconLeg, IconLeg]
+	const selectIcon = (key: ProsthesisIconKey) => {
+		setSelectedIcon(key)
+		setPendingPhotoUri(null)
+	}
+
+	const selectPhotoSource = async (source: "camera" | "gallery") => {
+		if (isPickingPhoto || isSaving) return
+		setIsPickingPhoto(true)
+		try {
+			const uri = await pickFile(
+				() => pickProfilePhoto(source),
+				() => setPhotoSheetVisible(false)
+			)
+			if (uri) {
+				setPendingPhotoUri(uri)
+				setSelectedIcon(null)
+			}
+		} finally {
+			setIsPickingPhoto(false)
+		}
+	}
 
 	if (screenLoadState === "loading") {
 		return (
@@ -85,11 +123,38 @@ export default function ProsthesisFormScreen() {
 		)
 	}
 
-	const renderIconCard = (Icon: React.ComponentType<SvgProps>) => (
-		<ThemedView colorName="blue2" style={styles.prosthesisIconCard}>
-			<Icon color={colors.blue0} width={64} />
+	const renderIconCard = (key: ProsthesisIconKey) => (
+		<ThemedView colorName="blue2" style={styles.prosthesisIconCard} onPress={() => selectIcon(key)}>
+			<ProsthesisImage imageRef={`icon:${key}`} size={100} iconColor={colors.blue0} />
 		</ThemedView>
 	)
+
+	const renderPlusCard = () => (
+		<ThemedView
+			colorName="blue2"
+			style={styles.prosthesisIconCard}
+			onPress={() => setPhotoSheetVisible(true)}
+			disabled={isSaving || isPickingPhoto}
+		>
+			{hasPhoto ? (
+				<ProsthesisImage
+					imageRef={displayedImageRef}
+					uri={pendingPhotoUri ?? undefined}
+					size={112}
+					iconColor={colors.blue0}
+				/>
+			) : (
+				<IconPlus color={colors.blue0} width={36} height={36} />
+			)}
+		</ThemedView>
+	)
+	const savedImage = parseProsthesisImage(savedImageRef)
+	const initialIconIndex =
+		savedImage.kind === "photo"
+			? prosthesisIconKeys.length
+			: savedImage.kind === "icon"
+				? Math.max(0, prosthesisIconKeys.indexOf(savedImage.key))
+				: 0
 
 	return (
 		<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -106,8 +171,53 @@ export default function ProsthesisFormScreen() {
 						colorName="blue2"
 						style={styles.sectionLabel}
 					/>
-					<Carousel renderItem={renderIconCard} items={iconsList} chevronScale={0.75} />
+					<Carousel
+						renderItem={renderIconCard}
+						renderPlus={renderPlusCard}
+						items={prosthesisIconKeys}
+						chevronScale={0.75}
+						initialIndex={initialIconIndex}
+						setExternalIndex={(index) => {
+							const key = prosthesisIconKeys[index]
+							if (key) selectIcon(key)
+						}}
+					/>
 				</View>
+				<FileSheet
+					title="newProsthesis.photoTitle"
+					visible={photoSheetVisible}
+					onClose={() => setPhotoSheetVisible(false)}
+					onDismiss={onSourceDismiss}
+					busy={isPickingPhoto}
+				>
+					<FileSheetButton
+						tx="files.camera"
+						onPress={() => selectPhotoSource("camera")}
+						disabled={isPickingPhoto}
+					/>
+					<FileSheetButton
+						tx="files.gallery"
+						onPress={() => selectPhotoSource("gallery")}
+						disabled={isPickingPhoto}
+					/>
+					{hasPhoto && (
+						<FileSheetButton
+							tx="newProsthesis.removePhoto"
+							onPress={() => {
+								setPendingPhotoUri(null)
+								setSelectedIcon("leg")
+								setPhotoSheetVisible(false)
+							}}
+							disabled={isPickingPhoto}
+						/>
+					)}
+					<FileSheetButton
+						tx="common.cancel"
+						onPress={() => setPhotoSheetVisible(false)}
+						secondary
+						disabled={isPickingPhoto}
+					/>
+				</FileSheet>
 
 				<View style={styles.section}>
 					<ThemedText

@@ -407,6 +407,9 @@
 	"newProsthesis": {
 		"title": "Nowa proteza",
 		"icon": "Ikona",
+		"photoTitle": "ZDJĘCIE PROTEZY",
+		"removePhoto": "Usuń zdjęcie",
+		"photoSaveError": "Nie udało się zapisać zdjęcia protezy. Możesz spróbować ponownie podczas edycji.",
 		"name": "Nazwa protezy",
 		"namePlaceholder": "Wpisz nazwę",
 		"selectLimb": "Wybierz kończynę",

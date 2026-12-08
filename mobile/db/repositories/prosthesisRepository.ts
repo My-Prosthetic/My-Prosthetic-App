@@ -13,6 +13,7 @@ export type CreateProsthesisInput = {
 	limbType: "upper" | "lower"
 	amputationLevel: string
 	description?: string | null
+	imageRef?: string | null
 	startedAt?: string | null
 	replacementDate?: string | null
 }
@@ -28,6 +29,7 @@ export async function createProsthesis(input: CreateProsthesisInput) {
 			id: Crypto.randomUUID(),
 			...input,
 			description: input.description ?? null,
+			imageRef: input.imageRef ?? null,
 			startedAt: input.startedAt ?? now,
 			replacementDate: input.replacementDate ?? null,
 			createdAt: now,

@@ -54,6 +54,30 @@ export async function pickManagedFile(source: FileSource): Promise<PickedFile | 
 	return imagePickerFile(result.assets[0])
 }
 
+export async function pickProfilePhoto(source: "camera" | "gallery"): Promise<string | null> {
+	if (source === "camera") {
+		const permission = await ImagePicker.requestCameraPermissionsAsync()
+		if (!permission.granted) throw new FilePermissionError(permission.canAskAgain)
+	}
+
+	const result =
+		source === "camera"
+			? await ImagePicker.launchCameraAsync({
+					mediaTypes: ["images"],
+					allowsEditing: true,
+					aspect: [1, 1],
+					quality: 1,
+				})
+			: await ImagePicker.launchImageLibraryAsync({
+					mediaTypes: ["images"],
+					allowsEditing: true,
+					aspect: [1, 1],
+					quality: 1,
+				})
+
+	return result.canceled ? null : (result.assets[0]?.uri ?? null)
+}
+
 export function imagePickerFile(asset: ImagePicker.ImagePickerAsset): PickedFile {
 	const localName = new File(asset.uri).name
 	const originalExtension = asset.fileName?.match(/\.[a-zA-Z0-9]{1,12}$/)?.[0]
