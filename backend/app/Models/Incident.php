@@ -59,6 +59,16 @@ class Incident extends Model
         return $this->hasMany(IncidentMedia::class);
     }
 
+    /**
+     * @return array{
+     *     type: 'encrypted',
+     *     activity: 'encrypted',
+     *     intensity: 'App\\Casts\\AsEncryptedInteger',
+     *     description: 'encrypted',
+     *     pain_point: 'App\\Casts\\AsPainPoint',
+     *     occurred_at: 'datetime',
+     * }
+     */
     protected function casts(): array
     {
         return [

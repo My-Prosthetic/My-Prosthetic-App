@@ -87,6 +87,7 @@ class SyncApiTest extends TestCase
     {
         $patient = User::factory()->create();
         $prosthesis = $this->prosthesisRecord(['description' => 'Daily use', 'start_date' => '2026-01-15', 'replacement_date' => '2030-01-15']);
+        $socket = $this->componentRecord($prosthesis['id'], ['type' => 'socket']);
         $changes = [
             'prostheses' => [
                 $prosthesis,
@@ -109,6 +110,17 @@ class SyncApiTest extends TestCase
                     'remind_warranty_app' => true,
                     'remind_warranty_push' => false,
                 ]),
+                $socket,
+            ],
+            'incidents' => [
+                $this->incidentRecord($prosthesis['id'], [
+                    'component_id' => $socket['id'],
+                    'activity' => 'walking',
+                    'intensity' => 7,
+                    'description' => 'Pressure on the front',
+                    'pain_point' => ['x' => 0.25, 'y' => 0.75, 'view' => 'front_back'],
+                ]),
+                $this->incidentRecord($prosthesis['id'], ['type' => 'mechanical_failure']),
             ],
         ];
 
@@ -228,6 +240,17 @@ class SyncApiTest extends TestCase
                 fn (self $test): array => ['components' => [$test->componentRecord((string) Str::uuid(), ['type' => 'liner', 'is_test_socket' => false])]],
                 'changes.components.0.is_test_socket',
             ],
+            'intensity on a mechanical failure' => [
+                fn (self $test): array => ['incidents' => [$test->incidentRecord((string) Str::uuid(), ['type' => 'mechanical_failure', 'intensity' => 3])]],
+                'changes.incidents.0.intensity',
+            ],
+            'pain point on phantom pain' => [
+                fn (self $test): array => ['incidents' => [$test->incidentRecord((string) Str::uuid(), [
+                    'type' => 'phantom_pain',
+                    'pain_point' => ['x' => 0.5, 'y' => 0.5, 'view' => 'side'],
+                ])]],
+                'changes.incidents.0.pain_point',
+            ],
         ];
     }
 
@@ -307,6 +330,47 @@ class SyncApiTest extends TestCase
             'description' => null,
             'start_date' => null,
             'replacement_date' => null,
+            'created_at' => '2026-11-30T08:00:00.300Z',
+            'updated_at' => '2026-11-30T09:00:00.300Z',
+            'deleted_at' => null,
+            ...$overrides,
+        ];
+    }
+
+    public function test_one_refused_record_rolls_back_the_whole_sync(): void
+    {
+        $patient = User::factory()->create(['sync_version' => 4]);
+        $otherComponent = Component::factory()->for(Prosthesis::factory()->for($patient))->create();
+        $prosthesis = $this->prosthesisRecord();
+
+        $this->as($patient)
+            ->postJson('/api/sync', ['cursor' => 4, 'changes' => [
+                'prostheses' => [$prosthesis],
+                'incidents' => [$this->incidentRecord($prosthesis['id'], ['component_id' => $otherComponent->id])],
+            ]])
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors(['changes.incidents.0.component_id']);
+
+        $this->assertDatabaseMissing('prostheses', ['id' => $prosthesis['id']]);
+        $this->assertSame(4, $patient->fresh()?->sync_version);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function incidentRecord(string $prosthesisId, array $overrides = []): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'prosthesis_id' => $prosthesisId,
+            'component_id' => null,
+            'type' => 'pain',
+            'activity' => null,
+            'intensity' => null,
+            'description' => null,
+            'pain_point' => null,
+            'occurred_at' => '2026-11-29T18:00:00.300Z',
             'created_at' => '2026-11-30T08:00:00.300Z',
             'updated_at' => '2026-11-30T09:00:00.300Z',
             'deleted_at' => null,

@@ -4,6 +4,7 @@ namespace App\Sync;
 
 use App\Models\User;
 use App\Sync\Collections\ComponentCollection;
+use App\Sync\Collections\IncidentCollection;
 use App\Sync\Collections\ProsthesisCollection;
 use App\Sync\Collections\SyncCollection;
 use Carbon\CarbonImmutable;
@@ -57,6 +58,7 @@ class SyncService
         return [
             new ProsthesisCollection($run),
             new ComponentCollection($run),
+            new IncidentCollection($run),
         ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\ComponentType;
 use App\Enums\LimbType;
 use App\Enums\ProsthesisSide;
+use App\Enums\SocketView;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -17,7 +18,7 @@ class SyncRequest extends PatientRequest
 
     private const DATE = 'date_format:Y-m-d';
 
-    private const LISTS = ['prostheses', 'components'];
+    private const LISTS = ['prostheses', 'components', 'incidents'];
 
     /**
      * @return array<string, array<int, mixed>>
@@ -55,6 +56,23 @@ class SyncRequest extends PatientRequest
                 'remind_warranty_email' => ['nullable', 'boolean'],
                 'remind_warranty_app' => ['nullable', 'boolean'],
                 'remind_warranty_push' => ['nullable', 'boolean'],
+            ]),
+            ...$this->records('incidents', [
+                'prosthesis_id' => ['required', 'uuid'],
+                'component_id' => ['nullable', 'uuid'],
+                'type' => ['required', 'string', 'max:255'],
+                'activity' => ['nullable', 'string', 'max:255'],
+                'intensity' => ['nullable', 'integer', 'between:1,10', 'prohibited_if:changes.incidents.*.type,mechanical_failure'],
+                'description' => ['nullable', 'string', 'max:500'],
+                'pain_point' => [
+                    'nullable',
+                    'array:x,y,view',
+                    'prohibited_if:changes.incidents.*.type,phantom_pain,mechanical_failure',
+                ],
+                'pain_point.x' => ['required_with:changes.incidents.*.pain_point', 'numeric', 'between:0,1'],
+                'pain_point.y' => ['required_with:changes.incidents.*.pain_point', 'numeric', 'between:0,1'],
+                'pain_point.view' => ['required_with:changes.incidents.*.pain_point', Rule::enum(SocketView::class)],
+                'occurred_at' => ['required', self::MOMENT],
             ]),
         ];
     }
