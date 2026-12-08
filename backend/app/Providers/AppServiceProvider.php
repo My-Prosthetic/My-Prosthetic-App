@@ -51,5 +51,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute((int) config('sharing.specialist_search_rate_limit', 30))
                 ->by($request->user()?->getAuthIdentifier() ?? $request->ip());
         });
+        RateLimiter::for('sync', function (Request $request): Limit {
+            return Limit::perMinute((int) config('sync.rate_limit', 30))
+                ->by($request->user()?->getAuthIdentifier() ?? $request->ip());
+        });
     }
 }
