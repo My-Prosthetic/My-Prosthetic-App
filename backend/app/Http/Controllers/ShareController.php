@@ -36,21 +36,13 @@ class ShareController extends Controller
 
     public function store(StoreShareRequest $request): JsonResponse
     {
-        $patient = $request->patient();
-        $specialistId = $request->specialistId();
-
-        if ($this->findShare($patient, $specialistId) !== null) {
-            $this->abortAlreadyShared();
-        }
-
         try {
-            $share = UserShare::query()->forceCreate([
-                'patient_id' => $patient->id,
-                'specialist_id' => $specialistId,
+            $share = UserShare::query()->withSavepointIfNeeded(fn (): UserShare => UserShare::query()->forceCreate([
+                'patient_id' => $request->patient()->id,
+                'specialist_id' => $request->specialistId(),
                 'permissions' => $request->permissions(),
-            ]);
+            ]));
         } catch (UniqueConstraintViolationException) {
-            // A concurrent request created the same grant first.
             $this->abortAlreadyShared();
         }
 
