@@ -102,7 +102,13 @@ export function ConditionsSection({
 					</ThemedView>
 				)}
 
-				<ThemedView style={styles.conditionTag} onPress={onAddPress} accessibilityRole="button">
+				<ThemedView
+					style={[styles.conditionTag, { paddingRight: 5 }]}
+					variant="tag"
+					borderColor="blue1"
+					onPress={onAddPress}
+					accessibilityRole="button"
+				>
 					<ThemedText
 						tx="profile.addCondition"
 						variant="H5"
