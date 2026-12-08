@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\Component;
+use App\Models\Condition;
+use App\Models\MedicalProfile;
 use App\Models\Prosthesis;
 use App\Models\User;
 use App\Sync\Collections\SyncCollection;
@@ -20,6 +22,8 @@ class SyncApiTest extends TestCase
     use RefreshDatabase;
 
     private const OWN_PROSTHESIS = '11111111-1111-4111-8111-111111111111';
+
+    private const PROFILE = '22222222-2222-4222-8222-222222222222';
 
     /**
      * @return array<string, array{UserRole|null, int}>
@@ -122,12 +126,16 @@ class SyncApiTest extends TestCase
                 ]),
                 $this->incidentRecord($prosthesis['id'], ['type' => 'mechanical_failure']),
             ],
+            'conditions' => [$this->conditionRecord(self::PROFILE)],
+            'medications' => [$this->medicationRecord(self::PROFILE)],
         ];
+        $profile = $this->profileRecord(['k_level' => 'K3']);
 
         $first = $this->as($patient)
-            ->postJson('/api/sync', ['cursor' => null, 'changes' => $changes])
+            ->postJson('/api/sync', ['cursor' => null, 'changes' => [...$changes, 'medical_profile' => $profile]])
             ->assertOk()
-            ->assertJsonPath('data.cursor', 1);
+            ->assertJsonPath('data.cursor', 1)
+            ->assertJsonPath('data.changes.medical_profile', null);
 
         foreach (array_keys($changes) as $collection) {
             $first->assertJsonPath("data.changes.{$collection}", []);
@@ -142,6 +150,7 @@ class SyncApiTest extends TestCase
         foreach ($changes as $collection => $records) {
             $this->assertSameRecords($records, $pulled[$collection]);
         }
+        $this->assertSameRecords([$profile], [$pulled['medical_profile']]);
     }
 
     /**
@@ -337,6 +346,26 @@ class SyncApiTest extends TestCase
         ];
     }
 
+    public function test_a_second_medical_profile_yields_to_the_cloud_profile(): void
+    {
+        $patient = User::factory()->create();
+        $cloudProfile = MedicalProfile::factory()->for($patient, 'patient')->create(['k_level' => 'K1']);
+        $condition = $this->conditionRecord(self::PROFILE);
+
+        $response = $this->as($patient)
+            ->postJson('/api/sync', ['cursor' => null, 'changes' => [
+                'medical_profile' => $this->profileRecord(['k_level' => 'K3']),
+                'conditions' => [$condition],
+            ]])
+            ->assertOk()
+            ->assertJsonPath('data.changes.medical_profile.id', $cloudProfile->id)
+            ->assertJsonPath('data.changes.medical_profile.k_level', 'K1')
+            ->assertJsonPath('data.changes.conditions', [[...$condition, 'medical_profile_id' => $cloudProfile->id]]);
+
+        $this->assertSame([$cloudProfile->id], MedicalProfile::query()->pluck('id')->all());
+        $this->assertSame($cloudProfile->id, Condition::query()->findOrFail($condition['id'])->medical_profile_id);
+    }
+
     public function test_one_refused_record_rolls_back_the_whole_sync(): void
     {
         $patient = User::factory()->create(['sync_version' => 4]);
@@ -353,6 +382,51 @@ class SyncApiTest extends TestCase
 
         $this->assertDatabaseMissing('prostheses', ['id' => $prosthesis['id']]);
         $this->assertSame(4, $patient->fresh()?->sync_version);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function profileRecord(array $overrides = []): array
+    {
+        return [
+            'id' => self::PROFILE,
+            'k_level' => null,
+            'created_at' => '2026-11-30T08:00:00.300Z',
+            'updated_at' => '2026-11-30T09:00:00.300Z',
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function conditionRecord(string $profileId, array $overrides = []): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'medical_profile_id' => $profileId,
+            'name' => 'Diabetes',
+            'created_at' => '2026-11-30T08:00:00.300Z',
+            'updated_at' => '2026-11-30T09:00:00.300Z',
+            'deleted_at' => null,
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function medicationRecord(string $profileId, array $overrides = []): array
+    {
+        return [
+            ...$this->conditionRecord($profileId, ['name' => 'Metformin']),
+            'usage' => 'Twice a day',
+            ...$overrides,
+        ];
     }
 
     /**

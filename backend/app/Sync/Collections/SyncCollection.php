@@ -2,6 +2,7 @@
 
 namespace App\Sync\Collections;
 
+use App\Models\MedicalProfile;
 use App\Models\Prosthesis;
 use App\Sync\LastWriteWins;
 use App\Sync\SyncRun;
@@ -136,6 +137,14 @@ abstract class SyncCollection
         return Prosthesis::query()->withTrashed()->whereBelongsTo($this->run->patient, 'user');
     }
 
+    /**
+     * @return Builder<MedicalProfile>
+     */
+    protected function profileOfPatient(): Builder
+    {
+        return MedicalProfile::query()->whereBelongsTo($this->run->patient, 'patient');
+    }
+
     protected function refusal(int $index, string $field): ValidationException
     {
         $path = $this->path($index, $field);
@@ -156,7 +165,7 @@ abstract class SyncCollection
     /**
      * An id stored under another patient is refused like an unknown parent.
      */
-    private function find(string $id, int $index): ?Model
+    protected function find(string $id, int $index): ?Model
     {
         $record = $this->query()->find($id);
 

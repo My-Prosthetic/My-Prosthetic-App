@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\ComponentType;
+use App\Enums\KLevel;
 use App\Enums\LimbType;
 use App\Enums\ProsthesisSide;
 use App\Enums\SocketView;
@@ -18,7 +19,9 @@ class SyncRequest extends PatientRequest
 
     private const DATE = 'date_format:Y-m-d';
 
-    private const LISTS = ['prostheses', 'components', 'incidents'];
+    private const LISTS = ['prostheses', 'components', 'incidents', 'conditions', 'medications'];
+
+    private const PROFILE_PRESENT = 'required_unless:changes.medical_profile,null';
 
     /**
      * @return array<string, array<int, mixed>>
@@ -27,7 +30,7 @@ class SyncRequest extends PatientRequest
     {
         return [
             'cursor' => ['nullable', 'integer', 'min:0'],
-            'changes' => ['present', 'array:'.implode(',', self::LISTS)],
+            'changes' => ['present', 'array:medical_profile,'.implode(',', self::LISTS)],
             ...$this->records('prostheses', [
                 'name' => ['required', 'string', 'max:255'],
                 'side' => ['required', Rule::enum(ProsthesisSide::class)],
@@ -74,6 +77,20 @@ class SyncRequest extends PatientRequest
                 'pain_point.view' => ['required_with:changes.incidents.*.pain_point', Rule::enum(SocketView::class)],
                 'occurred_at' => ['required', self::MOMENT],
             ]),
+            'changes.medical_profile' => ['nullable', 'array'],
+            'changes.medical_profile.id' => [self::PROFILE_PRESENT, 'uuid'],
+            'changes.medical_profile.k_level' => ['nullable', Rule::enum(KLevel::class)],
+            'changes.medical_profile.created_at' => [self::PROFILE_PRESENT, self::MOMENT],
+            'changes.medical_profile.updated_at' => [self::PROFILE_PRESENT, self::MOMENT],
+            ...$this->records('conditions', [
+                'medical_profile_id' => ['required', 'uuid'],
+                'name' => ['required', 'string', 'max:100'],
+            ]),
+            ...$this->records('medications', [
+                'medical_profile_id' => ['required', 'uuid'],
+                'name' => ['required', 'string', 'max:100'],
+                'usage' => ['required', 'string', 'max:160'],
+            ]),
         ];
     }
 
@@ -91,7 +108,8 @@ class SyncRequest extends PatientRequest
                 }
 
                 $count = collect(self::LISTS)
-                    ->sum(fn (string $key): int => is_array($changes[$key] ?? null) ? count($changes[$key]) : 0);
+                    ->sum(fn (string $key): int => is_array($changes[$key] ?? null) ? count($changes[$key]) : 0)
+                    + (is_array($changes['medical_profile'] ?? null) ? 1 : 0);
 
                 if ($count > (int) config('sync.max_records')) {
                     $validator->errors()->add('changes', 'A Sync may carry at most '.config('sync.max_records').' records.');

@@ -20,6 +20,9 @@ class MedicalProfile extends Model
     /** @use HasFactory<MedicalProfileFactory> */
     use HasFactory, HasUuids, Syncable;
 
+    /**
+     * @return array{k_level: 'App\\Enums\\KLevel'}
+     */
     protected function casts(): array
     {
         return [
