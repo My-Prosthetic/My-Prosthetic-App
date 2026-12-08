@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\KLevel;
+use App\Models\Concerns\Syncable;
 use Database\Factories\MedicalProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class MedicalProfile extends Model
 {
     /** @use HasFactory<MedicalProfileFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasUuids, Syncable;
 
     protected function casts(): array
     {

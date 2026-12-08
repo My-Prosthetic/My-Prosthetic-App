@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\LimbType;
 use App\Enums\ProsthesisSide;
+use App\Models\Concerns\Syncable;
 use Database\Factories\MeasurementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Measurement extends Model
 {
     /** @use HasFactory<MeasurementFactory> */
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes, Syncable;
 
     /**
      * @return BelongsTo<User, $this>

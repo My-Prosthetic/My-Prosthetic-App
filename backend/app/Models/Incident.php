@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\AsEncryptedInteger;
 use App\Casts\AsPainPoint;
+use App\Models\Concerns\Syncable;
 use Database\Factories\IncidentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Incident extends Model
 {
     /** @use HasFactory<IncidentFactory> */
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes, Syncable;
 
     protected static function booted(): void
     {
