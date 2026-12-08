@@ -265,6 +265,10 @@ class SyncApiTest extends TestCase
                 ])]],
                 'changes.incidents.0.pain_point',
             ],
+            'empty pain point' => [
+                fn (self $test): array => ['incidents' => [$test->incidentRecord((string) Str::uuid(), ['pain_point' => []])]],
+                'changes.incidents.0.pain_point',
+            ],
             'level repeated in one Measurement' => [
                 fn (self $test): array => ['measurements' => [$test->measurementRecord(['levels' => [
                     ['level' => 1, 'distance_cm' => 5, 'circumference_cm' => 30.5],

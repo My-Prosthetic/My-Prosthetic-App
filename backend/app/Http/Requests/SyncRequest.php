@@ -72,6 +72,7 @@ class SyncRequest extends PatientRequest
                 'pain_point' => [
                     'nullable',
                     'array:x,y,view',
+                    'required_array_keys:x,y,view',
                     'prohibited_if:changes.incidents.*.type,phantom_pain,mechanical_failure',
                 ],
                 'pain_point.x' => ['required_with:changes.incidents.*.pain_point', 'numeric', 'between:0,1'],
