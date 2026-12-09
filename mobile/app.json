@@ -42,7 +42,11 @@
 						"image": "./assets/branding/splash-mark.png",
 						"imageWidth": 168
 					},
-					"dark": { "backgroundColor": "#065A8E" }
+					"dark": {
+						"backgroundColor": "#065A8E"
+					}
+				}
+			],
 			"@react-native-google-signin/google-signin",
 			[
 				"react-native-fbsdk-next",
