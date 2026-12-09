@@ -78,6 +78,7 @@ export const ThemedInput = ({
 		paddingLeft: 16,
 		color: colors.graphite0,
 		paddingRight: 16,
+		includeFontPadding: false,
 	}
 
 	return (

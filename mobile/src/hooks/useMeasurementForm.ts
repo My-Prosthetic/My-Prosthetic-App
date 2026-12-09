@@ -348,8 +348,6 @@ export function useMeasurementForm(measureId?: string) {
 		])
 	}
 
-	const distanceDialogErrorMessage = t("measurements.invalidDistance")
-
 	return {
 		isEditing,
 		side,
@@ -365,7 +363,6 @@ export function useMeasurementForm(measureId?: string) {
 		isLoadingConfig,
 		distanceDialogInitialValue,
 		distanceDialogTitle,
-		distanceDialogErrorMessage,
 		validateDistance,
 		handleSideChange,
 		handleLimbTypeChange,

@@ -1,5 +1,5 @@
 import React from "react"
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native"
+import { ActivityIndicator, StyleSheet, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
 import { useTranslation } from "react-i18next"
 import type { SvgProps } from "react-native-svg"
@@ -21,6 +21,7 @@ import IconPlus from "@/assets/icons/plus.svg"
 import IconFile from "@/assets/icons/file.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
 import { PendingFileAttachments } from "@/src/components/files/PendingFileAttachments"
+import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 
 export default function ProsthesisFormScreen() {
 	const { colors } = useTheme()
@@ -92,7 +93,7 @@ export default function ProsthesisFormScreen() {
 	)
 
 	return (
-		<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+		<KeyboardAwareScreen>
 			<ThemedView colorName="bg_1" variant="background" style={styles.content}>
 				<ThemedHeader
 					tx={formMode === "Create" ? "newProsthesis.title" : "prosthesisDetails.editProsthesis"}
@@ -227,6 +228,7 @@ export default function ProsthesisFormScreen() {
 						value={notes}
 						onChangeText={setNotes}
 						placeholder={t("newProsthesis.notesPlaceholder")}
+						viewStyle={{ backgroundColor: colors.bg_0 }}
 					/>
 				</View>
 
@@ -290,7 +292,7 @@ export default function ProsthesisFormScreen() {
 					}
 				/>
 			</ThemedView>
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 

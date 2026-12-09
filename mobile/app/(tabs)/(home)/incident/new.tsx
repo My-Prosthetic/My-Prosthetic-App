@@ -622,7 +622,7 @@ export default function NewIncidentScreen() {
 				tx={editId ? "newIncident.editTitle" : "newIncident.title"}
 				style={styles.incidentHeader}
 			/>
-
+			{/*TODO wstawić KeyboardAwareScreen po mergu z fix/mobile/#164 */}
 			<ScrollView
 				ref={scrollRef}
 				style={styles.scroll}
