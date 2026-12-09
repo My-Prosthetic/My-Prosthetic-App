@@ -64,11 +64,11 @@ export default function AccumulatedFundsScreen() {
 		if (!currentGoal) return
 		router.push({
 			pathname: "/funding/edit_goal",
-			params: { goalId: String(currentGoal.id) },
+			params: { goalId: currentGoal.id },
 		})
 	}
 
-	const fetchDeposits = async (goalId: number) => {
+	const fetchDeposits = async (goalId: string) => {
 		try {
 			const data = await getDeposits(goalId)
 			setDepositsList(data)
@@ -249,7 +249,7 @@ export default function AccumulatedFundsScreen() {
 													onPress={() =>
 														router.push({
 															pathname: "/funding/edit_deposit",
-															params: { depositId: String(deposit.id) },
+															params: { depositId: deposit.id },
 														})
 													}
 												>
@@ -281,7 +281,7 @@ export default function AccumulatedFundsScreen() {
 								onPress={() =>
 									router.push({
 										pathname: "/funding/new_deposit",
-										params: { goalId: String(currentGoal.id) },
+										params: { goalId: currentGoal.id },
 									})
 								}
 								style={{ marginVertical: 16 }}

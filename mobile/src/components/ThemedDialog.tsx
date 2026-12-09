@@ -19,6 +19,7 @@ export interface ThemedDialogProps {
 	errorMessage?: string
 	variant: ThemedInputVariant
 	currency?: string
+	maxLength?: number
 	initialValue?: string
 	validate?: (value: string) => boolean
 	onSave: (value: string) => void
@@ -32,6 +33,7 @@ interface DialogCardProps {
 	errorMessage?: string
 	variant: ThemedInputVariant
 	currency?: string
+	maxLength?: number
 	inputValue: string
 	hasError: boolean
 	onChangeText: (text: string) => void
@@ -46,6 +48,7 @@ function DialogCard({
 	errorMessage,
 	variant,
 	currency = "PLN",
+	maxLength,
 	inputValue,
 	hasError,
 	onChangeText,
@@ -68,6 +71,7 @@ function DialogCard({
 					currency={currency}
 					value={inputValue}
 					onChangeText={onChangeText}
+					maxLength={maxLength}
 					viewStyle={styles.inputOverride}
 				/>
 				{hasError && (errorMessage || errorMessageTx) && (
@@ -110,6 +114,7 @@ export function ThemedDialog({
 	errorMessage,
 	variant,
 	currency,
+	maxLength,
 	initialValue = "",
 	validate,
 	onSave,
@@ -171,6 +176,7 @@ export function ThemedDialog({
 					errorMessage={errorMessage}
 					variant={variant}
 					currency={currency}
+					maxLength={maxLength}
 					inputValue={inputValue}
 					hasError={hasError}
 					onChangeText={handleTextChange}

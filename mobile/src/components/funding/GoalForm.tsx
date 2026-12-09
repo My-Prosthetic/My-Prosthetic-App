@@ -31,12 +31,7 @@ export function GoalForm({ mode }: GoalFormProps) {
 	const currency = "PLN"
 
 	const { goalId } = useLocalSearchParams<{ goalId?: string }>()
-	const id =
-		mode === "edit"
-			? Number.isSafeInteger(Number(goalId)) && Number(goalId) > 0
-				? Number(goalId)
-				: null
-			: null
+	const id = mode === "edit" && goalId ? goalId : null
 	const [goal, setGoal] = useState<Goal>()
 	const [name, setName] = useState("")
 	const [amount, setAmount] = useState("")
