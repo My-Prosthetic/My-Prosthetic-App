@@ -1,5 +1,5 @@
 import React from "react"
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
+import { StyleSheet, useWindowDimensions, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useTheme } from "@/context/ThemeContext"
 import { ThemedDialog } from "@/src/components/ThemedDialog"
@@ -17,6 +17,7 @@ import { formatDate, formatHour } from "@/src/utils/dateTimeUtils"
 
 import IconPlus from "@/assets/icons/plus.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
+import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 
 export default function AddMeasurementScreen() {
 	const { id: measureIdParam } = useLocalSearchParams<{ id?: string | string[] }>()
@@ -27,7 +28,7 @@ export default function AddMeasurementScreen() {
 	const router = useRouter()
 
 	return (
-		<ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+		<KeyboardAwareScreen style={styles.scrollView}>
 			<ThemedView variant="background" colorName="bg_1" style={styles.scrollContent}>
 				<ThemedHeader
 					tx={form.isEditing ? "measurements.editTitle" : "measurements.title"}
@@ -208,7 +209,7 @@ export default function AddMeasurementScreen() {
 				onSave={form.handleDistanceSave}
 				onCancel={() => form.setDistanceDialogTarget(null)}
 			/>
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 

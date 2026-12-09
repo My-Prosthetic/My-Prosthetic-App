@@ -1,4 +1,4 @@
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native"
+import { ActivityIndicator, StyleSheet, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
 import { useTranslation } from "react-i18next"
 
@@ -19,6 +19,7 @@ import { PendingFileAttachments } from "@/src/components/files/PendingFileAttach
 import IconFile from "@/assets/icons/file.svg"
 import IconPlus from "@/assets/icons/plus.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
+import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 
 export default function ComponentFormScreen() {
 	const { colors } = useTheme()
@@ -116,7 +117,7 @@ export default function ComponentFormScreen() {
 	}
 
 	return (
-		<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+		<KeyboardAwareScreen>
 			<ThemedView variant="background" colorName="bg_1">
 				<ThemedHeader
 					tx={formMode === "Create" ? "newComponent.newComponent" : "newComponent.editComponent"}
@@ -385,7 +386,7 @@ export default function ComponentFormScreen() {
 				onClose={() => setExpectedExchangeDateModalVisible(false)}
 				onSave={setExpectedExchangeDate}
 			/>
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 

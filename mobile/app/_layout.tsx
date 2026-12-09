@@ -14,6 +14,7 @@ import { getDatabaseSession } from "@/db/client"
 import { SelectedProsthesisProvider } from "@/context/SelectedProsthesisContext"
 import { SettingsProvider } from "@/context/SettingsContext"
 import { JournalFilterProvider } from "@/context/JournalFilterContext"
+import { KeyboardProvider } from "react-native-keyboard-controller"
 
 //TODO tx
 
@@ -143,7 +144,9 @@ export default function RootLayout() {
 		<ThemeProvider>
 			<SettingsProvider>
 				<AuthProvider>
-					<SessionNavigation fontsLoaded={loaded} fontsError={error} />
+					<KeyboardProvider>
+						<SessionNavigation fontsLoaded={loaded} fontsError={error} />
+					</KeyboardProvider>
 				</AuthProvider>
 			</SettingsProvider>
 		</ThemeProvider>

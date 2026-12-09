@@ -3,7 +3,6 @@ import {
 	ActivityIndicator,
 	AppState,
 	Pressable,
-	ScrollView,
 	StatusBar,
 	StyleSheet,
 	View,
@@ -264,11 +263,7 @@ export default function ResetPasswordScreen() {
 		) : null
 
 	const renderContent = () => (
-		<ScrollView
-			contentContainerStyle={styles.form}
-			keyboardShouldPersistTaps="handled"
-			showsVerticalScrollIndicator={false}
-		>
+		<View style={styles.form}>
 			{step === "email" && (
 				<>
 					<View style={styles.fieldGroup}>
@@ -500,7 +495,7 @@ export default function ResetPasswordScreen() {
 					<ActionButton onPress={() => router.replace("/login")} label={t("passwordReset.login")} />
 				</View>
 			)}
-		</ScrollView>
+		</View>
 	)
 
 	return (
