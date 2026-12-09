@@ -15,9 +15,9 @@ import {
 import { getUnreadSpecialistMessageCount } from "@/db/repositories/specialistRepository"
 import { ConditionsSection } from "@/src/components/profile/ConditionsSection"
 import { KLevelSelector } from "@/src/components/profile/KLevelSelector"
-import { MedicalProfileModal } from "@/src/components/profile/MedicalProfileModal"
 import { MedicationsSection } from "@/src/components/profile/MedicationsSection"
 import type { AddMode, Condition, KLevelId, Medication } from "@/src/components/profile/types"
+import { ThemedDialog } from "@/src/components/ThemedDialog"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
@@ -26,6 +26,12 @@ import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconMeasure from "@/assets/icons/measure-filled.svg"
 import IconFile from "@/assets/icons/file.svg"
 import IconMedicalReport from "@/assets/icons/medical-report-clipboard.svg"
+
+const CONDITION_NAME_MAX_LENGTH = 100
+const MEDICATION_NAME_MAX_LENGTH = 100
+const MEDICATION_USAGE_MAX_LENGTH = 160
+
+const normalizeEntry = (value: string) => value.trim().toLocaleLowerCase()
 
 export default function ProfileScreen() {
 	const { colors } = useTheme()
@@ -131,6 +137,31 @@ export default function ProfileScreen() {
 				usage: savedMedication.usage,
 			},
 		])
+	}
+
+	const handleSaveCondition = async (name: string) => {
+		const trimmedName = name.trim()
+		if (!trimmedName) return
+
+		try {
+			await handleAddCondition({ name: trimmedName })
+			setAddMode(null)
+		} catch (error) {
+			console.error("Failed to save medical profile entry:", error)
+		}
+	}
+
+	const handleSaveMedication = async (name: string, usage: string) => {
+		const trimmedName = name.trim()
+		const trimmedUsage = usage.trim()
+		if (!trimmedName || !trimmedUsage) return
+
+		try {
+			await handleAddMedication({ name: trimmedName, usage: trimmedUsage })
+			setAddMode(null)
+		} catch (error) {
+			console.error("Failed to save medical profile entry:", error)
+		}
 	}
 
 	const handleDeleteCondition = async (id: string) => {
@@ -284,13 +315,60 @@ export default function ProfileScreen() {
 					</View>
 				</View>
 			</ThemedView>
-			<MedicalProfileModal
-				mode={addMode}
-				conditions={conditions}
-				medications={medications}
-				onClose={() => setAddMode(null)}
-				onAddCondition={handleAddCondition}
-				onAddMedication={handleAddMedication}
+			<ThemedDialog
+				visible={addMode === "condition"}
+				titleTx="profile.addConditionTitle"
+				inputs={[
+					{
+						variant: "regular",
+						placeholder: t("profile.conditionNamePlaceholder"),
+						maxLength: CONDITION_NAME_MAX_LENGTH,
+					},
+				]}
+				errorMessageTx="profile.duplicateCondition"
+				validate={(values) => {
+					const name = values[0]
+					const normalizedName = normalizeEntry(name)
+					return (
+						normalizedName.length === 0 ||
+						!conditions.some((condition) => normalizeEntry(condition.name) === normalizedName)
+					)
+				}}
+				onSave={(values) => void handleSaveCondition(values[0])}
+				onCancel={() => setAddMode(null)}
+			/>
+			<ThemedDialog
+				visible={addMode === "medication"}
+				titleTx="profile.addMedicationTitle"
+				inputs={[
+					{
+						variant: "regular",
+						placeholder: t("profile.medicationNamePlaceholder"),
+						maxLength: MEDICATION_NAME_MAX_LENGTH,
+					},
+					{
+						variant: "regular",
+						placeholder: t("profile.medicationUsagePlaceholder"),
+						maxLength: MEDICATION_USAGE_MAX_LENGTH,
+					},
+				]}
+				errorMessageTx="profile.duplicateMedication"
+				validate={(values) => {
+					const name = values[0] ?? ""
+					const normalizedName = normalizeEntry(name)
+					const normalizedUsage = normalizeEntry(values[1])
+					return (
+						normalizedName.length === 0 ||
+						normalizedUsage.length === 0 ||
+						!medications.some(
+							(medication) =>
+								normalizeEntry(medication.name) === normalizedName &&
+								normalizeEntry(medication.usage) === normalizedUsage
+						)
+					)
+				}}
+				onSave={(values) => void handleSaveMedication(values[0], values[1])}
+				onCancel={() => setAddMode(null)}
 			/>
 		</ScrollView>
 	)

@@ -15,9 +15,9 @@ import { useJournalFilters } from "@/context/JournalFilterContext"
 import { getJournalEvents, type JournalEvent } from "@/db/repositories/journalRepository"
 import { getAllProstheses, type Prosthesis } from "@/db/repositories/prosthesisRepository"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
-import { ThemedInput } from "@/src/components/ThemedInput"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
+
 import Check from "@/assets/icons/check.svg"
 import Left from "@/assets/icons/chevron-left.svg"
 import Right from "@/assets/icons/chevron-right.svg"
@@ -25,7 +25,7 @@ import EventIcon from "@/assets/icons/incident-event-outline.svg"
 import FilterIcon from "@/assets/icons/filter-sliders.svg"
 import Pencil from "@/assets/icons/edit-outline-rounded.svg"
 import Plus from "@/assets/icons/plus.svg"
-import Search from "@/assets/icons/search.svg"
+import ThemedSearch from "@/src/components/ThemedSearch"
 
 const INCIDENT_TYPE_KEYS = {
 	pain: "newIncident.types.pain",
@@ -205,20 +205,13 @@ export default function JournalScreen() {
 					shadow
 					style={[styles.filters, { shadowColor: colors.graphite0 }]}
 				>
-					<View style={styles.searchWrap}>
-						<ThemedInput
-							variant="search"
-							value={search}
-							onChangeText={setSearch}
-							placeholder={t("journal.search")}
-							placeholderTextColor={colors.blue1}
-							accessibilityLabel={t("journal.search")}
-							viewStyle={styles.searchInput}
-							textStyle={styles.searchText}
-							autoCorrect={false}
-						/>
-						<Search color={colors.blue1} width={21} height={21} style={styles.searchIcon} />
-					</View>
+					<ThemedSearch
+						value={search}
+						onChangeText={setSearch}
+						placeholder={t("common.search")}
+						accessibilityLabel={t("common.search")}
+						style={{ backgroundColor: colors.bg_1 }}
+					/>
 					<View style={[styles.filterRow, width < 360 && styles.smallFilterRow]}>
 						<ThemedView
 							onPress={() => setShowIncidents(!showIncidents)}
@@ -514,10 +507,6 @@ const styles = StyleSheet.create({
 		paddingBottom: 18,
 		marginBottom: 22,
 	},
-	searchWrap: { position: "relative", justifyContent: "center" },
-	searchInput: { minHeight: 44, borderRadius: 15 },
-	searchText: { paddingLeft: 44 },
-	searchIcon: { position: "absolute", left: 15 },
 	filterRow: {
 		flexDirection: "row",
 		alignItems: "center",

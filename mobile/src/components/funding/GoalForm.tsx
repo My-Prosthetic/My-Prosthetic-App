@@ -164,7 +164,7 @@ export function GoalForm({ mode }: GoalFormProps) {
 	}
 
 	return (
-		<KeyboardAwareScreen contentContainerStyle={{flexGrow: 1}}>
+		<KeyboardAwareScreen contentContainerStyle={{ flexGrow: 1 }}>
 			<ThemedView colorName="bg_1" variant="background">
 				<ThemedHeader tx={mode === "create" ? "funding.addGoalTitle" : "funding.editGoalTitle"} />
 				<View style={styles.screen}>

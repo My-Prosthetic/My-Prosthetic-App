@@ -203,10 +203,9 @@ export default function AddMeasurementScreen() {
 				visible={form.distanceDialogTarget !== null}
 				title={form.distanceDialogTitle}
 				errorMessage={form.distanceDialogErrorMessage}
-				variant="float"
-				initialValue={form.distanceDialogInitialValue}
-				validate={form.validateDistance}
-				onSave={form.handleDistanceSave}
+				inputs={[{ variant: "float", initialValue: form.distanceDialogInitialValue }]}
+				validate={(values) => form.validateDistance(values[0])}
+				onSave={(values) => form.handleDistanceSave(values[0])}
 				onCancel={() => form.setDistanceDialogTarget(null)}
 			/>
 		</KeyboardAwareScreen>

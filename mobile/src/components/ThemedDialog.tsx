@@ -3,38 +3,48 @@ import { Modal, Platform, Pressable, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ParseKeys } from "i18next"
 
-import { useTheme } from "@/context/ThemeContext"
+import { useTheme, ThemeColors } from "@/context/ThemeContext"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedInput, ThemedInputVariant } from "@/src/components/ThemedInput"
 
 import IconX from "@/assets/icons/x.svg"
 import IconCheck from "@/assets/icons/check.svg"
+import { KeyboardAvoidingView, KeyboardProvider } from "react-native-keyboard-controller"
 
 export interface ThemedDialogProps {
 	visible: boolean
 	titleTx?: ParseKeys
 	title?: string
+	descriptionTx?: ParseKeys
+	description?: string
 	errorMessageTx?: ParseKeys
 	errorMessage?: string
+	inputs: ThemedDialogInput[]
+	validate?: (values: string[]) => boolean
+	onSave: (values: string[]) => void
+	onCancel: () => void
+}
+
+export interface ThemedDialogInput {
 	variant: ThemedInputVariant
 	currency?: string
 	initialValue?: string
-	validate?: (value: string) => boolean
-	onSave: (value: string) => void
-	onCancel: () => void
+	placeholder?: string
+	maxLength?: number
 }
 
 interface DialogCardProps {
 	titleTx?: ParseKeys
 	title?: string
+	descriptionTx?: ParseKeys
+	description?: string
 	errorMessageTx?: ParseKeys
 	errorMessage?: string
-	variant: ThemedInputVariant
-	currency?: string
-	inputValue: string
+	inputs: ThemedDialogInput[]
+	inputValues: string[]
 	hasError: boolean
-	onChangeText: (text: string) => void
+	onChangeText: (index: number, text: string) => void
 	onCancel: () => void
 	onConfirm: () => void
 }
@@ -42,17 +52,19 @@ interface DialogCardProps {
 function DialogCard({
 	titleTx,
 	title,
+	descriptionTx,
+	description,
 	errorMessageTx,
 	errorMessage,
-	variant,
-	currency = "PLN",
-	inputValue,
+	inputs,
+	inputValues,
 	hasError,
 	onChangeText,
 	onCancel,
 	onConfirm,
 }: DialogCardProps) {
 	const { colors } = useTheme()
+	const styles = getStyles(colors)
 
 	return (
 		<ThemedView colorName="bg_1" borderColor="blue1" style={styles.card}>
@@ -60,16 +72,26 @@ function DialogCard({
 			<ThemedText tx={titleTx} variant="H0" colorName="blue2" style={styles.title}>
 				{title}
 			</ThemedText>
+			{(description || descriptionTx) && (
+				<ThemedText tx={descriptionTx} variant="H3" colorName="blue2" style={styles.description}>
+					{description}
+				</ThemedText>
+			)}
 
 			{/* Kontener pola input wraz z walidacją */}
 			<View style={styles.inputContainer}>
-				<ThemedInput
-					variant={variant}
-					currency={currency}
-					value={inputValue}
-					onChangeText={onChangeText}
-					viewStyle={styles.inputOverride}
-				/>
+				{inputs.map((input, index) => (
+					<ThemedInput
+						key={index}
+						variant={input.variant}
+						currency={input.currency ?? "PLN"}
+						value={inputValues[index] ?? ""}
+						onChangeText={(text) => onChangeText(index, text)}
+						placeholder={input.placeholder}
+						maxLength={input.maxLength}
+						viewStyle={styles.inputOverride}
+					/>
+				))}
 				{hasError && (errorMessage || errorMessageTx) && (
 					<ThemedText tx={errorMessageTx} variant="H4" colorName="false" style={styles.errorText}>
 						{errorMessage}
@@ -106,38 +128,45 @@ export function ThemedDialog({
 	visible,
 	titleTx,
 	title,
+	descriptionTx,
+	description,
 	errorMessageTx,
 	errorMessage,
-	variant,
-	currency,
-	initialValue = "",
+	inputs,
 	validate,
 	onSave,
 	onCancel,
 }: ThemedDialogProps) {
 	const insets = useSafeAreaInsets()
-	const [inputValue, setInputValue] = useState<string>(initialValue)
 	const [hasError, setHasError] = useState<boolean>(false)
+	const [inputValues, setInputValues] = useState<string[]>(() =>
+		inputs.map((input) => input.initialValue ?? "")
+	)
+
+	const { colors } = useTheme()
+	const styles = getStyles(colors)
 
 	const handleOpen = () => {
-		setInputValue(initialValue)
+		setInputValues(inputs.map((input) => input.initialValue ?? ""))
 		setHasError(false)
 	}
 
-	const handleTextChange = (text: string) => {
-		setInputValue(text)
+	const handleTextChange = (index: number, text: string) => {
+		setInputValues((values) =>
+			values.map((value, valueIndex) => (valueIndex === index ? text : value))
+		)
 		if (hasError) {
 			setHasError(false)
 		}
 	}
 
 	const handleConfirm = () => {
-		if (validate && !validate(inputValue)) {
+		if (validate && !validate(inputValues)) {
 			setHasError(true)
 			return
 		}
 
-		onSave(inputValue)
+		onSave(inputValues)
 	}
 
 	const handleCancel = () => {
@@ -154,92 +183,112 @@ export function ThemedDialog({
 			onRequestClose={handleCancel}
 			onShow={handleOpen}
 		>
-			<View
-				style={[
-					styles.overlay,
-					{
-						paddingTop: insets.top,
-						paddingBottom: insets.bottom,
-					},
-				]}
-			>
-				<Pressable style={styles.backdrop} onPress={handleCancel} />
-				<DialogCard
-					titleTx={titleTx}
-					title={title}
-					errorMessageTx={errorMessageTx}
-					errorMessage={errorMessage}
-					variant={variant}
-					currency={currency}
-					inputValue={inputValue}
-					hasError={hasError}
-					onChangeText={handleTextChange}
-					onCancel={handleCancel}
-					onConfirm={handleConfirm}
-				/>
-			</View>
+			<KeyboardProvider>
+				<View
+					style={[
+						styles.overlay,
+						{
+							paddingTop: insets.top,
+							paddingBottom: insets.bottom,
+						},
+					]}
+				>
+					<Pressable style={styles.backdrop} onPress={handleCancel} />
+					<KeyboardAvoidingView
+						behavior="padding"
+						style={styles.keyboard}
+						keyboardVerticalOffset={32}
+					>
+						<DialogCard
+							titleTx={titleTx}
+							title={title}
+							descriptionTx={descriptionTx}
+							description={description}
+							errorMessageTx={errorMessageTx}
+							errorMessage={errorMessage}
+							inputs={inputs}
+							inputValues={inputValues}
+							hasError={hasError}
+							onChangeText={handleTextChange}
+							onCancel={handleCancel}
+							onConfirm={handleConfirm}
+						/>
+					</KeyboardAvoidingView>
+				</View>
+			</KeyboardProvider>
 		</Modal>
 	)
 }
 
-const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		justifyContent: "center",
-		alignItems: "center",
-		paddingHorizontal: 24,
-		backgroundColor: "rgba(0, 0, 0, 0.4)",
-	},
-	backdrop: {
-		position: "absolute",
-		top: 0,
-		right: 0,
-		bottom: 0,
-		left: 0,
-	},
-	card: {
-		width: "100%",
-		maxWidth: 340,
-		paddingHorizontal: 20,
-		paddingVertical: 24,
-		borderRadius: 24,
-		alignItems: "center",
-		gap: 20,
-	},
-	title: {
-		textAlign: "center",
-		fontSize: 18,
-		lineHeight: 22,
-	},
-	inputContainer: {
-		width: "100%",
-		gap: 6,
-	},
-	inputOverride: {
-		backgroundColor: "transparent",
-	},
-	errorText: {
-		paddingLeft: 4,
-	},
-	actionsContainer: {
-		width: "100%",
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		gap: 12,
-	},
-	actionButton: {
-		flex: 1,
-		minHeight: 44,
-		alignItems: "center",
-		justifyContent: "center",
-		borderRadius: 22,
-		paddingHorizontal: 12,
-	},
-	buttonContent: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-	},
-})
+const getStyles = (colors: ThemeColors) => {
+	const styles = StyleSheet.create({
+		overlay: {
+			flex: 1,
+			justifyContent: "center",
+			alignItems: "center",
+			paddingHorizontal: 24,
+			backgroundColor: "rgba(0, 0, 0, 0.4)",
+		},
+		backdrop: {
+			position: "absolute",
+			top: 0,
+			right: 0,
+			bottom: 0,
+			left: 0,
+		},
+		card: {
+			width: "100%",
+			maxWidth: 340,
+			paddingHorizontal: 20,
+			paddingVertical: 24,
+			borderRadius: 24,
+			alignItems: "center",
+			gap: 20,
+		},
+		title: {
+			textAlign: "center",
+			lineHeight: 28,
+		},
+		description: {
+			textAlign: "left",
+		},
+		inputContainer: {
+			width: "100%",
+			gap: 6,
+		},
+		inputOverride: {
+			backgroundColor: colors.bg_0,
+		},
+		errorText: {
+			paddingLeft: 4,
+		},
+		actionsContainer: {
+			width: "100%",
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			gap: 12,
+		},
+		actionButton: {
+			flex: 1,
+			minHeight: 44,
+			alignItems: "center",
+			justifyContent: "center",
+			borderRadius: 22,
+			paddingHorizontal: 12,
+		},
+		buttonContent: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			gap: 8,
+		},
+		keyboard: {
+			width: "100%",
+			flex: 1,
+			justifyContent: "center",
+			alignItems: "center",
+		},
+	})
+	return styles
+}
