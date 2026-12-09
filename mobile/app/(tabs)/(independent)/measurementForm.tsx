@@ -202,9 +202,10 @@ export default function AddMeasurementScreen() {
 			<ThemedDialog
 				visible={form.distanceDialogTarget !== null}
 				title={form.distanceDialogTitle}
-				errorMessage={form.distanceDialogErrorMessage}
 				inputs={[{ variant: "float", initialValue: form.distanceDialogInitialValue }]}
-				validate={(values) => form.validateDistance(values[0])}
+				validate={(values) =>
+					form.validateDistance(values[0] ?? "") ? null : "measurements.invalidDistance"
+				}
 				onSave={(values) => form.handleDistanceSave(values[0])}
 				onCancel={() => form.setDistanceDialogTarget(null)}
 			/>

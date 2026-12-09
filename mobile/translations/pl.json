@@ -396,6 +396,7 @@
 		},
 		"duplicateCondition": "Takie schorzenie lub alergia już istnieje",
 		"duplicateMedication": "Taki lek z tym zastosowaniem już istnieje",
+		"fillAllFields": "Uzupełnij wszystkie pola",
 		"newEntries_one": "{{count}} nowy wpis",
 		"newEntries_few": "{{count}} nowe wpisy",
 		"newEntries_many": "{{count}} nowych wpisów",

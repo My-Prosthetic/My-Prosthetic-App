@@ -361,9 +361,12 @@ export default function ComponentFormScreen() {
 						? "newComponent.customBrand.title"
 						: "newComponent.customModel.title"
 				}
-				errorMessageTx="newComponent.validation.customOptionName"
 				inputs={[{ variant: "regular" }]}
-				validate={(values) => values[0].trim().length > 0 && !isCreatingCustomOption}
+				validate={(values) =>
+					(values[0] ?? "").trim().length > 0 && !isCreatingCustomOption
+						? null
+						: "newComponent.validation.customOptionName"
+				}
 				onSave={(values) => void saveCustomOption(values[0])}
 				onCancel={closeCustomOptionDialog}
 			/>

@@ -187,134 +187,138 @@ export default function ProfileScreen() {
 	}
 
 	return (
-		<ScrollView
-			style={styles.scrollView}
-			showsVerticalScrollIndicator={false}
-			nestedScrollEnabled
-			onTouchStart={() => setSelectedConditionId(null)}
-			onScrollBeginDrag={closeExpandableSections}
-		>
-			<ThemedView colorName="bg_1" variant="background" style={styles.scrollContent}>
-				<View>
-					<ThemedHeader tx="profile.title" />
-					{/* K-Levels */}
-					<View style={[styles.section, styles.firstSection]}>
-						<ThemedText
-							tx="profile.activity"
-							variant="H1"
-							colorName="blue2"
-							accessibilityRole="header"
-							style={styles.sectionTitle}
-						/>
+		<>
+			<ScrollView
+				style={styles.scrollView}
+				showsVerticalScrollIndicator={false}
+				nestedScrollEnabled
+				onTouchStart={() => setSelectedConditionId(null)}
+				onScrollBeginDrag={closeExpandableSections}
+			>
+				<ThemedView colorName="bg_1" variant="background" style={styles.scrollContent}>
+					<View>
+						<ThemedHeader tx="profile.title" />
+						{/* K-Levels */}
+						<View style={[styles.section, styles.firstSection]}>
+							<ThemedText
+								tx="profile.activity"
+								variant="H1"
+								colorName="blue2"
+								accessibilityRole="header"
+								style={styles.sectionTitle}
+							/>
 
-						<KLevelSelector
-							selectedKLevel={selectedKLevel}
-							isOpen={isKLevelOpen}
-							onOpenChange={(isOpen) => {
-								setIsKLevelOpen(isOpen)
+							<KLevelSelector
+								selectedKLevel={selectedKLevel}
+								isOpen={isKLevelOpen}
+								onOpenChange={(isOpen) => {
+									setIsKLevelOpen(isOpen)
 
-								if (isOpen) {
-									setAreConditionsExpanded(false)
+									if (isOpen) {
+										setAreConditionsExpanded(false)
+									}
+								}}
+								onSelect={handleKLevelSelect}
+							/>
+						</View>
+
+						{/* Schorzenia i alergie */}
+						<View style={styles.section}>
+							<ThemedText
+								tx="profile.diseases"
+								variant="H1"
+								colorName="blue2"
+								accessibilityRole="header"
+								style={[styles.sectionTitle, { marginBottom: 7 }]}
+							/>
+
+							<ConditionsSection
+								conditions={conditions}
+								selectedConditionId={selectedConditionId}
+								onSelectCondition={setSelectedConditionId}
+								isExpanded={areConditionsExpanded}
+								onExpandedChange={(expanded) => {
+									setAreConditionsExpanded(expanded)
+
+									if (expanded) {
+										setIsKLevelOpen(false)
+									}
+								}}
+								onAddPress={() => {
+									closeExpandableSections()
+									setAddMode("condition")
+								}}
+								onDelete={handleDeleteCondition}
+							/>
+						</View>
+
+						{/* Stale przyjmowane leki */}
+						<View style={[styles.section, { marginBottom: 0 }]}>
+							<ThemedText
+								tx="profile.medications"
+								variant="H1"
+								colorName="blue2"
+								accessibilityRole="header"
+								style={styles.sectionTitle}
+							/>
+
+							<MedicationsSection
+								medications={medications}
+								onAddPress={() => {
+									closeExpandableSections()
+									setAddMode("medication")
+								}}
+								onDelete={handleDeleteMedication}
+							/>
+						</View>
+
+						{/* Akcje profilu */}
+						<View style={styles.utilitiesContainer}>
+							<ThemedView
+								style={styles.actionButton}
+								variant="wide"
+								colorName="blue2"
+								onPress={() => router.push("/measurementsHistory")}
+								leftChild={<IconMeasure color={colors.bg_0} />}
+								centerChild={
+									<ThemedText tx="profile.addMeasurement" variant="H1" colorName="bg_0" />
 								}
-							}}
-							onSelect={handleKLevelSelect}
-						/>
-					</View>
+								rightChild={<IconChevronRight color={colors.bg_0} />}
+							/>
 
-					{/* Schorzenia i alergie */}
-					<View style={styles.section}>
-						<ThemedText
-							tx="profile.diseases"
-							variant="H1"
-							colorName="blue2"
-							accessibilityRole="header"
-							style={[styles.sectionTitle, { marginBottom: 7 }]}
-						/>
+							<ThemedView
+								style={styles.actionButton}
+								variant="wide"
+								colorName="blue0"
+								onPress={onHandleMyFiles}
+								leftChild={<IconFile color={colors.graphite0} />}
+								centerChild={<ThemedText tx="home.myFiles" variant="H1" colorName="graphite0" />}
+								rightChild={<IconChevronRight color={colors.graphite0} />}
+							/>
 
-						<ConditionsSection
-							conditions={conditions}
-							selectedConditionId={selectedConditionId}
-							onSelectCondition={setSelectedConditionId}
-							isExpanded={areConditionsExpanded}
-							onExpandedChange={(expanded) => {
-								setAreConditionsExpanded(expanded)
-
-								if (expanded) {
-									setIsKLevelOpen(false)
+							<ThemedView
+								style={styles.actionButton}
+								variant="wide"
+								colorName="blue0"
+								onPress={onHandleRecommendations}
+								leftChild={<IconMedicalReport color={colors.graphite0} height={22} />}
+								centerChild={
+									<ThemedText tx="profile.recommendations" variant="H1" colorName="graphite0" />
 								}
-							}}
-							onAddPress={() => {
-								closeExpandableSections()
-								setAddMode("condition")
-							}}
-							onDelete={handleDeleteCondition}
-						/>
+								rightChild={<IconChevronRight color={colors.graphite0} />}
+							/>
+							{numberOfNewEntries !== null && numberOfNewEntries > 0 && (
+								<View style={styles.newEntry}>
+									<View style={[styles.newEntryDot, { backgroundColor: colors.true }]} />
+									<ThemedText variant="H4" colorName="blue2">
+										{t("profile.newEntries", { count: numberOfNewEntries })}
+									</ThemedText>
+								</View>
+							)}
+						</View>
 					</View>
-
-					{/* Stale przyjmowane leki */}
-					<View style={[styles.section, { marginBottom: 0 }]}>
-						<ThemedText
-							tx="profile.medications"
-							variant="H1"
-							colorName="blue2"
-							accessibilityRole="header"
-							style={styles.sectionTitle}
-						/>
-
-						<MedicationsSection
-							medications={medications}
-							onAddPress={() => {
-								closeExpandableSections()
-								setAddMode("medication")
-							}}
-							onDelete={handleDeleteMedication}
-						/>
-					</View>
-
-					{/* Akcje profilu */}
-					<View style={styles.utilitiesContainer}>
-						<ThemedView
-							style={styles.actionButton}
-							variant="wide"
-							colorName="blue2"
-							onPress={() => router.push("/measurementsHistory")}
-							leftChild={<IconMeasure color={colors.bg_0} />}
-							centerChild={<ThemedText tx="profile.addMeasurement" variant="H1" colorName="bg_0" />}
-							rightChild={<IconChevronRight color={colors.bg_0} />}
-						/>
-
-						<ThemedView
-							style={styles.actionButton}
-							variant="wide"
-							colorName="blue0"
-							onPress={onHandleMyFiles}
-							leftChild={<IconFile color={colors.graphite0} />}
-							centerChild={<ThemedText tx="home.myFiles" variant="H1" colorName="graphite0" />}
-							rightChild={<IconChevronRight color={colors.graphite0} />}
-						/>
-
-						<ThemedView
-							style={styles.actionButton}
-							variant="wide"
-							colorName="blue0"
-							onPress={onHandleRecommendations}
-							leftChild={<IconMedicalReport color={colors.graphite0} height={22} />}
-							centerChild={
-								<ThemedText tx="profile.recommendations" variant="H1" colorName="graphite0" />
-							}
-							rightChild={<IconChevronRight color={colors.graphite0} />}
-						/>
-						{numberOfNewEntries !== null && numberOfNewEntries > 0 && (
-							<View style={styles.newEntry}>
-								<View style={[styles.newEntryDot, { backgroundColor: colors.true }]} />
-								<ThemedText variant="H4" colorName="blue2">
-									{t("profile.newEntries", { count: numberOfNewEntries })}
-								</ThemedText>
-							</View>
-						)}
-					</View>
-				</View>
-			</ThemedView>
+				</ThemedView>
+			</ScrollView>
 			<ThemedDialog
 				visible={addMode === "condition"}
 				titleTx="profile.addConditionTitle"
@@ -325,16 +329,16 @@ export default function ProfileScreen() {
 						maxLength: CONDITION_NAME_MAX_LENGTH,
 					},
 				]}
-				errorMessageTx="profile.duplicateCondition"
 				validate={(values) => {
-					const name = values[0]
+					const name = values[0] ?? ""
 					const normalizedName = normalizeEntry(name)
-					return (
-						normalizedName.length === 0 ||
-						!conditions.some((condition) => normalizeEntry(condition.name) === normalizedName)
-					)
+					if (normalizedName.length === 0) return "profile.fillAllFields"
+					if (conditions.some((condition) => normalizeEntry(condition.name) === normalizedName)) {
+						return "profile.duplicateCondition"
+					}
+					return null
 				}}
-				onSave={(values) => void handleSaveCondition(values[0])}
+				onSave={(values) => void handleSaveCondition(values[0] ?? "")}
 				onCancel={() => setAddMode(null)}
 			/>
 			<ThemedDialog
@@ -352,25 +356,28 @@ export default function ProfileScreen() {
 						maxLength: MEDICATION_USAGE_MAX_LENGTH,
 					},
 				]}
-				errorMessageTx="profile.duplicateMedication"
 				validate={(values) => {
 					const name = values[0] ?? ""
 					const normalizedName = normalizeEntry(name)
-					const normalizedUsage = normalizeEntry(values[1])
-					return (
-						normalizedName.length === 0 ||
-						normalizedUsage.length === 0 ||
-						!medications.some(
+					const normalizedUsage = normalizeEntry(values[1] ?? "")
+					if (normalizedName.length === 0 || normalizedUsage.length === 0) {
+						return "profile.fillAllFields"
+					}
+					if (
+						medications.some(
 							(medication) =>
 								normalizeEntry(medication.name) === normalizedName &&
 								normalizeEntry(medication.usage) === normalizedUsage
 						)
-					)
+					) {
+						return "profile.duplicateMedication"
+					}
+					return null
 				}}
-				onSave={(values) => void handleSaveMedication(values[0], values[1])}
+				onSave={(values) => void handleSaveMedication(values[0] ?? "", values[1] ?? "")}
 				onCancel={() => setAddMode(null)}
 			/>
-		</ScrollView>
+		</>
 	)
 }
 

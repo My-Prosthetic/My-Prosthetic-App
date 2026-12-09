@@ -18,10 +18,8 @@ export interface ThemedDialogProps {
 	title?: string
 	descriptionTx?: ParseKeys
 	description?: string
-	errorMessageTx?: ParseKeys
-	errorMessage?: string
 	inputs: ThemedDialogInput[]
-	validate?: (values: string[]) => boolean
+	validate?: (values: string[]) => ParseKeys | null
 	onSave: (values: string[]) => void
 	onCancel: () => void
 }
@@ -39,11 +37,9 @@ interface DialogCardProps {
 	title?: string
 	descriptionTx?: ParseKeys
 	description?: string
-	errorMessageTx?: ParseKeys
-	errorMessage?: string
 	inputs: ThemedDialogInput[]
 	inputValues: string[]
-	hasError: boolean
+	errorTx: ParseKeys | null
 	onChangeText: (index: number, text: string) => void
 	onCancel: () => void
 	onConfirm: () => void
@@ -54,11 +50,9 @@ function DialogCard({
 	title,
 	descriptionTx,
 	description,
-	errorMessageTx,
-	errorMessage,
 	inputs,
 	inputValues,
-	hasError,
+	errorTx,
 	onChangeText,
 	onCancel,
 	onConfirm,
@@ -92,10 +86,8 @@ function DialogCard({
 						viewStyle={styles.inputOverride}
 					/>
 				))}
-				{hasError && (errorMessage || errorMessageTx) && (
-					<ThemedText tx={errorMessageTx} variant="H4" colorName="false" style={styles.errorText}>
-						{errorMessage}
-					</ThemedText>
+				{errorTx && (
+					<ThemedText tx={errorTx} variant="H4" colorName="false" style={styles.errorText} />
 				)}
 			</View>
 
@@ -130,15 +122,13 @@ export function ThemedDialog({
 	title,
 	descriptionTx,
 	description,
-	errorMessageTx,
-	errorMessage,
 	inputs,
 	validate,
 	onSave,
 	onCancel,
 }: ThemedDialogProps) {
 	const insets = useSafeAreaInsets()
-	const [hasError, setHasError] = useState<boolean>(false)
+	const [errorTx, setErrorTx] = useState<ParseKeys | null>(null)
 	const [inputValues, setInputValues] = useState<string[]>(() =>
 		inputs.map((input) => input.initialValue ?? "")
 	)
@@ -148,21 +138,20 @@ export function ThemedDialog({
 
 	const handleOpen = () => {
 		setInputValues(inputs.map((input) => input.initialValue ?? ""))
-		setHasError(false)
+		setErrorTx(null)
 	}
 
 	const handleTextChange = (index: number, text: string) => {
 		setInputValues((values) =>
 			values.map((value, valueIndex) => (valueIndex === index ? text : value))
 		)
-		if (hasError) {
-			setHasError(false)
-		}
+		setErrorTx(null)
 	}
 
 	const handleConfirm = () => {
-		if (validate && !validate(inputValues)) {
-			setHasError(true)
+		const validationError = validate?.(inputValues) ?? null
+		setErrorTx(validationError)
+		if (validationError !== null) {
 			return
 		}
 
@@ -204,11 +193,9 @@ export function ThemedDialog({
 							title={title}
 							descriptionTx={descriptionTx}
 							description={description}
-							errorMessageTx={errorMessageTx}
-							errorMessage={errorMessage}
 							inputs={inputs}
 							inputValues={inputValues}
-							hasError={hasError}
+							errorTx={errorTx}
 							onChangeText={handleTextChange}
 							onCancel={handleCancel}
 							onConfirm={handleConfirm}

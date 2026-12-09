@@ -397,6 +397,7 @@
 		},
 		"duplicateCondition": "This condition or allergy already exists",
 		"duplicateMedication": "This medication with the same usage already exists",
+		"fillAllFields": "Please fill in all fields",
 		"newEntries_one": "{{count}} new entry",
 		"newEntries_other": "{{count}} new entries"
 	},
