@@ -135,7 +135,7 @@ export const PATIENT_FIELDS: FieldSpec<PatientRow>[] = [
 export const PROFILE_FIELDS: FieldSpec<ProfileRow>[] = [
 	{
 		key: "kLevel",
-		labelKey: "settings.export.fields.profile.kLevel",
+		labelKey: "settings.export.profile",
 		value: (row, ctx) => enumValue("kLevel", row.kLevel, ctx),
 	},
 ]

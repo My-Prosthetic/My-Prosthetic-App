@@ -1031,9 +1031,6 @@
 				"patient": {
 					"name": "Pacjent"
 				},
-				"profile": {
-					"kLevel": "Poziom aktywności"
-				},
 				"condition": {
 					"name": "Schorzenie lub alergia"
 				},

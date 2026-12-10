@@ -1030,9 +1030,6 @@
 				"patient": {
 					"name": "Patient"
 				},
-				"profile": {
-					"kLevel": "Activity level"
-				},
 				"condition": {
 					"name": "Condition or allergy"
 				},
