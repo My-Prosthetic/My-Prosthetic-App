@@ -67,7 +67,7 @@ export const formatDate = (
 
 			if (diffDays === 0) return `${i18n.t("common.today")}, ${formatHour(date)}`
 			if (diffDays === 1) return `${i18n.t("time.yesterday")}, ${formatHour(date)}`
-			return `${diffDays} dni temu`
+			return `${diffDays} ${i18n.t("time.daysAgo")}`
 		}
 		case "dotted":
 			return `${day}.${month}.${year}`

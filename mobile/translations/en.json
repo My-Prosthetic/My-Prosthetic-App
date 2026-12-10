@@ -210,7 +210,8 @@
 		"search": "Search..."
 	},
 	"time": {
-		"yesterday": "Yesterday"
+		"yesterday": "Yesterday",
+		"daysAgo": "days ago"
 	},
 	"recommendations": {
 		"title": "Recommendations",
