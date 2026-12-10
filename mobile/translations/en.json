@@ -1069,6 +1069,7 @@
 				}
 			},
 			"values": {
+				"notGiven": "Not specified",
 				"boolean": {
 					"yes": "Yes",
 					"no": "No"

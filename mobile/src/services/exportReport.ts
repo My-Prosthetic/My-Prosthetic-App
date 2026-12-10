@@ -261,7 +261,8 @@ export const INCIDENT_FIELDS: FieldSpec<IncidentRow>[] = [
 	{
 		key: "intensity",
 		labelKey: "settings.export.fields.incident.intensity",
-		value: (row) => `${row.intensity}/10`,
+		value: (row, ctx) =>
+			row.intensity != null ? `${row.intensity}/10` : ctx.t("settings.export.values.notGiven"),
 	},
 	{
 		key: "activity",
