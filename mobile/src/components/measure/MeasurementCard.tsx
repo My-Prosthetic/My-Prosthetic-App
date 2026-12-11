@@ -54,13 +54,12 @@ export function MeasurementCardItem({
 								variant="float"
 								value={item.value}
 								onChangeText={(value) => onValueChange(item.level, value)}
-								viewStyle={[
-									{
-										backgroundColor: colors.bg_1,
-										borderColor: hasInvalidValue ? colors.false : colors.blue1,
-										borderWidth: 1,
-									},
-								]}
+								viewStyle={{
+									backgroundColor: colors.bg_1,
+									borderColor: hasInvalidValue ? colors.false : colors.blue1,
+									borderWidth: 1,
+								}}
+								textStyle={{ paddingLeft: 4, paddingRight: 4, textAlign: "center" }}
 							/>
 						</View>
 						<ThemedText

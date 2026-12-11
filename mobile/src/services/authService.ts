@@ -18,6 +18,12 @@ export type OAuthLoginPayload =
 			access_token: string
 			device_name?: string
 	  }
+	| {
+			provider: "apple"
+			id_token: string
+			name?: string
+			device_name?: string
+	  }
 
 export interface AuthenticatedUser {
 	id: string | number

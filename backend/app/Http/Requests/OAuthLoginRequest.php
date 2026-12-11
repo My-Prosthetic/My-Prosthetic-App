@@ -23,9 +23,10 @@ class OAuthLoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'provider' => ['required', 'string', 'in:google,facebook'],
-            'id_token' => ['required_if:provider,google', 'string'],
+            'provider' => ['required', 'string', 'in:google,facebook,apple'],
+            'id_token' => ['required_if:provider,google,apple', 'string'],
             'access_token' => ['required_if:provider,facebook', 'string'],
+            'name' => ['exclude_unless:provider,apple', 'nullable', 'string', 'max:255'],
             'device_name' => ['nullable', 'string', 'max:100'],
         ];
     }

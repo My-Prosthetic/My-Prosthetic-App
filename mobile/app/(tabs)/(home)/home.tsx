@@ -8,7 +8,8 @@ import { ThemedView } from "@/src/components/ThemedView"
 
 import { useAuth } from "@/context/AuthContext"
 import { Carousel } from "@/src/components/Carousel"
-import { formatDateBadge } from "@/src/utils/dateTimeUtils"
+import { ProsthesisImage } from "@/src/components/prosthesis/ProsthesisImage"
+import { formatDate, formatDateBadge } from "@/src/utils/dateTimeUtils"
 
 import IconPlus from "@/assets/icons/plus.svg"
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
@@ -16,22 +17,34 @@ import IconEventLive from "@/assets/icons/event-live-outline-thin.svg"
 import IconMeasure from "@/assets/icons/measure-filled.svg"
 import IconMagnifyingGlass from "@/assets/icons/magnifying_glass_dolar.svg"
 import IconFile from "@/assets/icons/file.svg"
-import IconLegLogo from "@/assets/icons/leg_logo.svg"
 
 import { getLatestUser } from "@/db/repositories/userRepository"
 import { getAllProstheses, Prosthesis } from "@/db/repositories/prosthesisRepository"
+import { getLatestIncident } from "@/db/repositories/incidentRepository"
+import { getLatestMeasure } from "@/db/repositories/measuresRepository"
 import { useProsthesis } from "@/context/SelectedProsthesisContext"
 
+interface Activity {
+	name: string
+	when: Date | null
+}
+
+type LastActivities = [Activity, Activity]
+
 export default function HomeScreen() {
+	const { t, i18n } = useTranslation()
 	const [currentDate, setCurrentDate] = useState(() => new Date())
 	const [userName, setUserName] = useState<string>("")
+	const [lastActivities, setLastActivities] = useState<LastActivities>(() => [
+		{ name: t("home.lastMeasurement"), when: null },
+		{ name: t("home.lastIncident"), when: null },
+	])
 	const { selectedProsthesis, setSelectedProsthesis } = useProsthesis()
 	const [prostheses, setProstheses] = useState<Prosthesis[]>([])
 	const selectedRef = useRef(selectedProsthesis)
 	const { status } = useAuth()
 
 	const router = useRouter()
-	const { i18n } = useTranslation()
 	const { colors } = useTheme()
 	const styles = getStyles(colors)
 
@@ -42,6 +55,11 @@ export default function HomeScreen() {
 	useFocusEffect(
 		useCallback(() => {
 			let isActive = true
+
+			setLastActivities([
+				{ name: t("home.lastMeasurement"), when: null },
+				{ name: t("home.lastIncident"), when: null },
+			])
 
 			const fetchProstheses = async () => {
 				try {
@@ -66,12 +84,36 @@ export default function HomeScreen() {
 				}
 			}
 
+			const fetchLastActivities = async () => {
+				try {
+					const [measurement, incident] = await Promise.all([
+						getLatestMeasure(),
+						getLatestIncident(),
+					])
+					if (!isActive) return
+
+					setLastActivities([
+						{
+							name: t("home.lastMeasurement"),
+							when: measurement ? new Date(measurement.measuredAt) : null,
+						},
+						{
+							name: t("home.lastIncident"),
+							when: incident ? new Date(incident.occurredAt) : null,
+						},
+					])
+				} catch (error) {
+					console.error("Błąd odczytu ostatniej aktywności:", error)
+				}
+			}
+
 			void fetchProstheses()
+			void fetchLastActivities()
 
 			return () => {
 				isActive = false
 			}
-		}, [setSelectedProsthesis])
+		}, [setSelectedProsthesis, t])
 	)
 
 	const handleCarouselChange = useCallback(
@@ -139,7 +181,7 @@ export default function HomeScreen() {
 			onPress={() => router.push(`/prosthesis/${prosthesis.id}/`)}
 		>
 			<View style={styles.cardIcon}>
-				<IconLegLogo color={colors.blue0} />
+				<ProsthesisImage imageRef={prosthesis.imageRef} size={151} iconColor={colors.blue0} />
 			</View>
 			<ThemedText variant="H2" colorName="bg_0">
 				{prosthesis.name}
@@ -147,23 +189,11 @@ export default function HomeScreen() {
 		</ThemedView>
 	)
 
-	//TODO
-	const onHandleShowFullHistory = () => {}
+	const onHandleShowFullHistory = () => router.push("/measurementsHistory")
 	const onHandleMyFiles = () => router.push("/files")
 
-	//MOCKS
-	interface Activity {
-		name: string
-		when: string
-	}
-
-	const mockActivities: Activity[] = [
-		{ name: "Ostatni pomiar:", when: "Dzisiaj, 08:30" },
-		{ name: "Ostatni incydent:", when: "5 dni temu" },
-	]
-
 	const renderActivity = (activity: Activity, index: number) => {
-		const isLast = index === mockActivities.length - 1
+		const isLast = index === lastActivities.length - 1
 
 		return (
 			<View key={index}>
@@ -178,7 +208,7 @@ export default function HomeScreen() {
 					}
 					rightChild={
 						<ThemedText variant="H2" colorName="blue2">
-							{activity.when}
+							{formatDate(activity.when, "daysAgo")}
 						</ThemedText>
 					}
 				/>
@@ -233,7 +263,7 @@ export default function HomeScreen() {
 				<ThemedView variant="background" colorName="bg_0" shadow style={styles.activitySection}>
 					<ThemedText tx="home.lastActivity" variant="H1" colorName="blue2" />
 					<ThemedView variant="divider" style={styles.divider} colorName="blue0" />
-					{mockActivities.map(renderActivity)}
+					{lastActivities.map(renderActivity)}
 				</ThemedView>
 
 				<View style={styles.showFullHistory}>
@@ -301,6 +331,7 @@ const getStyles = (colors: ThemeColors) => {
 			},
 			greeting: {
 				fontSize: 32,
+				lineHeight: 38,
 			},
 			dateBadge: {
 				width: 60,
@@ -360,6 +391,7 @@ const getStyles = (colors: ThemeColors) => {
 				marginTop: 20,
 				paddingTop: 15,
 				paddingBottom: 10,
+				alignItems: "center",
 			},
 			bottomSection: {
 				gap: 20,

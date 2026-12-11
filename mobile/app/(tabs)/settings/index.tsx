@@ -10,6 +10,9 @@ import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 
+import IconTorso from "@/assets/icons/torso.svg"
+import IconCloud from "@/assets/icons/settings-cloud-check.svg"
+
 interface SettingsRowProps {
 	tx: ParseKeys
 	onPress?: () => void
@@ -66,70 +69,71 @@ export default function SettingsScreen() {
 	}, [status])
 
 	return (
-		<ThemedView colorName="bg_1" style={styles.screen}>
-			<ThemedHeader tx="settings.title" style={[styles.header, { backgroundColor: colors.bg_0 }]} />
+		<ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+			<ThemedView colorName="bg_1" variant="background" style={{ paddingBottom: 20 }}>
+				<ThemedView colorName="bg_0" shadow variant="background" style={styles.headerSection}>
+					<ThemedHeader tx="settings.title" />
+					<ThemedView
+						colorName="bg_0"
+						style={styles.userCard}
+						onPress={() => router.push("/settings/account")}
+					>
+						<View style={[styles.avatar, { backgroundColor: colors.blue1 }]}>
+							<IconTorso color={colors.bg_0} />
+						</View>
 
-			<ScrollView
-				style={styles.scroll}
-				contentContainerStyle={styles.scrollContent}
-				showsVerticalScrollIndicator={false}
-			>
-				<ThemedView colorName="bg_0" shadow style={styles.userCard}>
-					<View style={[styles.avatar, { backgroundColor: colors.blue1 }]}>
-						<Ionicons name="person-outline" size={38} color={colors.bg_0} />
-					</View>
-
-					<View style={styles.userInfo}>
-						{isGuest ? (
-							<ThemedText
-								tx="settings.guest.title"
-								variant="H0"
-								colorName="blue2"
-								numberOfLines={1}
-								adjustsFontSizeToFit
-								minimumFontScale={0.78}
-							/>
-						) : userName ? (
-							<ThemedText
-								variant="H0"
-								colorName="blue2"
-								numberOfLines={1}
-								adjustsFontSizeToFit
-								minimumFontScale={0.78}
-							>
-								{userName}
-							</ThemedText>
-						) : (
-							<ThemedText
-								tx="settings.account.userFallback"
-								variant="H0"
-								colorName="blue2"
-								numberOfLines={1}
-								adjustsFontSizeToFit
-								minimumFontScale={0.78}
-							/>
-						)}
-
-						{isGuest ? (
-							<>
-								<ThemedText tx="settings.guest.noBackup" variant="H4" colorName="blue2" />
+						<View style={styles.userInfo}>
+							{isGuest ? (
 								<ThemedText
-									tx="settings.guest.limitedSharing"
-									variant="H4"
+									tx="settings.guest.title"
+									variant="H0"
 									colorName="blue2"
-									style={styles.guestDescription}
+									numberOfLines={1}
+									adjustsFontSizeToFit
+									minimumFontScale={0.78}
 								/>
-							</>
-						) : (
-							<View style={styles.syncRow}>
-								<ThemedText tx="settings.account.synced" variant="H4" colorName="blue2" />
-								<Ionicons name="cloud-done-outline" size={19} color={colors.blue2} />
-							</View>
-						)}
-					</View>
+							) : userName ? (
+								<ThemedText
+									variant="H0"
+									colorName="blue2"
+									numberOfLines={1}
+									adjustsFontSizeToFit
+									minimumFontScale={0.78}
+								>
+									{userName}
+								</ThemedText>
+							) : (
+								<ThemedText
+									tx="settings.account.userFallback"
+									variant="H0"
+									colorName="blue2"
+									numberOfLines={1}
+									adjustsFontSizeToFit
+									minimumFontScale={0.78}
+								/>
+							)}
+
+							{isGuest ? (
+								<>
+									<ThemedText tx="settings.guest.noBackup" variant="H4" colorName="blue2" />
+									<ThemedText
+										tx="settings.guest.limitedSharing"
+										variant="H4"
+										colorName="blue2"
+										style={styles.guestDescription}
+									/>
+								</>
+							) : (
+								<View style={styles.syncRow}>
+									<ThemedText tx="settings.account.synced" variant="H4" colorName="blue2" />
+									<IconCloud color={colors.blue2} width={18} height={18} />
+								</View>
+							)}
+						</View>
+					</ThemedView>
 				</ThemedView>
 
-				<View style={styles.content}>
+				<View>
 					<View style={styles.section}>
 						<ThemedText
 							tx="settings.sections.sharing"
@@ -190,46 +194,30 @@ export default function SettingsScreen() {
 						/>
 					</View>
 				</View>
-			</ScrollView>
-		</ThemedView>
+			</ThemedView>
+		</ScrollView>
 	)
 }
 
 const styles = StyleSheet.create({
-	screen: {
-		flex: 1,
-		flexDirection: "column",
-		alignItems: "stretch",
-		justifyContent: "flex-start",
-		borderRadius: 0,
-	},
-	header: {
-		minHeight: 92,
-		justifyContent: "flex-end",
-		paddingBottom: 18,
-		borderRadius: 0,
-		elevation: 4,
-	},
 	scroll: {
 		flex: 1,
 	},
-	scrollContent: {
-		flexGrow: 1,
-		paddingBottom: 20,
+	headerSection: {
+		alignSelf: "center",
+		width: "119%",
+		paddingBottom: 16,
+		borderBottomLeftRadius: 15,
+		borderBottomRightRadius: 15,
+		flex: 0,
 	},
 	userCard: {
 		width: "100%",
-		minHeight: 140,
-		paddingHorizontal: "8%",
-		paddingVertical: 22,
+		paddingVertical: 10,
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "flex-start",
 		gap: 26,
-		borderTopLeftRadius: 0,
-		borderTopRightRadius: 0,
-		borderBottomLeftRadius: 16,
-		borderBottomRightRadius: 16,
 	},
 	avatar: {
 		width: 54,
@@ -251,10 +239,6 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		gap: 8,
 		flexWrap: "wrap",
-	},
-	content: {
-		flex: 1,
-		paddingHorizontal: "8%",
 	},
 	section: {
 		marginTop: 28,

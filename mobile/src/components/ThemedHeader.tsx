@@ -1,5 +1,5 @@
 import { View, StyleSheet, StyleProp, ViewStyle, Platform } from "react-native"
-import { useRouter } from "expo-router"
+import { usePathname, useRouter } from "expo-router"
 import { ParseKeys } from "i18next"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useTheme } from "@/context/ThemeContext"
@@ -20,6 +20,7 @@ export const ThemedHeader = ({ tx, onBack, style }: ThemedHeaderProps) => {
 	const { colors } = useTheme()
 	const { status } = useAuth()
 	const insets = useSafeAreaInsets()
+	const pathname = usePathname()
 
 	const handleBack = () => {
 		if (onBack) {
@@ -48,7 +49,15 @@ export const ThemedHeader = ({ tx, onBack, style }: ThemedHeaderProps) => {
 		<View
 			style={[
 				styles.header,
-				{ paddingTop: status !== "GUEST" ? insets.top + 15 : 20, backgroundColor: colors.bg_0 },
+				{
+					paddingTop:
+						status !== "GUEST"
+							? insets.top + 15
+							: pathname.startsWith("/settings")
+								? insets.top + 15
+								: 20,
+					backgroundColor: colors.bg_0,
+				},
 				shadowStyle,
 				style,
 			]}
@@ -84,7 +93,7 @@ const styles = StyleSheet.create({
 		borderBottomLeftRadius: 15,
 		borderBottomRightRadius: 15,
 		paddingBottom: 20,
-		width: "120%",
+		width: "119%",
 		marginBottom: 5,
 	},
 	container: {

@@ -16,6 +16,7 @@ export type CreateMeasureLevelInput = {
 export type CreateMeasureInput = {
 	id: string
 	measuredAt: Date
+	note?: string | null
 	side: "left" | "right"
 	limbType: "upper" | "lower"
 	levels: CreateMeasureLevelInput[]
@@ -23,8 +24,10 @@ export type CreateMeasureInput = {
 
 export type UpdateMeasureInput = Pick<
 	CreateMeasureInput,
-	"measuredAt" | "side" | "limbType" | "levels"
+	"measuredAt" | "note" | "side" | "limbType" | "levels"
 >
+
+const normalizeNote = (note?: string | null) => note?.trim() || null
 
 export type MeasuresPageQuery = {
 	side: Measure["side"]
@@ -64,6 +67,7 @@ export async function createMeasure(input: CreateMeasureInput) {
 			.values({
 				id: input.id,
 				measuredAt: input.measuredAt.toISOString(),
+				note: normalizeNote(input.note),
 				side: input.side,
 				limbType: input.limbType,
 				isDirty: true,
@@ -89,6 +93,7 @@ export async function updateMeasure(id: string, input: UpdateMeasureInput) {
 			.update(measures)
 			.set({
 				measuredAt: input.measuredAt.toISOString(),
+				note: normalizeNote(input.note),
 				side: input.side,
 				limbType: input.limbType,
 				isDirty: true,

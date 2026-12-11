@@ -40,6 +40,7 @@
 		"add": "DODAJ",
 		"sourceTitle": "WYBIERZ ŹRÓDŁO PLIKU",
 		"renameTitle": "ZMIEŃ NAZWĘ PLIKU",
+		"savedToProsthesis": "Plik został zapisany i przypisany do protezy.",
 		"camera": "Zrób zdjęcie",
 		"cameraHint": "Uruchom aparat systemowy",
 		"gallery": "Wybierz z galerii",
@@ -160,12 +161,13 @@
 		"funding": "Dofinansowania",
 		"myFiles": "Moje pliki i zdjęcia",
 		"addMeasure": "Dodaj pomiar",
+		"lastMeasurement": "Ostatni pomiar:",
 		"prostheticDaily": "CEL: Proteza codzienna",
 		"lastStumpMeasurement": "Ostatni pomiar kikuta:",
 		"lastIncident": "Ostatni incydent:",
 		"todayAt": "Dzisiaj, {{time}}",
 		"daysAgo": "{{count}} dni temu",
-		"showFullHistory": "Pokaż całą historię",
+		"showFullHistory": "Pokaż całą historię pomiarów",
 		"switchToHighContrast": "Zmień na wysoki kontrast 🌙",
 		"switchToLightTheme": "Zmień na jasny motyw ☀️",
 		"addProsthesis": "Dodaj protezę",
@@ -193,7 +195,8 @@
 			"logoutCredentialsReadFailed": "Nie udało się odczytać danych sesji. Spróbuj ponownie.",
 			"logoutCleanupFailed": "Nie udało się wyczyścić danych lokalnych. Pozostajesz w bieżącej sesji.",
 			"oauthAccountConflict": "Konto z tym adresem e-mail już istnieje. Zaloguj się za pomocą hasła.",
-			"facebookLimitedLogin": "Logowanie przez Facebooka wymaga zgody na śledzenie. Włącz ją w ustawieniach lub użyj innej metody logowania."
+			"facebookLimitedLogin": "Logowanie przez Facebooka wymaga zgody na śledzenie. Włącz ją w ustawieniach lub użyj innej metody logowania.",
+			"appleUnavailable": "Logowanie przez Apple jest niedostępne. Spróbuj użyć innej metody logowania."
 		}
 	},
 	"common": {
@@ -212,7 +215,8 @@
 		"search": "Szukaj..."
 	},
 	"time": {
-		"yesterday": "Wczoraj"
+		"yesterday": "Wczoraj",
+		"daysAgo": "dni temu"
 	},
 	"recommendations": {
 		"title": "Zalecenia",
@@ -409,6 +413,9 @@
 	"newProsthesis": {
 		"title": "Nowa proteza",
 		"icon": "Ikona",
+		"photoTitle": "ZDJĘCIE PROTEZY",
+		"removePhoto": "Usuń zdjęcie",
+		"photoSaveError": "Nie udało się zapisać zdjęcia protezy. Możesz spróbować ponownie podczas edycji.",
 		"name": "Nazwa protezy",
 		"namePlaceholder": "Wpisz nazwę",
 		"selectLimb": "Wybierz kończynę",
@@ -466,6 +473,7 @@
 		"saveChanges": "Zapisz zmiany",
 		"measureNotFound": "Ten pomiar już nie istnieje.",
 		"selectLimb": "Wybierz kończynę",
+		"description": "Opis",
 		"date": "Data",
 		"datePlaceholder": "Dd-mm-rrrr",
 		"time": "Godzina",
@@ -483,7 +491,7 @@
 		"removeLevelConfirmation": "Czy na pewno chcesz usunąć poziom L{{level}}?",
 		"invalidMeasurementValue": "Wprowadź poprawną liczbę.",
 		"missingMeasurement": "Brakuje pomiaru",
-		"invalidMeasurementForLevel": "Pomiar L{{level}} w niepoprawnej formie",
+		"invalidMeasurementForLevel": "Pomiar L{{level}} jest niepoprawny",
 		"futureMomentError": "Moment pomiaru nie może być z przyszłości",
 		"saveSuccessTitle": "Pomiar zapisany",
 		"saveSuccessMessage": "Pomiar został zapisany.",
@@ -577,7 +585,6 @@
 		"validation": {
 			"prosthesis": "Wybierz protezę powiązaną z incydentem.",
 			"type": "Wybierz typ incydentu.",
-			"description": "Wpisz opis incydentu.",
 			"intensity": "Określ natężenie problemu w skali od 1 do 10.",
 			"point": "Zaznacz miejsce dolegliwości na schemacie.",
 			"time": "Podaj godzinę w formacie GG:MM.",
@@ -804,11 +811,13 @@
 		"forgotPassword": "Nie pamiętasz hasła?",
 		"reset": "Resetuj",
 		"continueGoogle": "Kontynuuj z Google",
-		"continueFacebook": "Kontynuuj z Facebook"
+		"continueFacebook": "Kontynuuj z Facebook",
+		"continueApple": "Kontynuuj z Apple"
 	},
 	"signup": {
 		"firstName": "Imię",
 		"lastName": "Nazwisko",
+		"lastNameOptional": "Nazwisko (opcjonalnie)",
 		"emailPlaceholder": "adres@email.com",
 		"passwordPlaceholder": "Podaj hasło",
 		"repeatPassword": "Powtórz hasło",
@@ -990,7 +999,7 @@
 			"jsonTitle": "Surowe Dane (JSON)",
 			"jsonDescription": "Format wspierany przez wybrane aplikacje trzecie.",
 			"dataRange": "ZAKRES DANYCH DO UDOSTĘPNIENIA",
-			"dateRange": "Zakres czasu:",
+			"dateRange": "Zakres czasu",
 			"datePlaceholder": "Wybierz daty",
 			"medicalProfile": "Mój profil medyczny:",
 			"prosthesis": "Moja proteza:",
@@ -1011,7 +1020,7 @@
 			"selectFormatMessage": "Wybierz format pliku.",
 			"selectDateRangeMessage": "Wybierz zakres dat do eksportu.",
 			"selectDataTypeMessage": "Wybierz co najmniej jeden zakres danych do eksportu.",
-			"invalidDateRangeMessage": "Data początkowa nie może być późniejsza niż data końcowa.",
+			"invalidDateRangeMessage": "Data końcowa musi być późniejsza niż początkowa.",
 			"emptyRangeTitle": "Brak danych",
 			"emptyRangeMessage": "W wybranym zakresie i dla wybranych sekcji nie znaleziono danych do eksportu.",
 			"generateErrorTitle": "Nie udało się wygenerować pliku",
@@ -1021,9 +1030,55 @@
 			"shareUnavailableMessage": "Na tym urządzeniu nie można otworzyć systemowego okna udostępniania.",
 			"reportTitle": "Raport danych My Prosthetics",
 			"generatedAt": "Wygenerowano",
+			"profile": "Poziom aktywności",
 			"noRowsInSection": "Brak danych w tej sekcji.",
+			"fields": {
+				"patient": {
+					"name": "Pacjent"
+				},
+				"condition": {
+					"name": "Schorzenie lub alergia"
+				},
+				"medication": {
+					"name": "Lek",
+					"usage": "Sposób stosowania"
+				},
+				"prosthesis": {
+					"name": "Nazwa",
+					"side": "Strona",
+					"limbType": "Rodzaj kończyny",
+					"amputationLevel": "Poziom amputacji",
+					"description": "Opis",
+					"startedAt": "Data rozpoczęcia użytkowania",
+					"replacementDate": "Przewidywana data wymiany"
+				},
+				"component": {
+					"brandModel": "Marka i model",
+					"category": "Typ",
+					"isFinal": "Typ leja",
+					"isHistorical": "Status",
+					"assemblyDate": "Data montażu",
+					"warrantyEndDate": "Koniec gwarancji",
+					"expectedExchangeDate": "Przewidywana data wymiany",
+					"description": "Opis"
+				},
+				"incident": {
+					"component": "Komponent",
+					"type": "Rodzaj incydentu",
+					"intensity": "Intensywność bólu",
+					"activity": "Aktywność",
+					"description": "Opis",
+					"occurredAt": "Data i godzina"
+				}
+			},
+			"values": {
+				"notGiven": "Nie podano",
+				"boolean": {
+					"yes": "Tak",
+					"no": "Nie"
+				}
+			},
 			"csvDataType": "typ_danych",
-			"futureDateMessage": "Nie można eksportować danych z przyszłości.",
 			"prostheses": "Protezy",
 			"conditions": "Schorzenia i alergie",
 			"medications": "Stale przyjmowane leki",

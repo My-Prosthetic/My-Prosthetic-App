@@ -9,6 +9,13 @@ import {
 	getProsthesisById,
 	updateProsthesis,
 } from "@/db/repositories/prosthesisRepository"
+import {
+	buildIconRef,
+	buildPhotoRef,
+	parseProsthesisImage,
+	type ProsthesisIconKey,
+} from "@/src/utils/prosthesisImage"
+import { deleteProsthesisPhoto, saveProsthesisPhoto } from "@/src/services/prosthesisPhotoService"
 import type { AmputationLevel } from "@/src/components/prosthesis/AmputationLevelSelector"
 import type { PendingFileAttachmentsHandle } from "@/src/components/files/PendingFileAttachments"
 
@@ -62,6 +69,9 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 	const [replacementDate, setReplacementDate] = useState<Date | null>(null)
 	const [activeDatePicker, setActiveDatePicker] = useState<DateField | null>(null)
 	const [notes, setNotes] = useState("")
+	const [savedImageRef, setSavedImageRef] = useState<string | null>(null)
+	const [selectedIcon, setSelectedIcon] = useState<ProsthesisIconKey | null>(null)
+	const [pendingPhotoUri, setPendingPhotoUri] = useState<string | null>(null)
 	const [isSaving, setIsSaving] = useState(false)
 	const savingRef = useRef(false)
 	const filesRef = useRef<PendingFileAttachmentsHandle>(null)
@@ -97,6 +107,7 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 				setStartOfUsageDate(startedAt)
 				setReplacementDate(replacementDate)
 				setNotes(values.description)
+				setSavedImageRef(prosthesis.imageRef)
 				setInitialFormValues(values)
 				setLoadState("ready")
 			})
@@ -122,7 +133,13 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 	const hasUnsavedChanges =
 		isEditing &&
 		initialFormValues !== null &&
-		JSON.stringify(currentFormValues) !== JSON.stringify(initialFormValues)
+		(JSON.stringify(currentFormValues) !== JSON.stringify(initialFormValues) ||
+			pendingPhotoUri !== null ||
+			(selectedIcon !== null && buildIconRef(selectedIcon) !== savedImageRef))
+	const displayedImageRef = selectedIcon ? buildIconRef(selectedIcon) : savedImageRef
+	const hasPhoto =
+		pendingPhotoUri !== null ||
+		(selectedIcon === null && parseProsthesisImage(savedImageRef).kind === "photo")
 	const screenLoadState: LoadState = isEditing && !prosthesisId ? "notFound" : loadState
 	const canSave = name.trim().length > 0 && amputationLevel !== null && !isSaving
 
@@ -192,9 +209,25 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 				limbType: limb,
 				amputationLevel,
 				description: notes,
+				imageRef: buildIconRef(selectedIcon ?? "leg"),
 				startedAt: startOfUsageDate ? formatDateForStorage(startOfUsageDate) : null,
 				replacementDate: replacementDate ? formatDateForStorage(replacementDate) : null,
 			})
+
+			if (pendingPhotoUri) {
+				let photoPath: string | null = null
+				try {
+					photoPath = await saveProsthesisPhoto(prosthesis.id, pendingPhotoUri)
+					const updated = await updateProsthesis(prosthesis.id, {
+						imageRef: buildPhotoRef(photoPath),
+					})
+					if (!updated) throw new Error("Failed to update prosthesis photo")
+				} catch (photoError) {
+					if (photoPath) await deleteProsthesisPhoto(photoPath)
+					console.error("Failed to save prosthesis photo:", photoError)
+					Alert.alert(t("common.error"), t("newProsthesis.photoSaveError"))
+				}
+			}
 
 			await filesRef.current?.save({
 				type: "prosthesis",
@@ -225,19 +258,38 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 		try {
 			savingRef.current = true
 			setIsSaving(true)
-			const prosthesis = await updateProsthesis(prosthesisId, {
-				name: name.trim(),
-				side,
-				limbType: limb,
-				amputationLevel,
-				description: notes.trim() || null,
-				startedAt: startOfUsageDate ? formatDateForStorage(startOfUsageDate) : null,
-				replacementDate: replacementDate ? formatDateForStorage(replacementDate) : null,
-			})
+			let newPhotoPath: string | null = null
+			let prosthesis: Awaited<ReturnType<typeof updateProsthesis>>
+			try {
+				if (pendingPhotoUri) {
+					newPhotoPath = await saveProsthesisPhoto(prosthesisId, pendingPhotoUri)
+				}
+				const imageRef = newPhotoPath
+					? buildPhotoRef(newPhotoPath)
+					: selectedIcon
+						? buildIconRef(selectedIcon)
+						: savedImageRef
+				prosthesis = await updateProsthesis(prosthesisId, {
+					name: name.trim(),
+					side,
+					limbType: limb,
+					amputationLevel,
+					description: notes.trim() || null,
+					imageRef,
+					startedAt: startOfUsageDate ? formatDateForStorage(startOfUsageDate) : null,
+					replacementDate: replacementDate ? formatDateForStorage(replacementDate) : null,
+				})
+				if (!prosthesis) throw new Error("Failed to update prosthesis")
+			} catch (error) {
+				if (newPhotoPath) await deleteProsthesisPhoto(newPhotoPath)
+				throw error
+			}
 
+			const savedImage = parseProsthesisImage(savedImageRef)
+			if (savedImage.kind === "photo" && prosthesis.imageRef !== savedImageRef) {
+				await deleteProsthesisPhoto(savedImage.path)
+			}
 			await filesRef.current?.save({ type: "prosthesis", prosthesisId, resourceId: null })
-
-			if (!prosthesis) throw new Error("Failed to update prosthesis")
 			router.back()
 		} catch (error) {
 			console.error("Failed to update prosthesis:", error)
@@ -331,6 +383,11 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 		replacementDate,
 		activeDatePicker,
 		notes,
+		savedImageRef,
+		selectedIcon,
+		pendingPhotoUri,
+		displayedImageRef,
+		hasPhoto,
 		isSaving,
 		canSave,
 		hasUnsavedChanges,
@@ -348,6 +405,8 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 		setReplacementDate,
 		setActiveDatePicker,
 		setNotes,
+		setSelectedIcon,
+		setPendingPhotoUri,
 		savingRef,
 		filesRef,
 	}

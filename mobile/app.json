@@ -9,7 +9,8 @@
 		"scheme": "myprosthetics",
 		"ios": {
 			"icon": "./assets/branding/icon-ios.png",
-			"supportsTablet": true
+			"supportsTablet": true,
+			"usesAppleSignIn": true
 		},
 		"android": {
 			"adaptiveIcon": {
@@ -31,22 +32,7 @@
 			"expo-status-bar",
 			"expo-sqlite",
 			"expo-font",
-			[
-				"expo-splash-screen",
-				{
-					"backgroundColor": "#065A8E",
-					"image": "./assets/branding/splash-ios.png",
-					"imageWidth": 560,
-					"resizeMode": "contain",
-					"android": {
-						"image": "./assets/branding/splash-mark.png",
-						"imageWidth": 168
-					},
-					"dark": {
-						"backgroundColor": "#065A8E"
-					}
-				}
-			],
+			"expo-splash-screen",
 			"@react-native-google-signin/google-signin",
 			[
 				"react-native-fbsdk-next",

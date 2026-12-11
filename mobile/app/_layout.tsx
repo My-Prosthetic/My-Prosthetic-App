@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
+import { Text, View } from "react-native"
+import { Stack, ThemeProvider as NavThemeProvider, DefaultTheme } from "expo-router"
 import { StyleSheet } from "react-native"
-import { Stack } from "expo-router"
 import { useFonts } from "expo-font"
 import * as SplashScreen from "expo-splash-screen"
 import { Roboto_500Medium } from "@expo-google-fonts/roboto"
@@ -31,6 +32,10 @@ function RootNavigationLayout({
 }) {
 	const { status } = useAuth()
 	const { colors, isLoaded: themeLoaded } = useTheme()
+	const navTheme = {
+		...DefaultTheme,
+		colors: { ...DefaultTheme.colors, background: colors.bg_1 },
+	}
 	const { isLoaded: settingsLoaded } = useSettings()
 	const [migrationsLoaded, setMigrationsLoaded] = useState(false)
 	const [migrationError, setMigrationError] = useState<Error | null>(null)
@@ -72,20 +77,20 @@ function RootNavigationLayout({
 					<ThemedText tx="startup.databaseErrorMessage" variant="H3" />
 				</ThemedView>
 			) : (
-				<Stack
-					screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg_0 } }}
-				>
-					<Stack.Protected guard={hasActiveSession}>
-						<Stack.Screen name="(tabs)" />
-					</Stack.Protected>
-					<Stack.Protected guard={!hasActiveSession}>
-						<Stack.Screen name="index" />
-						<Stack.Screen name="login" />
-						<Stack.Screen name="reset-password" />
-						<Stack.Screen name="signup" />
-						<Stack.Screen name="noAccount" />
-					</Stack.Protected>
-				</Stack>
+				<NavThemeProvider value={navTheme}>
+					<Stack screenOptions={{ headerShown: false }}>
+						<Stack.Protected guard={hasActiveSession}>
+							<Stack.Screen name="(tabs)" />
+						</Stack.Protected>
+						<Stack.Protected guard={!hasActiveSession}>
+							<Stack.Screen name="index" />
+							<Stack.Screen name="login" />
+							<Stack.Screen name="reset-password" />
+							<Stack.Screen name="signup" />
+							<Stack.Screen name="noAccount" />
+						</Stack.Protected>
+					</Stack>
+				</NavThemeProvider>
 			)}
 		</StartupScreen>
 	)

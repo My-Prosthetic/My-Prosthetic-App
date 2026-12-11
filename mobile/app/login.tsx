@@ -24,7 +24,14 @@ export default function LoginScreen() {
 	const [isLoading, setIsLoading] = useState(false)
 	const [errorMessage, setErrorMessage] = useState("")
 
-	const { handleGoogleLogin, handleFacebookLogin, isOAuthLoading, oauthError } = useOAuthLogin()
+	const {
+		handleGoogleLogin,
+		handleFacebookLogin,
+		handleAppleLogin,
+		isAppleLoginAvailable,
+		isOAuthLoading,
+		oauthError,
+	} = useOAuthLogin()
 
 	const handleResetPassword = () => {
 		router.push("/reset-password")
@@ -174,6 +181,18 @@ export default function LoginScreen() {
 						<ThemedText tx="login.continueFacebook" variant="H1" colorName="graphite0" />
 					</ThemedView>
 
+					{/* Przycisk Kontynuuj z Apple - pokazuj tylko na ios */}
+					{isAppleLoginAvailable && (
+						<ThemedView
+							variant="narrow"
+							colorName="blue0"
+							onPress={handleAppleLogin}
+							disabled={isLoading}
+							accessibilityState={{ disabled: isLoading, busy: isLoading }}
+						>
+							<ThemedText tx="login.continueApple" variant="H1" colorName="graphite0" />
+						</ThemedView>
+					)}
 					{/* Link do rejestracji konta */}
 					<View style={styles.inlineRow}>
 						<ThemedText tx="login.noAccount" variant="H3" colorName="blue2" />

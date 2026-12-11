@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import type { ParseKeys } from "i18next"
 
 import IconCheck from "@/assets/icons/check.svg"
+import { useAuth } from "@/context/AuthContext"
 import { useTheme } from "@/context/ThemeContext"
 import { getAllProstheses, type Prosthesis } from "@/db/repositories/prosthesisRepository"
 import {
@@ -20,28 +21,31 @@ import {
 	generateExportFile,
 	shareExportFile,
 	type ExportFileFormat,
-	type ExportLabels,
 	type GeneratedExportFile,
 } from "@/src/services/dataExportService"
-
-type ProsthesisSelection = {
-	incidents: boolean
-	components: boolean
-}
+import {
+	loadExportPreferences,
+	parseCalendarDate,
+	saveExportPreferences,
+	serializeCalendarDate,
+	type ProsthesisExportPreference,
+} from "@/src/services/exportPreferences"
 
 interface RadioOptionProps {
 	selected: boolean
 	titleTx: ParseKeys
 	descriptionTx: ParseKeys
 	onPress: () => void
+	disabled: boolean
 }
 
-function RadioOption({ selected, titleTx, descriptionTx, onPress }: RadioOptionProps) {
+function RadioOption({ selected, titleTx, descriptionTx, onPress, disabled }: RadioOptionProps) {
 	const { colors } = useTheme()
 
 	return (
 		<ThemedView
 			onPress={onPress}
+			disabled={disabled}
 			style={styles.radioRow}
 			accessibilityRole="radio"
 			accessibilityState={{ selected }}
@@ -70,15 +74,17 @@ interface CheckRowProps {
 	tx: ParseKeys
 	checked: boolean
 	onPress: () => void
+	disabled: boolean
 	indented?: boolean
 }
 
-function CheckRow({ tx, checked, onPress, indented = false }: CheckRowProps) {
+function CheckRow({ tx, checked, onPress, disabled, indented = false }: CheckRowProps) {
 	const { colors } = useTheme()
 
 	return (
 		<ThemedView
 			onPress={onPress}
+			disabled={disabled}
 			style={[styles.checkRow, indented && styles.checkRowIndented]}
 			accessibilityRole="checkbox"
 			accessibilityState={{ checked }}
@@ -113,17 +119,18 @@ function endOfDayIso(date: Date) {
 }
 
 export default function ExportDataScreen() {
-	const { colors } = useTheme()
 	const { t, i18n } = useTranslation()
+	const { sessionKey } = useAuth()
 
 	const [format, setFormat] = useState<ExportFileFormat | null>(null)
 	const [medicalProfile, setMedicalProfile] = useState(false)
 	const [prostheses, setProstheses] = useState<Prosthesis[]>([])
 	const [prosthesisSelections, setProsthesisSelections] = useState<
-		Record<string, ProsthesisSelection>
+		Record<string, ProsthesisExportPreference>
 	>({})
 	const [fromDate, setFromDate] = useState<Date | null>(null)
 	const [toDate, setToDate] = useState<Date | null>(null)
+	const [loadedSessionKey, setLoadedSessionKey] = useState<string | null>(null)
 	const [activeDate, setActiveDate] = useState<"from" | "to" | null>(null)
 	const [isGenerating, setIsGenerating] = useState(false)
 	const [isSharing, setIsSharing] = useState(false)
@@ -145,35 +152,68 @@ export default function ExportDataScreen() {
 	const today = new Date()
 	const defaultFromDate = new Date(today)
 	defaultFromDate.setDate(defaultFromDate.getDate() - 30)
-	const datePickerMaximumDate = activeDate === "from" && toDate && toDate < today ? toDate : today
+	const datePickerMaximumDate = activeDate === "from" ? (toDate ?? undefined) : undefined
+	const preferencesReady = !!sessionKey && loadedSessionKey === sessionKey
+	const controlsDisabled = !preferencesReady || !sessionKey || isGenerating
 
 	useEffect(() => {
-		const loadProstheses = async () => {
+		let isMounted = true
+
+		const loadExportSettings = async () => {
 			try {
+				if (!sessionKey) {
+					return
+				}
+
 				const data = await getAllProstheses()
+				const preferences = await loadExportPreferences(
+					sessionKey,
+					data.map((prosthesis) => prosthesis.id)
+				)
+				if (!isMounted) return
+
 				setProstheses(data)
-
-				setProsthesisSelections((current) => {
-					const next = { ...current }
-
-					for (const prosthesis of data) {
-						next[prosthesis.id] ??= {
-							incidents: false,
-							components: false,
-						}
-					}
-
-					return next
-				})
+				setGeneratedFile(null)
+				setFormat(preferences?.format ?? null)
+				setFromDate(preferences ? parseCalendarDate(preferences.fromDate) : null)
+				setToDate(preferences ? parseCalendarDate(preferences.toDate) : null)
+				setMedicalProfile(preferences?.medicalProfile ?? false)
+				setProsthesisSelections(
+					Object.fromEntries(
+						data.map((prosthesis) => [
+							prosthesis.id,
+							preferences?.prosthesisSelections[prosthesis.id] ?? {
+								incidents: false,
+								components: false,
+							},
+						])
+					)
+				)
 			} catch (error) {
-				console.error("Failed to load prostheses for export:", error)
+				console.error("Failed to load export settings:", error)
+				if (!isMounted) return
+				setProstheses([])
+				setGeneratedFile(null)
+				setFormat(null)
+				setFromDate(null)
+				setToDate(null)
+				setMedicalProfile(false)
+				setProsthesisSelections({})
+			} finally {
+				if (isMounted) setLoadedSessionKey(sessionKey)
 			}
 		}
 
-		void loadProstheses()
-	}, [])
+		void loadExportSettings()
+		return () => {
+			isMounted = false
+		}
+	}, [sessionKey])
 
-	const updateProsthesisSelection = (prosthesisId: string, key: keyof ProsthesisSelection) => {
+	const updateProsthesisSelection = (
+		prosthesisId: string,
+		key: keyof ProsthesisExportPreference
+	) => {
 		setGeneratedFile(null)
 
 		setProsthesisSelections((current) => ({
@@ -194,20 +234,9 @@ export default function ExportDataScreen() {
 			(selection) => selection.incidents || selection.components
 		)
 
-	const labels: ExportLabels = {
-		reportTitle: t("settings.export.reportTitle"),
-		generatedAt: t("settings.export.generatedAt"),
-		dateRange: t("settings.export.dateRange"),
-		medicalProfile: t("settings.export.medicalProfile"),
-		conditions: t("settings.export.conditions"),
-		medications: t("settings.export.medications"),
-		prostheses: t("settings.export.prostheses"),
-		components: t("settings.export.components"),
-		incidents: t("settings.export.incidents"),
-		noRows: t("settings.export.noRowsInSection"),
-	}
-
 	const handleGenerate = async () => {
+		if (!preferencesReady || !sessionKey) return
+
 		if (!format) {
 			Alert.alert(t("settings.export.validationTitle"), t("settings.export.selectFormatMessage"))
 			return
@@ -223,19 +252,11 @@ export default function ExportDataScreen() {
 			return
 		}
 
-		if (fromDate.getTime() > toDate.getTime()) {
+		if (fromDate.getTime() >= toDate.getTime()) {
 			Alert.alert(
 				t("settings.export.validationTitle"),
 				t("settings.export.invalidDateRangeMessage")
 			)
-			return
-		}
-
-		const today = new Date()
-		today.setHours(23, 59, 59, 999)
-
-		if (toDate.getTime() > today.getTime()) {
-			Alert.alert(t("settings.export.validationTitle"), t("settings.export.futureDateMessage"))
 			return
 		}
 
@@ -273,10 +294,21 @@ export default function ExportDataScreen() {
 				format,
 				exportData: structuredExport,
 				locale,
-				labels,
+				t: (key) => t(key as ParseKeys),
 			})
 
 			setGeneratedFile(file)
+			try {
+				await saveExportPreferences(sessionKey, {
+					format,
+					fromDate: serializeCalendarDate(fromDate),
+					toDate: serializeCalendarDate(toDate),
+					medicalProfile,
+					prosthesisSelections,
+				})
+			} catch (error) {
+				console.error("Could not save export preferences:", error)
+			}
 
 			const downloadResult = await downloadExportFile(file)
 
@@ -329,17 +361,9 @@ export default function ExportDataScreen() {
 	}
 
 	return (
-		<ThemedView colorName="bg_1" style={styles.screen}>
-			<ThemedHeader
-				tx="settings.export.title"
-				style={[styles.header, { backgroundColor: colors.bg_0 }]}
-			/>
-
-			<ScrollView
-				style={styles.scroll}
-				contentContainerStyle={styles.content}
-				showsVerticalScrollIndicator={false}
-			>
+		<ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+			<ThemedView colorName="bg_1" variant="background" style={{ paddingBottom: 20 }}>
+				<ThemedHeader tx="settings.export.title" />
 				<View>
 					<ThemedText
 						tx="settings.export.fileFormat"
@@ -352,6 +376,7 @@ export default function ExportDataScreen() {
 						selected={format === "pdf"}
 						titleTx="settings.export.pdfTitle"
 						descriptionTx="settings.export.pdfDescription"
+						disabled={controlsDisabled}
 						onPress={() => {
 							setFormat("pdf")
 							setGeneratedFile(null)
@@ -362,6 +387,7 @@ export default function ExportDataScreen() {
 						selected={format === "json"}
 						titleTx="settings.export.jsonTitle"
 						descriptionTx="settings.export.jsonDescription"
+						disabled={controlsDisabled}
 						onPress={() => {
 							setFormat("json")
 							setGeneratedFile(null)
@@ -397,6 +423,7 @@ export default function ExportDataScreen() {
 										<ThemedView
 											key={field}
 											onPress={() => setActiveDate(field)}
+											disabled={controlsDisabled}
 											borderColor="blue1"
 											colorName={isActive ? "blue2" : "bg_1"}
 											style={styles.dateButton}
@@ -424,6 +451,7 @@ export default function ExportDataScreen() {
 						<CheckRow
 							tx="settings.export.medicalProfile"
 							checked={medicalProfile}
+							disabled={controlsDisabled}
 							onPress={() => {
 								setMedicalProfile((value) => !value)
 								setGeneratedFile(null)
@@ -449,6 +477,7 @@ export default function ExportDataScreen() {
 									<CheckRow
 										tx="settings.export.incidents"
 										checked={selection.incidents}
+										disabled={controlsDisabled}
 										onPress={() => updateProsthesisSelection(prosthesis.id, "incidents")}
 										indented
 									/>
@@ -456,6 +485,7 @@ export default function ExportDataScreen() {
 									<CheckRow
 										tx="settings.export.components"
 										checked={selection.components}
+										disabled={controlsDisabled}
 										onPress={() => updateProsthesisSelection(prosthesis.id, "components")}
 										indented
 									/>
@@ -470,8 +500,8 @@ export default function ExportDataScreen() {
 						variant="wide"
 						colorName="blue2"
 						onPress={handleGenerate}
-						disabled={isGenerating}
-						style={[styles.generateButton, isGenerating && styles.buttonDisabled]}
+						disabled={controlsDisabled}
+						style={[styles.generateButton, controlsDisabled && styles.buttonDisabled]}
 						centerChild={
 							<ThemedText
 								tx={
@@ -491,8 +521,11 @@ export default function ExportDataScreen() {
 						colorName={generatedFile ? "bg_0" : "bg_2"}
 						borderColor="blue1"
 						onPress={handleShare}
-						disabled={!generatedFile || isSharing}
-						style={[styles.shareButton, (!generatedFile || isSharing) && styles.buttonDisabled]}
+						disabled={!generatedFile || !preferencesReady || isSharing}
+						style={[
+							styles.shareButton,
+							(!generatedFile || !preferencesReady || isSharing) && styles.buttonDisabled,
+						]}
 						centerChild={
 							<ThemedText
 								tx={isSharing ? "settings.export.sharing" : "settings.export.shareFile"}
@@ -503,7 +536,7 @@ export default function ExportDataScreen() {
 						}
 					/>
 				</View>
-			</ScrollView>
+			</ThemedView>
 
 			<DatePickerModal
 				key={activeDate ?? "closed"}
@@ -526,33 +559,13 @@ export default function ExportDataScreen() {
 					setGeneratedFile(null)
 				}}
 			/>
-		</ThemedView>
+		</ScrollView>
 	)
 }
 
 const styles = StyleSheet.create({
-	screen: {
-		flex: 1,
-		flexDirection: "column",
-		alignItems: "stretch",
-		justifyContent: "flex-start",
-		borderRadius: 0,
-	},
-	header: {
-		minHeight: 92,
-		justifyContent: "flex-end",
-		paddingBottom: 18,
-		borderRadius: 0,
-		elevation: 4,
-	},
 	scroll: {
 		flex: 1,
-	},
-	content: {
-		flexGrow: 1,
-		paddingHorizontal: "8%",
-		paddingTop: 30,
-		paddingBottom: 20,
 	},
 	sectionTitle: {
 		marginBottom: 16,

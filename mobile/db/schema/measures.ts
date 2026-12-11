@@ -8,6 +8,8 @@ export const measures = sqliteTable(
 
 		measuredAt: text("measured_at").notNull(),
 
+		note: text("note"),
+
 		side: text("side", { enum: ["left", "right"] }).notNull(),
 
 		limbType: text("limb_type", { enum: ["upper", "lower"] }).notNull(),

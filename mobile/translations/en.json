@@ -40,6 +40,7 @@
 		"add": "ADD",
 		"sourceTitle": "CHOOSE FILE SOURCE",
 		"renameTitle": "RENAME FILE",
+		"savedToProsthesis": "The file was saved and attached to the prosthesis.",
 		"camera": "Take a photo",
 		"cameraHint": "Open the system camera",
 		"gallery": "Choose from gallery",
@@ -160,12 +161,13 @@
 		"funding": "Funding",
 		"myFiles": "My files and photos",
 		"addMeasure": "Add measure",
+		"lastMeasurement": "Last measurement:",
 		"prostheticDaily": "OBJ: Daily prosthesis",
 		"lastStumpMeasurement": "Last stump measurement:",
 		"lastIncident": "Last incident:",
 		"todayAt": "Today, {{time}}",
 		"daysAgo": "{{count}} days ago",
-		"showFullHistory": "Show full history",
+		"showFullHistory": "Show full measurements history",
 		"switchToHighContrast": "Switch to high contrast 🌙",
 		"switchToLightTheme": "Switch to light theme ☀️",
 		"addProsthesis": "Add prosthesis",
@@ -193,7 +195,8 @@
 			"logoutCredentialsReadFailed": "We couldn't read your session data. Please try again.",
 			"logoutCleanupFailed": "We couldn't clear local data. You remain in the current session.",
 			"oauthAccountConflict": "An account with this email already exists. Sign in using your password.",
-			"facebookLimitedLogin": "Facebook login requires tracking permission. Enable it in Settings or use another sign-in method."
+			"facebookLimitedLogin": "Facebook login requires tracking permission. Enable it in Settings or use another sign-in method.",
+			"appleUnavailable": "Apple login is unavailable. Please try another sign-in method."
 		}
 	},
 	"common": {
@@ -212,7 +215,8 @@
 		"search": "Search..."
 	},
 	"time": {
-		"yesterday": "Yesterday"
+		"yesterday": "Yesterday",
+		"daysAgo": "days ago"
 	},
 	"recommendations": {
 		"title": "Recommendations",
@@ -408,6 +412,9 @@
 	"newProsthesis": {
 		"title": "New prosthesis",
 		"icon": "Icon",
+		"photoTitle": "PROSTHESIS PHOTO",
+		"removePhoto": "Remove photo",
+		"photoSaveError": "The prosthesis photo could not be saved. You can try again by editing it.",
 		"name": "Prosthesis name",
 		"namePlaceholder": "Enter name",
 		"selectLimb": "Select limb",
@@ -465,6 +472,7 @@
 		"saveChanges": "Save changes",
 		"measureNotFound": "This measurement no longer exists.",
 		"selectLimb": "Select limb",
+		"description": "Description",
 		"date": "Date",
 		"datePlaceholder": "Mm-dd-yyyy",
 		"time": "Time",
@@ -482,7 +490,7 @@
 		"removeLevelConfirmation": "Are you sure you want to remove level L{{level}}?",
 		"invalidMeasurementValue": "Enter a valid number.",
 		"missingMeasurement": "A measurement is missing.",
-		"invalidMeasurementForLevel": "Measurement L{{level}} has an invalid format.",
+		"invalidMeasurementForLevel": "Measurement L{{level}} is invalid.",
 		"futureMomentError": "The measurement time cannot be in the future.",
 		"saveSuccessTitle": "Measurement saved",
 		"saveSuccessMessage": "The measurement has been saved.",
@@ -576,7 +584,6 @@
 		"validation": {
 			"prosthesis": "Select the prosthesis related to the incident.",
 			"type": "Select the incident type.",
-			"description": "Enter an incident description.",
 			"intensity": "Set the problem intensity from 1 to 10.",
 			"point": "Mark the affected area on the diagram.",
 			"time": "Enter time in HH:MM format.",
@@ -803,11 +810,13 @@
 		"forgotPassword": "Forgot password?",
 		"reset": "Reset",
 		"continueGoogle": "Continue with Google",
-		"continueFacebook": "Continue with Facebook"
+		"continueFacebook": "Continue with Facebook",
+		"continueApple": "Continue with Apple"
 	},
 	"signup": {
 		"firstName": "First name",
 		"lastName": "Last name",
+		"lastNameOptional": "Last name (optional)",
 		"emailPlaceholder": "name@email.com",
 		"passwordPlaceholder": "Enter password",
 		"repeatPassword": "Confirm password",
@@ -823,7 +832,7 @@
 		},
 		"validation": {
 			"required": "Please fill in all required fields.",
-			"nameTooLong": "First and last name must be no longer than 255 characters.",
+			"nameTooLong": "Name must be no longer than 255 characters.",
 			"invalidEmail": "Enter a valid email address.",
 			"passwordMismatch": "Passwords must match.",
 			"passwordInvalid": "Password does not meet the security requirements."
@@ -989,7 +998,7 @@
 			"jsonTitle": "Raw Data (JSON)",
 			"jsonDescription": "A format supported by selected third-party applications.",
 			"dataRange": "DATA RANGE TO SHARE",
-			"dateRange": "Date range:",
+			"dateRange": "Date range",
 			"datePlaceholder": "Choose dates",
 			"medicalProfile": "My medical profile:",
 			"prosthesis": "My prosthesis:",
@@ -1010,7 +1019,7 @@
 			"selectFormatMessage": "Choose a file format.",
 			"selectDateRangeMessage": "Choose a date range to export.",
 			"selectDataTypeMessage": "Choose at least one data section to export.",
-			"invalidDateRangeMessage": "The start date cannot be later than the end date.",
+			"invalidDateRangeMessage": "The end date must be later than the start date.",
 			"emptyRangeTitle": "No data",
 			"emptyRangeMessage": "No data was found for the selected range and sections.",
 			"generateErrorTitle": "Could not generate the file",
@@ -1020,9 +1029,55 @@
 			"shareUnavailableMessage": "The system share sheet is not available on this device.",
 			"reportTitle": "My Prosthetics Data Report",
 			"generatedAt": "Generated",
+			"profile": "Activity level",
 			"noRowsInSection": "No data in this section.",
+			"fields": {
+				"patient": {
+					"name": "Patient"
+				},
+				"condition": {
+					"name": "Condition or allergy"
+				},
+				"medication": {
+					"name": "Medication",
+					"usage": "Usage"
+				},
+				"prosthesis": {
+					"name": "Name",
+					"side": "Side",
+					"limbType": "Limb",
+					"amputationLevel": "Amputation level",
+					"description": "Description",
+					"startedAt": "Start date",
+					"replacementDate": "Expected replacement date"
+				},
+				"component": {
+					"brandModel": "Brand and model",
+					"category": "Type",
+					"isFinal": "Socket type",
+					"isHistorical": "Status",
+					"assemblyDate": "Assembly date",
+					"warrantyEndDate": "Warranty end date",
+					"expectedExchangeDate": "Expected replacement date",
+					"description": "Description"
+				},
+				"incident": {
+					"component": "Component",
+					"type": "Incident type",
+					"intensity": "Pain intensity",
+					"activity": "Activity",
+					"description": "Description",
+					"occurredAt": "Date and time"
+				}
+			},
+			"values": {
+				"notGiven": "Not specified",
+				"boolean": {
+					"yes": "Yes",
+					"no": "No"
+				}
+			},
 			"csvDataType": "data_type",
-			"futureDateMessage": "Future dates cannot be exported.",
 			"prostheses": "Prostheses",
 			"conditions": "Conditions and allergies",
 			"medications": "Regular medications",

@@ -17,8 +17,9 @@ import {
 	getAccountProfile,
 } from "@/src/services/settingsAccountService"
 import type { AuthenticatedUser } from "@/src/services/authService"
-import AvatarIcon from "@/assets/icons/settings-avatar.svg"
-import EditIcon from "@/assets/icons/settings-edit.svg"
+
+import AvatarIcon from "@/assets/icons/torso.svg"
+import EditIcon from "@/assets/icons/pencil.svg"
 import CloudCheckIcon from "@/assets/icons/settings-cloud-check.svg"
 import CloudFailIcon from "@/assets/icons/settings-cloud-fail.svg"
 import ChevronRightIcon from "@/assets/icons/chevron-right.svg"
@@ -170,46 +171,53 @@ export default function AccountScreen() {
 					</ThemedView>
 				</View>
 			</Modal>
-			<View style={styles.headerContainer}>
-				<ThemedHeader tx="settings.account.title" />
-			</View>
 			<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-				<ThemedView colorName="bg_0" shadow style={styles.profileCard}>
-					<View style={[styles.avatar, { backgroundColor: colors.blue1 }]}>
-						<AvatarIcon color={colors.bg_0} width={27} height={27} />
-					</View>
-					<View style={styles.profileText}>
-						<ThemedText variant="H0" colorName="blue2" numberOfLines={2} style={styles.profileName}>
-							{profileName}
-						</ThemedText>
-						<ThemedText
-							variant="H3"
-							colorName="blue2"
-							numberOfLines={2}
-							style={styles.profileEmail}
+				<ThemedView colorName="bg_0" shadow style={styles.subHeader}>
+					<ThemedHeader tx="settings.account.title" />
+					<View style={styles.profileCard}>
+						<View style={[styles.avatar, { backgroundColor: colors.blue1 }]}>
+							<AvatarIcon color={colors.bg_0} width={27} height={27} />
+						</View>
+						<View style={styles.profileText}>
+							<ThemedText
+								variant="H0"
+								colorName="blue2"
+								numberOfLines={2}
+								style={styles.profileName}
+							>
+								{profileName}
+							</ThemedText>
+							<ThemedText
+								variant="H3"
+								colorName="blue2"
+								numberOfLines={2}
+								style={styles.profileEmail}
+							>
+								{profileEmail}
+							</ThemedText>
+						</View>
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel={t("settings.account.editProfile")}
+							onPress={() =>
+								Alert.alert(t("settings.common.unavailable"), t("settings.account.editNotReady"))
+							}
+							style={styles.editButton}
 						>
-							{profileEmail}
-						</ThemedText>
-					</View>
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel={t("settings.account.editProfile")}
-						onPress={() =>
-							Alert.alert(t("settings.common.unavailable"), t("settings.account.editNotReady"))
-						}
-						style={styles.editButton}
-					>
-						<EditIcon color={colors.magenta0} width={25} height={25} />
-					</Pressable>
-					<View style={styles.cloudStatus}>
-						<ThemedText variant="H4" colorName="blue2" style={styles.statusText}>
-							{showConnected ? t("settings.account.connected") : t("settings.account.notConnected")}
-						</ThemedText>
-						{showConnected ? (
-							<CloudCheckIcon color={colors.blue2} width={22} height={22} />
-						) : (
-							<CloudFailIcon color={colors.blue2} width={22} height={22} />
-						)}
+							<EditIcon color={colors.magenta0} width={25} height={25} />
+						</Pressable>
+						<View style={styles.cloudStatus}>
+							<ThemedText variant="H4" colorName="blue2" style={styles.statusText}>
+								{showConnected
+									? t("settings.account.connected")
+									: t("settings.account.notConnected")}
+							</ThemedText>
+							{showConnected ? (
+								<CloudCheckIcon color={colors.blue2} width={22} height={22} />
+							) : (
+								<CloudFailIcon color={colors.blue2} width={22} height={22} />
+							)}
+						</View>
 					</View>
 				</ThemedView>
 
@@ -323,20 +331,17 @@ const styles = StyleSheet.create({
 		justifyContent: "center",
 		alignItems: "center",
 	},
-	headerContainer: { paddingHorizontal: "8%" },
-	scrollContent: { paddingBottom: 48 },
+	scrollContent: { paddingBottom: 24 },
 	profileCard: {
-		marginTop: 0,
-		paddingHorizontal: "8%",
-		paddingTop: 27,
-		paddingBottom: 20,
-		borderTopLeftRadius: 16,
-		borderTopRightRadius: 16,
-		borderBottomLeftRadius: 16,
-		borderBottomRightRadius: 16,
 		flexDirection: "row",
 		alignItems: "flex-start",
 		flexWrap: "wrap",
+		paddingVertical: 20,
+	},
+	subHeader: {
+		paddingHorizontal: "8%",
+		borderBottomLeftRadius: 16,
+		borderBottomRightRadius: 16,
 	},
 	avatar: {
 		width: 54,

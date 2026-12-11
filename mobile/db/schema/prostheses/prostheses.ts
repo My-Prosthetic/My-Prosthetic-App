@@ -17,6 +17,8 @@ export const prostheses = sqliteTable("prostheses", {
 
 	description: text("description"),
 
+	imageRef: text("image_ref"),
+
 	startedAt: text("started_at"),
 
 	replacementDate: text("replacement_date"),

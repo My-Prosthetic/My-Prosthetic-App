@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext"
 import { useTheme } from "@/context/ThemeContext"
 import { createUser, getLatestUser } from "@/db/repositories/userRepository"
 import { captureFileAccess, saveManagedEntry } from "@/src/services/fileStorageService"
-import type { FileSource } from "@/src/services/filePickerService"
+import { pickManagedFile, type FileSource } from "@/src/services/filePickerService"
 import { useFilePicker } from "@/src/hooks/useFilePicker"
 import { validFileName, type FileContext, type PickedFile } from "@/src/utils/fileMetadata"
 import { ThemedInput } from "@/src/components/ThemedInput"
@@ -71,7 +71,10 @@ export const PendingFileAttachments = forwardRef<PendingFileAttachmentsHandle, o
 			if (picking.current || saving.current) return
 			picking.current = true
 			try {
-				const result = await pickFile(source, () => setSheet(null))
+				const result = await pickFile(
+					() => pickManagedFile(source),
+					() => setSheet(null)
+				)
 				if (!result) return
 				setPicked(result)
 				setFileName(result.name)

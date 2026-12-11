@@ -17,6 +17,10 @@ const LEGACY_OWNER = "local_legacy_owner_v1"
 const ACCOUNT_LAYOUT = "local_account_layout_v1"
 type AccountBinding = { key: string; tokenHash: string | null }
 
+function firstNameFromUserName(name: string): string {
+	return name.trim().match(/^\S+/u)?.[0] ?? ""
+}
+
 function userKey(user: AuthenticatedUser): string {
 	const id =
 		typeof user.id === "number"
@@ -95,7 +99,7 @@ export async function restoreLocalAccount(): Promise<{
 			await SecureStore.setItemAsync(ACTIVE_ACCOUNT, JSON.stringify({ key, tokenHash: hash }))
 			return {
 				status: "AUTHENTICATED" as const,
-				key: await openAccount(key, profile.name.trim().split(/\s+/)[0]),
+				key: await openAccount(key, firstNameFromUserName(profile.name)),
 			}
 		}
 		if (guest) {
@@ -123,7 +127,7 @@ export function loginLocalAccount(token: string, user: AuthenticatedUser): Promi
 		await SecureStore.setItemAsync("auth_token", token)
 		await SecureStore.setItemAsync(ACTIVE_ACCOUNT, JSON.stringify({ key, tokenHash: hash }))
 		await SecureStore.deleteItemAsync("is_guest")
-		return openAccount(key, user.name.trim().split(/\s+/)[0])
+		return openAccount(key, firstNameFromUserName(user.name))
 	})
 }
 

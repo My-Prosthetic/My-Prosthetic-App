@@ -108,6 +108,15 @@ export async function getIncidentById(id: string): Promise<Incident | null> {
 	return incident ?? null
 }
 
+export async function getLatestIncident(): Promise<Incident | null> {
+	const incident = await db.query.incidents.findFirst({
+		where: (fields, { isNull }) => isNull(fields.deletedAt),
+		orderBy: (fields, { desc }) => [desc(fields.occurredAt), desc(fields.id)],
+	})
+
+	return incident ?? null
+}
+
 export async function updateIncident(
 	id: string,
 	input: CreateIncidentInput
