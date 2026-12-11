@@ -72,6 +72,7 @@
 		"web": "expo start --web",
 		"lint": "eslint .",
 		"test:files": "node --test --test-isolation=none tests/fileStorage.test.cjs",
+		"test:auth": "node --test --test-isolation=none tests/authSession.test.cjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check ."
 	},

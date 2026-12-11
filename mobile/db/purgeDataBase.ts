@@ -1,5 +1,7 @@
-import { withFileSessionTransition } from "@/src/services/fileStorageService"
-import { expoDb } from "./client"
+import * as SecureStore from "expo-secure-store"
+import { getAccountDatabase } from "./client"
+import { initializeDatabase } from "./initialize"
+import type { LocalDatabase } from "./client"
 
 const PRESERVED_TABLES = new Set(["__drizzle_migrations", "android_metadata"])
 
@@ -10,17 +12,19 @@ const PARTIAL_PURGE: Record<string, string> = {
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`
 
-async function getUserTables(): Promise<string[]> {
+async function getUserTables(expoDb: LocalDatabase["expoDb"]): Promise<string[]> {
 	const rows = await expoDb.getAllAsync<{ name: string }>(
 		`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';`
 	)
 	return rows.map((row) => row.name).filter((name) => !PRESERVED_TABLES.has(name))
 }
 
-export async function purgeDatabase(
-	clearCredentials: () => Promise<void> = async () => {}
-): Promise<void> {
-	const tables = await getUserTables()
+export async function purgeDatabase(accountKey: string): Promise<void> {
+	const legacyOwner = await SecureStore.getItemAsync("local_legacy_owner_v1")
+	const database = getAccountDatabase(accountKey, legacyOwner === accountKey)
+	await initializeDatabase(database)
+	const { expoDb } = database
+	const tables = await getUserTables(expoDb)
 
 	await expoDb.execAsync("PRAGMA foreign_keys = OFF;")
 
@@ -37,6 +41,4 @@ export async function purgeDatabase(
 	} finally {
 		await expoDb.execAsync("PRAGMA foreign_keys = ON;")
 	}
-
-	return withFileSessionTransition(clearCredentials)
 }

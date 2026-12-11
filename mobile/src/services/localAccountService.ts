@@ -58,11 +58,19 @@ async function readBinding(): Promise<AccountBinding | null> {
 	return null
 }
 
-async function openAccount(key: string, name?: string) {
+async function openAccount(key: string, name?: string, token?: string) {
 	const legacyOwner = await SecureStore.getItemAsync(LEGACY_OWNER)
 	const database = getAccountDatabase(key, legacyOwner === key)
 	await initializeDatabase(database)
 	const existing = database.db.select().from(users).orderBy(desc(users.id)).get()
+	if (token && !existing?.name.trim()) {
+		try {
+			const profile = await authService.profile(token)
+			if (userKey(profile) === key) name = profile.name.trim().split(/\s+/)[0]
+		} catch (error) {
+			console.warn("Could not recover the local account name; continuing offline:", error)
+		}
+	}
 	if (!existing)
 		database.db
 			.insert(users)
@@ -89,7 +97,10 @@ export async function restoreLocalAccount(): Promise<{
 		if (token) {
 			const hash = await tokenHash(token)
 			if (binding && binding.key !== "guest" && binding.tokenHash === hash) {
-				return { status: "AUTHENTICATED" as const, key: await openAccount(binding.key) }
+				return {
+					status: "AUTHENTICATED" as const,
+					key: await openAccount(binding.key, undefined, token),
+				}
 			}
 			const profile = await authService.profile(token)
 			const key = userKey(profile)
@@ -146,8 +157,16 @@ export function loginLocalGuest(): Promise<string> {
 	})
 }
 
-export async function clearLocalCredentials(): Promise<void> {
+export async function clearLocalCredentials(expectedAccountKey?: string): Promise<boolean> {
+	if (expectedAccountKey !== undefined) {
+		const binding = await readBinding()
+		if (binding && binding.key !== expectedAccountKey) return false
+		const token = await SecureStore.getItemAsync("auth_token")
+		if (token && (!binding || binding.tokenHash !== (await tokenHash(token)))) return false
+		if (!binding && (await SecureStore.getItemAsync("is_guest"))) return false
+	}
 	await SecureStore.deleteItemAsync("auth_token")
 	await SecureStore.deleteItemAsync("is_guest")
 	await SecureStore.deleteItemAsync(ACTIVE_ACCOUNT)
+	return true
 }
