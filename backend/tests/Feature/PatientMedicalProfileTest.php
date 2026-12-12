@@ -203,4 +203,71 @@ class PatientMedicalProfileTest extends TestCase
 
         $this->getJson($this->url)->assertOk()->assertJsonPath('data.k_level', 'K3');
     }
+
+    // Authorization: one condition fails at a time
+
+    public function test_share_on_a_non_patient_target_gets_403(): void
+    {
+        // The share is valid and includes medical history, so the only failing
+        // condition is that the target user is a prosthetist, not a patient.
+        $otherProsthetist = User::factory()->prosthetist()->create();
+        MedicalProfile::factory()->for($otherProsthetist, 'patient')->create();
+        $this->share($otherProsthetist, $this->prosthetist);
+        Sanctum::actingAs($this->prosthetist);
+
+        $this->getJson("/api/patients/{$otherProsthetist->id}/medical-profile")
+            ->assertForbidden();
+    }
+
+    public function test_narrowing_a_share_takes_effect_on_the_next_request(): void
+    {
+        $share = $this->share($this->patient, $this->prosthetist);
+        Sanctum::actingAs($this->prosthetist);
+        $this->getJson($this->url)->assertOk();
+
+        $share->update(['permissions' => new SharePermissions(medicalHistory: false)]);
+
+        $this->getJson($this->url)->assertForbidden();
+    }
+
+    // Data: isolation and empty states
+
+    public function test_response_contains_only_the_requested_patients_data(): void
+    {
+        $other = User::factory()->create();
+        $otherProfile = MedicalProfile::factory()
+            ->for($other, 'patient')
+            ->create(['k_level' => KLevel::K1]);
+        Condition::factory()->for($otherProfile)->create(['name' => 'Penicillin allergy']);
+        Medication::factory()->for($otherProfile)->create([
+            'name' => 'Ramipril 5 mg',
+            'usage' => 'Hypertension',
+        ]);
+
+        // Shared with the same prosthetist, so only the query scoping separates them.
+        $this->share($other, $this->prosthetist);
+        $this->actAsSharedProsthetist();
+
+        $this->getJson($this->url)
+            ->assertOk()
+            ->assertJsonPath('data.id', $this->profile->id)
+            ->assertJsonPath('data.k_level', 'K3')
+            ->assertJsonCount(1, 'data.conditions')
+            ->assertJsonCount(1, 'data.medications')
+            ->assertJsonMissing(['name' => 'Penicillin allergy'])
+            ->assertJsonMissing(['name' => 'Ramipril 5 mg']);
+    }
+
+    public function test_profile_without_conditions_or_medications_returns_empty_lists(): void
+    {
+        $empty = User::factory()->create();
+        MedicalProfile::factory()->for($empty, 'patient')->create(['k_level' => KLevel::K2]);
+        $this->share($empty, $this->prosthetist);
+        Sanctum::actingAs($this->prosthetist);
+
+        $this->getJson("/api/patients/{$empty->id}/medical-profile")
+            ->assertOk()
+            ->assertJsonPath('data.conditions', [])
+            ->assertJsonPath('data.medications', []);
+    }
 }
