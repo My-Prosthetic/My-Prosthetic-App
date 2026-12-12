@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ComponentType;
+use App\Models\Concerns\Syncable;
 use Database\Factories\ComponentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +37,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Component extends Model
 {
     /** @use HasFactory<ComponentFactory> */
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes, Syncable;
 
     public $incrementing = false;
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\PatientProsthesisController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SpecialistNoteController;
 use App\Http\Controllers\SpecialistSearchController;
+use App\Http\Controllers\SyncController;
 use App\Http\Controllers\WalletEntryController;
 use App\Models\SpecialistNote;
 use App\Models\WalletEntry;
@@ -62,6 +63,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/specialists/search', SpecialistSearchController::class)
         ->middleware('throttle:specialist-search')
         ->name('specialists.search');
+    Route::post('/sync', SyncController::class)
+        ->middleware('throttle:sync')
+        ->name('sync');
     Route::get('/shares', [ShareController::class, 'index'])->name('shares.index');
     Route::post('/shares', [ShareController::class, 'store'])->name('shares.store');
     Route::put('/shares/{specialist}', [ShareController::class, 'update'])
