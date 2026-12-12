@@ -72,6 +72,7 @@
 	},
 	"private": true,
 	"overrides": {
-		"terser": "^5.51.3"
+		"terser": "^5.51.3",
+		"css-what": "^8.1.0"
 	}
 }
