@@ -3,7 +3,7 @@
 initial:
 	composer install --no-interaction --prefer-dist
 	@[ -f .env ] || cp .env.example .env
-	php artisan key:generate --ansi
+	php scripts/ensure-app-key.php
 
 ci: test analyse lint
 

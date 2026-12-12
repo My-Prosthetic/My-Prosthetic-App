@@ -29,10 +29,6 @@ Route::post('/oauth/login', [OAuthController::class, 'login'])
     ->middleware('throttle:auth')
     ->name('auth.oauth-login');
 
-Route::post('/web/login', [AuthController::class, 'webLogin'])
-    ->middleware('throttle:auth')
-    ->name('auth.web-login');
-
 Route::post('/password-reset/request', [PasswordResetOtpController::class, 'requestCode'])
     ->middleware('throttle:password-reset-request')
     ->name('password-reset.request');
@@ -52,7 +48,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->middleware('throttle:auth')
         ->name('account.destroy');
     Route::post('/logout', [AuthController::class, 'mobileLogout'])->name('auth.mobile-logout');
-    Route::post('/web/logout', [AuthController::class, 'webLogout'])->name('auth.web-logout');
     Route::get('/wallet-entries', [WalletEntryController::class, 'index'])
         ->can('viewAny', WalletEntry::class)
         ->name('wallet-entries.index');

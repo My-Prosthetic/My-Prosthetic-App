@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'email', 'password', 'role', 'first_name', 'last_name', 'medical_specialization', 'nip'])]
 #[Hidden(['password', 'remember_token'])]
 /**
  * @property string $id

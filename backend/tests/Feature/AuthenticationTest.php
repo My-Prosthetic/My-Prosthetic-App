@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -246,6 +247,7 @@ class AuthenticationTest extends TestCase
     public function test_stateful_web_login_requires_a_csrf_token(): void
     {
         config(['sanctum.middleware.validate_csrf_token' => EnforcedCsrfToken::class]);
+        $this->app->bind(PreventRequestForgery::class, EnforcedCsrfToken::class);
 
         $specialist = User::factory()->prosthetist()->create([
             'email' => 'csrf-specialist@example.com',
