@@ -22,7 +22,7 @@ class UserPolicy
     }
 
     // middleware for checkign whether prosthetist can acces patient's data
-    public function viewMedicalprofile(User $actor, User $patient): bool
+    public function viewMedicalProfile(User $actor, User $patient): bool
     {
         if (! $this->viewRecords($actor, $patient)) {
             return false;
