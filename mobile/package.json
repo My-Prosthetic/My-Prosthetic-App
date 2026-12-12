@@ -55,6 +55,7 @@
 		"eslint-config-expo": "~57.0.1",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-react-native": "^5.0.0",
+		"minimatch": "^11.0.12",
 		"prettier": "^3.9.9",
 		"react-native-svg-transformer": "^1.5.3",
 		"typescript": "~6.0.3"
