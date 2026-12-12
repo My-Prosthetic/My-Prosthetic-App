@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store"
-import { getAccountDatabase } from "./client"
+import { accountDatabaseExists, closeDatabase, getAccountDatabase, LEGACY_OWNER } from "./client"
 import { initializeDatabase } from "./initialize"
 import type { LocalDatabase } from "./client"
 
@@ -20,25 +20,29 @@ async function getUserTables(expoDb: LocalDatabase["expoDb"]): Promise<string[]>
 }
 
 export async function purgeDatabase(accountKey: string): Promise<void> {
-	const legacyOwner = await SecureStore.getItemAsync("local_legacy_owner_v1")
-	const database = getAccountDatabase(accountKey, legacyOwner === accountKey)
-	await initializeDatabase(database)
-	const { expoDb } = database
-	const tables = await getUserTables(expoDb)
-
-	await expoDb.execAsync("PRAGMA foreign_keys = OFF;")
-
+	const legacyOwner = await SecureStore.getItemAsync(LEGACY_OWNER)
+	const legacy = legacyOwner === accountKey
+	if (!accountDatabaseExists(accountKey, legacy)) return
+	const database = getAccountDatabase(accountKey, legacy)
 	try {
-		await expoDb.withTransactionAsync(async () => {
-			for (const table of tables) {
-				const where = PARTIAL_PURGE[table]
-				const sql = where
-					? `DELETE FROM ${quote(table)} WHERE ${where};`
-					: `DELETE FROM ${quote(table)};`
-				await expoDb.execAsync(sql)
-			}
-		})
+		await initializeDatabase(database)
+		const { expoDb } = database
+		const tables = await getUserTables(expoDb)
+		await expoDb.execAsync("PRAGMA foreign_keys = OFF;")
+		try {
+			await expoDb.withTransactionAsync(async () => {
+				for (const table of tables) {
+					const where = PARTIAL_PURGE[table]
+					const sql = where
+						? `DELETE FROM ${quote(table)} WHERE ${where};`
+						: `DELETE FROM ${quote(table)};`
+					await expoDb.execAsync(sql)
+				}
+			})
+		} finally {
+			await expoDb.execAsync("PRAGMA foreign_keys = ON;")
+		}
 	} finally {
-		await expoDb.execAsync("PRAGMA foreign_keys = ON;")
+		closeDatabase(database)
 	}
 }

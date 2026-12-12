@@ -188,7 +188,7 @@ test("removing imported media preserves incident originals and prevents reimport
 	h.restart()
 	h.client.activateDatabaseSession(
 		"user_00000000-0000-4000-8000-000000000001",
-		h.client.legacyDatabase
+		h.client.getLegacyDatabase()
 	)
 	assert.deepEqual(await h.service.listManagedFiles(h.access), [])
 	await h.service.saveManagedEntry(
@@ -364,7 +364,7 @@ test("logout preserves rows and files, and rejects queued or stale operations", 
 	)
 	h.client.activateDatabaseSession(
 		"user_00000000-0000-4000-8000-000000000001",
-		h.client.legacyDatabase
+		h.client.getLegacyDatabase()
 	)
 	await assert.rejects(h.service.listManagedFiles(access), { code: "context" })
 	assert.equal((await h.service.listManagedFiles(h.access)).length, 1)

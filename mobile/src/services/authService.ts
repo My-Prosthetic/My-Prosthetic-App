@@ -166,8 +166,9 @@ async function logout(): Promise<void> {
 	}
 }
 
-async function profile(token: string): Promise<AuthenticatedUser> {
+async function profile(token: string, timeout?: number): Promise<AuthenticatedUser> {
 	const response = await apiClient.get<{ data: AuthenticatedUser }>("/profile", {
+		timeout,
 		headers: { Authorization: `Bearer ${token}` },
 	})
 	return response.data.data

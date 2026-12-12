@@ -158,27 +158,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		if (!isAccountKey(accountKey) || accountKey === "guest") {
 			throw new Error("No authenticated local account to delete")
 		}
-		setStatus("INITIALIZING")
-		setSessionKey(null)
-		await withFileSessionTransition(async () => {
-			let markerError: unknown = null
-			try {
-				await Storage.setItem(DELETED_ACCOUNT_CLEANUP_KEY, accountKey)
-			} catch (error) {
-				markerError = error
-				console.error("Could not persist account deletion cleanup marker:", error)
-			}
-			let cleanupError: unknown = null
-			try {
+		try {
+			setStatus("INITIALIZING")
+			setSessionKey(null)
+			await withFileSessionTransition(async () => {
+				let markerError: unknown = null
+				try {
+					await Storage.setItem(DELETED_ACCOUNT_CLEANUP_KEY, accountKey)
+				} catch (error) {
+					markerError = error
+					console.error("Could not persist account deletion cleanup marker:", error)
+				}
 				await finishDeletedAccountCleanup(accountKey)
-			} catch (error) {
-				cleanupError = error
-				console.error("Local cleanup after account deletion was incomplete:", error)
-			}
+				if (markerError) console.warn("Local cleanup succeeded despite marker write failure")
+			})
+		} catch (error) {
+			console.error("Local cleanup after account deletion was incomplete:", error)
+			throw error
+		} finally {
+			setSessionKey(null)
 			setStatus("UNAUTHENTICATED")
-			if (cleanupError) throw cleanupError
-			if (markerError) console.warn("Local cleanup succeeded despite marker write failure")
-		})
+		}
 	}
 
 	return (

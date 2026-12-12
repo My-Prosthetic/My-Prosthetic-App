@@ -163,11 +163,14 @@ test("permanent account A cleanup removes A records and custom catalog while pre
 	assert.equal(h.secure.has("auth_token"), false)
 	assert.equal(h.kv.has(CLEANUP), false)
 	assert.equal(h.kv.has(PREFERENCES), false)
-	assert.equal(databaseA.prepare("SELECT count(*) AS n FROM users").get().n, 0)
-	assert.equal(databaseA.prepare("SELECT count(*) AS n FROM file_entries").get().n, 0)
-	assert.equal(databaseA.prepare("SELECT count(*) AS n FROM brands WHERE is_custom=1").get().n, 0)
-	assert.ok(databaseA.prepare("SELECT count(*) AS n FROM brands WHERE is_custom=0").get().n > 0)
-	assert.equal(databaseA.prepare("PRAGMA foreign_keys").get().foreign_keys, 1)
+	assert.throws(() => databaseA.prepare("SELECT 1"), /not open/)
+	const reopened = h.client.getAccountDatabase("user_37", false).expoDb.__testSql
+	assert.notEqual(reopened, databaseA)
+	assert.equal(reopened.prepare("SELECT count(*) AS n FROM users").get().n, 0)
+	assert.equal(reopened.prepare("SELECT count(*) AS n FROM file_entries").get().n, 0)
+	assert.equal(reopened.prepare("SELECT count(*) AS n FROM brands WHERE is_custom=1").get().n, 0)
+	assert.ok(reopened.prepare("SELECT count(*) AS n FROM brands WHERE is_custom=0").get().n > 0)
+	assert.equal(reopened.prepare("PRAGMA foreign_keys").get().foreign_keys, 1)
 	assert.deepEqual(snapshot(databaseB), beforeB)
 	assertBytes(h, rowsB)
 	await assert.rejects(h.service.listManagedFiles(accessA), { code: "context" })
@@ -182,7 +185,7 @@ for (const staleBinding of [false, true]) {
 		h.secure.set("auth_token", "legacy-A")
 		h.profiles.set("legacy-A", user(37))
 		let auth = await h.mountAuth()
-		const databaseA = h.sql
+		let databaseA = h.sql
 		const bindingA = h.secure.get("local_active_account_v1")
 		assert.equal(h.client.getDatabaseSession().database.name, "prosthetic-app.db")
 		databaseA.exec(`
@@ -229,6 +232,8 @@ for (const staleBinding of [false, true]) {
 		assert.equal(h.kv.get(PREFERENCES), "B preferences")
 		assert.deepEqual(snapshot(h.sql), beforeB)
 		assertBytes(h, rowsB)
+		assert.throws(() => databaseA.prepare("SELECT 1"), /not open/)
+		databaseA = h.client.getLegacyDatabase().expoDb.__testSql
 		assert.equal(databaseA.prepare("SELECT count(*) AS n FROM components").get().n, 0)
 		for (const table of ["users", "prostheses", "file_entries"])
 			assert.equal(databaseA.prepare(`SELECT count(*) AS n FROM ${table}`).get().n, 0)
@@ -243,3 +248,56 @@ for (const staleBinding of [false, true]) {
 		assert.equal(h.kv.has(CLEANUP), false)
 	})
 }
+
+test("failed deletion cleanup exits INITIALIZING, closes the database and preserves its retry marker", async (t) => {
+	const h = harness(t)
+	const auth = await h.mountAuth()
+	await auth.value.loginWithToken("token-A", user(37))
+	const database = h.sql
+	h.faults.purge = true
+	await assert.rejects(auth.value.closeDeletedAccountSession(), /Injected SQLite purge failure/)
+	assert.equal(auth.value.status, "UNAUTHENTICATED")
+	assert.equal(auth.value.sessionKey, null)
+	assert.equal(h.client.getDatabaseSession(), null)
+	assert.equal(h.kv.get(CLEANUP), "user_37")
+	assert.throws(() => database.prepare("SELECT 1"), /not open/)
+	h.faults.purge = false
+	assert.equal(await auth.value.loginWithToken("token-B", user(38)), true)
+	assert.equal(h.kv.has(CLEANUP), false)
+})
+
+test("purge skips missing account and legacy databases and preserves the active account", async (t) => {
+	const h = harness(t)
+	const auth = await h.mountAuth()
+	await auth.value.loginWithToken("token-B", user(38))
+	const session = h.client.getDatabaseSession()
+	const before = snapshot(h.sql)
+	const { purgeDatabase } = h.load("db/purgeDataBase.ts")
+	await purgeDatabase("user_37")
+	assert.equal(fs.existsSync(path.join(h.root, "account-user_37.db")), false)
+	h.secure.set(h.client.LEGACY_OWNER, "user_37")
+	h.client.closeDatabase(h.client.getLegacyDatabase())
+	const legacyFile = path.join(h.root, "prosthetic-app.db")
+	fs.unlinkSync(legacyFile)
+	await purgeDatabase("user_37")
+	assert.equal(fs.existsSync(legacyFile), false)
+	assert.equal(h.client.getDatabaseSession(), session)
+	assert.deepEqual(snapshot(h.sql), before)
+})
+
+test("a profile timeout preserves offline session restoration", async (t) => {
+	const h = harness(t)
+	const accounts = h.load("src/services/localAccountService.ts")
+	await accounts.loginLocalAccount("token-A", user(37, ""))
+	let timeout
+	h.api.profileRequest = async (config) => {
+		timeout = config.timeout
+		throw new Error("timeout of 5000ms exceeded")
+	}
+	assert.deepEqual(await accounts.restoreLocalAccount(), {
+		status: "AUTHENTICATED",
+		key: "user_37",
+	})
+	assert.equal(timeout, 5000)
+	assert.equal(h.sql.prepare("SELECT name FROM users").get().name, "")
+})

@@ -5,7 +5,8 @@ import {
 	activateDatabaseSession,
 	getAccountDatabase,
 	isAccountKey,
-	legacyDatabase,
+	getLegacyDatabase,
+	LEGACY_OWNER,
 } from "@/db/client"
 import { initializeDatabase } from "@/db/initialize"
 import { users } from "@/db/schema/users"
@@ -13,7 +14,6 @@ import { withFileSessionTransition } from "./fileStorageService"
 import { authService, type AuthenticatedUser } from "./authService"
 
 const ACTIVE_ACCOUNT = "local_active_account_v1"
-const LEGACY_OWNER = "local_legacy_owner_v1"
 const ACCOUNT_LAYOUT = "local_account_layout_v1"
 type AccountBinding = { key: string; tokenHash: string | null }
 
@@ -61,7 +61,7 @@ async function openAccount(key: string, name?: string, token?: string) {
 	const existing = database.db.select().from(users).orderBy(desc(users.id)).get()
 	if (token && !existing?.name.trim()) {
 		try {
-			const profile = await authService.profile(token)
+			const profile = await authService.profile(token, 5000)
 			if (userKey(profile) === key) name = profile.name.trim().split(/\s+/)[0]
 		} catch (error) {
 			console.warn("Could not recover the local account name; continuing offline:", error)
@@ -82,7 +82,7 @@ export async function restoreLocalAccount(): Promise<{
 	status: "AUTHENTICATED" | "GUEST" | "UNAUTHENTICATED"
 	key: string | null
 }> {
-	await initializeDatabase(legacyDatabase)
+	await initializeDatabase(getLegacyDatabase())
 	return withFileSessionTransition(async () => {
 		const token = await SecureStore.getItemAsync("auth_token")
 		const guest = (await SecureStore.getItemAsync("is_guest")) === "true"

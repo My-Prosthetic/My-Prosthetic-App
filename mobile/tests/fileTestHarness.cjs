@@ -100,9 +100,17 @@ function harness(t) {
 		const sql = new DatabaseSync(path.join(root, name), { enableDoubleQuotedStringLiterals: true })
 		const adapter = {
 			__testSql: sql,
+			closeSync() {
+				sql.close()
+				connections.delete(name)
+			},
 			execSync: (query) => sql.exec(query),
 			getAllAsync: async (query) => sql.prepare(query).all(),
-			execAsync: async (query) => sql.exec(query),
+			execAsync: async (query) => {
+				if (faults.purge && query.startsWith("DELETE FROM"))
+					throw new Error("Injected SQLite purge failure")
+				return sql.exec(query)
+			},
 			async withTransactionAsync(action) {
 				sql.exec("BEGIN")
 				try {
@@ -177,7 +185,10 @@ function harness(t) {
 			Alert: { alert() {} },
 		},
 		"drizzle-orm/expo-sqlite": { drizzle },
-		"expo-sqlite": { openDatabaseSync: (name) => connection(name).adapter },
+		"expo-sqlite": {
+			defaultDatabaseDirectory: root,
+			openDatabaseSync: (name) => connection(name).adapter,
+		},
 		"expo-sqlite/kv-store": {
 			__esModule: true,
 			default: {
@@ -266,6 +277,7 @@ function harness(t) {
 				get: async (url, config) => {
 					const token = config.headers.Authorization.replace("Bearer ", "")
 					api.calls.push([url, token])
+					if (api.profileRequest) return api.profileRequest(config)
 					if (!profiles.has(token)) throw new Error("Injected profile lookup failure")
 					return { data: { data: profiles.get(token) } }
 				},
@@ -325,7 +337,7 @@ function harness(t) {
 		return module.exports
 	}
 	let client = load("db/client.ts")
-	const sql = client.expoDb.__testSql
+	const sql = client.getLegacyDatabase().expoDb.__testSql
 	const journal = JSON.parse(fs.readFileSync("drizzle/meta/_journal.json", "utf8"))
 	for (const entry of journal.entries) sql.exec(fs.readFileSync(`drizzle/${entry.tag}.sql`, "utf8"))
 	sql.exec(
@@ -340,7 +352,10 @@ function harness(t) {
 		INSERT INTO brands(id,name) VALUES('b1','Brand');
 		INSERT INTO models(id,brand_id,name,type) VALUES('m1','b1','Model','socket');
 		INSERT INTO components(id,prosthesis_id,model_id,assembly_date,created_at,updated_at) VALUES('c1','p1','m1','2026-01-01','2026-01-01','2026-01-01');`)
-	client.activateDatabaseSession("user_00000000-0000-4000-8000-000000000001", client.legacyDatabase)
+	client.activateDatabaseSession(
+		"user_00000000-0000-4000-8000-000000000001",
+		client.getLegacyDatabase()
+	)
 	const metadata = load("src/utils/fileMetadata.ts")
 	const source = path.join(root, "source.pdf")
 	fs.writeFileSync(source, "complete source file")
