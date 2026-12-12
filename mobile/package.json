@@ -86,6 +86,9 @@
 		},
 		"react-native": {
 			"ws": "^7.5.14"
+		},
+		"query-string": {
+			"decode-uri-component": "^0.5.1"
 		}
 	}
 }
