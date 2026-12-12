@@ -20,4 +20,15 @@ class UserPolicy
         return $actor->is($patient)
             || ($actor->role === UserRole::PROSTHETIST && $actor->receivedShareFrom($patient) !== null);
     }
+
+    // middleware for checkign whether prosthetist can acces patient's data
+    public function viewMedicalprofile(User $actor, User $patient): bool
+    {
+        if (! $this->viewRecords($actor, $patient)) {
+            return false;
+        }
+
+        return $actor->is($patient)
+            || $actor->receivedShareFrom($patient)?->permissions?->medicalHistory === true;
+    }
 }
