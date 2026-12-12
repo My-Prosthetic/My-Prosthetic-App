@@ -138,6 +138,18 @@ input {
 	border-top-left-radius: 9.17vw;
 	padding: 8vh 4vw;
 }
+.language-select {
+	position: absolute;
+	top: 16px;
+	right: 24px;
+	border: 1px solid var(--blue-light);
+	border-radius: 999px;
+	padding: 4px 10px;
+	color: var(--blue);
+	background: var(--paper);
+	font: inherit;
+	font-size: 13px;
+}
 .auth-card {
 	width: min(100%, 36.12vw);
 	background: var(--paper);
@@ -446,6 +458,9 @@ h1 {
 	}
 }
 @media (max-width: 700px) {
+	.language-select {
+		top: 4px;
+	}
 	.brand-logo,
 	.brand-content,
 	.landing-card {

@@ -40,7 +40,7 @@ class WebRegisterRequest extends FormRequest
                     $sum += $weight * (int) $value[$index];
                 }
                 if ($sum % 11 !== (int) $value[9]) {
-                    $fail('NIP ma nieprawidłową sumę kontrolną.');
+                    $fail(__('web_auth.validation.nip_checksum'));
                 }
             }],
             'password' => [...PasswordRules::new(), 'regex:/[A-Z]/', 'regex:/[a-z]/', 'regex:/[0-9]/'],
@@ -52,31 +52,28 @@ class WebRegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'required' => 'Uzupełnij to pole.',
-            'string' => 'Podaj wartość tekstową.',
-            'max.string' => 'Wpisz maksymalnie :max znaków.',
-            'email.email' => 'Podaj prawidłowy adres email.',
-            'email.unique' => 'Konto z tym adresem email już istnieje.',
-            'nip.regex' => 'NIP musi zawierać 10 cyfr.',
-            'password.min' => 'Hasło musi mieć co najmniej :min znaków.',
-            'password.mixed' => 'Hasło musi zawierać małą i wielką literę.',
-            'password.numbers' => 'Hasło musi zawierać co najmniej jedną cyfrę.',
-            'password.regex' => 'Hasło musi zawierać litery A–Z i a–z, cyfrę oraz znak specjalny.',
-            'password.confirmed' => 'Hasła muszą być takie same.',
-            'role.prohibited' => 'Nie można wybrać roli konta.',
+            'required' => __('web_auth.validation.required'),
+            'string' => __('web_auth.validation.string'),
+            'max' => __('web_auth.validation.max'),
+            'email.email' => __('web_auth.validation.email'),
+            'email.unique' => __('web_auth.account_exists'),
+            'nip.regex' => __('web_auth.validation.nip_format'),
+            'password.min' => __('web_auth.validation.password_min'),
+            'password.mixed' => __('web_auth.validation.password_mixed'),
+            'password.numbers' => __('web_auth.validation.password_numbers'),
+            'password.regex' => __('web_auth.validation.password_pattern'),
+            'password.confirmed' => __('web_auth.validation.password_confirmed'),
+            'role.prohibited' => __('web_auth.validation.role'),
         ];
     }
 
     protected function failedValidation(Validator $validator): void
     {
-        if (isset($validator->failed()['email']['Unique'])) {
-            throw new HttpResponseException(response()->json([
-                'message' => 'An account with this email already exists.',
-                'code' => 'account_exists',
-                'errors' => $validator->errors(),
-            ], 422));
-        }
-
-        parent::failedValidation($validator);
+        $accountExists = isset($validator->failed()['email']['Unique']);
+        throw new HttpResponseException(response()->json([
+            'message' => __($accountExists ? 'web_auth.account_exists' : 'web_auth.validation_failed'),
+            ...($accountExists ? ['code' => 'account_exists'] : []),
+            'errors' => $validator->errors(),
+        ], 422));
     }
 }

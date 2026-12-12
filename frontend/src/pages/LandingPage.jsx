@@ -1,22 +1,24 @@
 import { Link } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 export function LandingPage() {
+	const { t } = useTranslation()
 	return (
-		<section className="auth-card landing-card" aria-label="Panel protetyka">
+		<section className="auth-card landing-card" aria-label={t("landing.label")}>
 			<Link className="btn app-button landing-button" to="/login">
-				ZALOGUJ
+				{t("login.logIn").toUpperCase()}
 			</Link>
 			<Link className="btn app-button landing-button" to="/register">
-				UTWÓRZ KONTO
+				{t("login.createAccount").toUpperCase()}
 			</Link>
 			<button
 				className="btn app-button outline-button landing-button"
 				disabled
 				aria-describedby="about-unavailable"
 			>
-				O NAS
+				{t("landing.about")}
 			</button>
 			<span id="about-unavailable" className="visually-hidden">
-				Informacje o projekcie nie zostały jeszcze udostępnione.
+				{t("landing.aboutUnavailable")}
 			</span>
 		</section>
 	)

@@ -5,10 +5,15 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import { AppRoutes } from "../App.jsx"
 import { AuthProvider, useAuth } from "../auth/AuthProvider.jsx"
-import { http } from "../api/http.js"
+import { apiError, http } from "../api/http.js"
+import i18n from "../translations/i18n.js"
 import { getPasswordRequirements } from "../utils/passwordRequirements.js"
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(async () => {
+	vi.restoreAllMocks()
+	await i18n.changeLanguage("pl")
+	window.localStorage.clear()
+})
 const renderApp = (path) =>
 	render(
 		<MemoryRouter initialEntries={[path]}>
@@ -40,6 +45,9 @@ describe("password requirements adapted from mobile", () => {
 			"match",
 		])
 		expect(rules.every((rule) => rule.valid)).toBe(true)
+		expect(rules.map((rule) => rule.label)).toEqual(
+			rules.map((rule) => `signup.passwordRules.${rule.id}`)
+		)
 		expect(
 			getPasswordRequirements("lowercaseonly", "different")
 				.filter((rule) => rule.valid)
@@ -153,4 +161,30 @@ describe("registration", () => {
 			)
 		}
 	)
+})
+
+describe("language selection", () => {
+	it("switches form values, errors and document language live and stores the preference", async () => {
+		guest()
+		const user = userEvent.setup()
+		renderApp("/register")
+		await user.type(await screen.findByLabelText("IMIĘ"), "Anna")
+		await user.click(screen.getByRole("button", { name: "DALEJ" }))
+		await user.selectOptions(screen.getByRole("combobox", { name: "Język" }), "en")
+		expect(screen.getByLabelText("FIRST NAME")).toHaveValue("Anna")
+		expect(screen.getAllByText("Fill in this field.")[0]).toBeVisible()
+		expect(screen.getByRole("heading", { name: "SIGN UP" })).toBeVisible()
+		expect(document.documentElement.lang).toBe("en")
+		expect(document.title).toBe("My Prosthetic — specialist panel")
+		expect(window.localStorage.getItem("language")).toBe("en")
+		const failure = apiError({
+			response: { status: 401, data: { errors: { email: ["ignored"] } } },
+		})
+		expect(i18n.t(failure.fields.email)).toBe("The email or password is incorrect.")
+		await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "pl")
+		expect(screen.getByLabelText("IMIĘ")).toHaveValue("Anna")
+		expect(screen.getAllByText("Uzupełnij to pole.")[0]).toBeVisible()
+		expect(i18n.t(failure.fields.email)).toBe("Adres email lub hasło są nieprawidłowe.")
+		expect(document.documentElement.lang).toBe("pl")
+	})
 })

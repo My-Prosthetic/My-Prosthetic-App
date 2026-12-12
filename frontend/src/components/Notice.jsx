@@ -1,6 +1,8 @@
 import PropTypes from "prop-types"
+import { useTranslation } from "react-i18next"
 import infoIcon from "../assets/icons/info.svg"
 export function Notice({ children, error = false }) {
+	const { t } = useTranslation()
 	if (!children) return null
 	return (
 		<div
@@ -12,7 +14,7 @@ export function Notice({ children, error = false }) {
 					<img src={infoIcon} alt="" />
 				</span>
 			)}
-			<div>{children}</div>
+			<div>{error && typeof children === "string" ? t(children) : children}</div>
 		</div>
 	)
 }

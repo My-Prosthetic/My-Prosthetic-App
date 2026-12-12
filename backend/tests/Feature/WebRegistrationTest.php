@@ -55,7 +55,16 @@ class WebRegistrationTest extends TestCase
     {
         $this->postJson('/api/web/register', [...$this->registration(), 'first_name' => [], 'last_name' => [], 'email' => [], 'medical_specialization' => [], 'nip' => []])
             ->assertUnprocessable()->assertJsonValidationErrors(['first_name', 'last_name', 'email', 'medical_specialization', 'nip']);
-        $this->postJson('/api/web/login', ['email' => [], 'password' => 'Password123!'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $initialLocale = app()->getLocale();
+        foreach (['pl' => 'Podaj wartość tekstową.', 'en' => 'Enter a text value.'] as $locale => $message) {
+            $this->withHeader('Accept-Language', $locale)
+                ->postJson('/api/web/login', ['email' => ['invalid'], 'password' => 'Password123!'])
+                ->assertUnprocessable()->assertJsonValidationErrors('email')->assertJsonPath('errors.email.0', $message);
+            $this->withHeader('Accept-Language', $locale)
+                ->postJson('/api/web/register', [...$this->registration(), 'first_name' => ['invalid']])
+                ->assertUnprocessable()->assertJsonValidationErrors('first_name')->assertJsonPath('errors.first_name.0', $message);
+            $this->assertSame($initialLocale, app()->getLocale());
+        }
     }
 
     #[DataProvider('invalidPasswords')]

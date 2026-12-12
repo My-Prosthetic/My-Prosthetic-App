@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router-dom"
 import { apiError, http, initializeCsrf } from "../api/http.js"
 import { useAuth } from "../auth/AuthProvider.jsx"
@@ -7,6 +8,7 @@ import { Notice } from "../components/Notice.jsx"
 import { isValidEmail } from "../utils/passwordRequirements.js"
 
 export function LoginPage() {
+	const { t } = useTranslation()
 	const location = useLocation()
 	const { refresh } = useAuth()
 	const [email, setEmail] = useState(location.state?.email || "")
@@ -20,10 +22,10 @@ export function LoginPage() {
 		if (submitting.current) return
 		const fields = {}
 		if (!isValidEmail(email.trim()) || email.trim().length > 255)
-			fields.email = "Podaj prawidłowy adres email."
-		if (!password.trim()) fields.password = "Wpisz hasło."
+			fields.email = "auth.errors.invalidEmail"
+		if (!password.trim()) fields.password = "login.validation.passwordRequired"
 		if (Object.keys(fields).length) {
-			setFailure({ message: "Sprawdź dane w formularzu.", fields })
+			setFailure({ message: "auth.errors.validationFailed", fields })
 			return
 		}
 		submitting.current = true
@@ -43,23 +45,19 @@ export function LoginPage() {
 	}
 	return (
 		<section className="auth-card form-card">
-			<h1>ZALOGUJ</h1>
+			<h1>{t("login.logIn").toUpperCase()}</h1>
 			<form onSubmit={submit} noValidate className="auth-form">
-				{location.state?.notice === "expired" && (
-					<Notice>Sesja wygasła. Zaloguj się ponownie.</Notice>
-				)}
+				{location.state?.notice === "expired" && <Notice>{t("login.expired")}</Notice>}
 				{location.state?.notice === "existing" && (
 					<Notice>
-						<p>Do podanego adresu email istnieje już przypisane konto MyProsthetic.</p>
-						<p>Zaloguj się lub resetuj hasło.</p>
+						<p>{t("login.existing")}</p>
+						<p>{t("login.existingAction")}</p>
 					</Notice>
 				)}
-				{location.state?.notice === "created" && (
-					<Notice>Konto zostało utworzone. Zaloguj się, aby przejść do panelu protetyka.</Notice>
-				)}
+				{location.state?.notice === "created" && <Notice>{t("login.created")}</Notice>}
 				<div className="form-fields">
 					<FormField
-						label="EMAIL"
+						label={t("login.email")}
 						name="email"
 						type="email"
 						autoComplete="username"
@@ -67,12 +65,12 @@ export function LoginPage() {
 						required
 						value={email}
 						onChange={(event) => setEmail(event.target.value)}
-						placeholder="adresmailowy@email.com"
+						placeholder={t("signup.emailPlaceholder")}
 						error={failure?.fields?.email}
 						disabled={busy}
 					/>
 					<PasswordField
-						label="HASŁO"
+						label={t("login.password")}
 						name="password"
 						autoComplete="current-password"
 						required
@@ -83,29 +81,24 @@ export function LoginPage() {
 					/>
 				</div>
 				<p className="reset-row">
-					NIE PAMIĘTASZ HASŁA?{" "}
+					{t("login.forgotPassword").toUpperCase()}{" "}
 					<button
 						type="button"
 						className="text-link"
 						onClick={() => setResetInfo(!resetInfo)}
 						aria-expanded={resetInfo}
 					>
-						RESETUJ
+						{t("login.reset").toUpperCase()}
 					</button>
 				</p>
-				{resetInfo && (
-					<Notice>
-						Resetowanie hasła jest dostępne w aplikacji mobilnej My Prosthetic. Widok resetowania w
-						panelu webowym nie jest jeszcze dostępny.
-					</Notice>
-				)}
+				{resetInfo && <Notice>{t("login.resetUnavailable")}</Notice>}
 				<Notice error>{failure?.message}</Notice>
 				<div className="form-actions">
 					<Button type="submit" busy={busy}>
-						ZALOGUJ
+						{t("login.logIn").toUpperCase()}
 					</Button>
 					<p className="navigation-row">
-						Nie masz konta? <Link to="/register">Stwórz konto</Link>
+						{t("login.noAccount")} <Link to="/register">{t("login.signUpLink")}</Link>
 					</p>
 				</div>
 			</form>

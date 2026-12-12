@@ -30,12 +30,12 @@ class WebRegistrationController extends Controller
             }
 
             return response()->json([
-                'message' => 'An account with this email already exists.',
+                'message' => __('web_auth.account_exists'),
                 'code' => 'account_exists',
-                'errors' => ['email' => ['An account with this email already exists.']],
+                'errors' => ['email' => [__('web_auth.account_exists')]],
             ], 422);
         }
 
-        return response()->json(['message' => 'Account created. Please sign in.'], 201);
+        return response()->json(['message' => __('web_auth.created')], 201);
     }
 }

@@ -1,0 +1,103 @@
+{
+	"app": {
+		"title": "My Prosthetic — specialist panel"
+	},
+	"common": {
+		"busy": "Processing…",
+		"retry": "Try again",
+		"back": "Back",
+		"next": "NEXT",
+		"showPassword": "Show {{field}}",
+		"hidePassword": "Hide {{field}}"
+	},
+	"display": {
+		"language": {
+			"label": "Language",
+			"polish": "Polish",
+			"english": "English"
+		}
+	},
+	"branding": {
+		"home": "My Prosthetic — home page",
+		"specialist": "Version for medical specialists.",
+		"mobile": "The user version is available as<br/> a mobile app that can be downloaded from:",
+		"stores": "Google Play and Apple Store"
+	},
+	"landing": {
+		"label": "Specialist panel",
+		"about": "ABOUT US",
+		"aboutUnavailable": "Information about the project is not available yet."
+	},
+	"login": {
+		"logIn": "Log in",
+		"logIn2": "Log in",
+		"createAccount": "Sign up",
+		"alreadyHaveAccount": "Already have an account?",
+		"noAccount": "Don't have an account?",
+		"email": "Email",
+		"password": "Password",
+		"forgotPassword": "Forgot your password?",
+		"reset": "Reset",
+		"signUpLink": "Sign up",
+		"resetUnavailable": "Password reset is available in the My Prosthetic mobile app. The web panel does not support password reset yet.",
+		"created": "Your account has been created. Log in to access the specialist panel.",
+		"existing": "A MyProsthetic account is already registered with this email address.",
+		"existingAction": "Log in or reset your password.",
+		"expired": "Your session has expired. Please log in again.",
+		"validation": {
+			"passwordRequired": "Enter your password."
+		}
+	},
+	"signup": {
+		"firstName": "First name",
+		"lastName": "Last name",
+		"emailPlaceholder": "name@email.com",
+		"specialization": "Medical specialization",
+		"specializationPlaceholder": "Prosthetics specialist",
+		"nip": "NIP tax number",
+		"nipPlaceholder": "0000000000",
+		"repeatPassword": "Confirm password",
+		"passwordRequirements": "Password requirements",
+		"step": "Step {{step}} of 2",
+		"fulfilled": "Met: ",
+		"unfulfilled": "Not met: ",
+		"passwordRules": {
+			"minLength": "At least 12 characters",
+			"uppercase": "At least 1 uppercase letter",
+			"lowercase": "At least 1 lowercase letter",
+			"number": "At least 1 number",
+			"symbol": "At least 1 special character",
+			"match": "Passwords match"
+		},
+		"validation": {
+			"passwordMismatch": "Passwords must match.",
+			"invalidNip": "Enter a 10-digit NIP with a valid checksum."
+		}
+	},
+	"validation": {
+		"required": "Fill in this field.",
+		"tooLong": "The value is too long.",
+		"invalid": "Check the value of this field."
+	},
+	"auth": {
+		"loading": "Checking your session…",
+		"errors": {
+			"unauthorized": "Your credentials are incorrect or your session has expired. Please log in again.",
+			"invalidCredentials": "The email or password is incorrect.",
+			"emailTaken": "An account with this email already exists.",
+			"invalidEmail": "Enter a valid email address.",
+			"passwordInvalid": "Password does not meet the security requirements.",
+			"forbidden": "You do not have permission to perform this action.",
+			"csrfExpired": "Your form session has expired. Refresh the page and try again.",
+			"validationFailed": "Check the form details.",
+			"tooManyRequests": "Too many attempts. Please try again later.",
+			"requestFailed": "The action could not be completed. Please try again.",
+			"network": "Could not connect to the server. Check your connection."
+		}
+	},
+	"dashboard": {
+		"title": "SPECIALIST PANEL",
+		"welcome": "Hello, {{name}}.",
+		"logout": "LOG OUT"
+	}
+}

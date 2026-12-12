@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router-dom"
 import { apiError, http, initializeCsrf } from "../api/http.js"
 import { Button, FormField, PasswordField } from "../components/Form.jsx"
@@ -6,13 +7,14 @@ import { Notice } from "../components/Notice.jsx"
 import { getPasswordRequirements, isValidEmail, isValidNip } from "../utils/passwordRequirements.js"
 
 const fields = [
-	["first_name", "IMIĘ", "Imię", "given-name"],
-	["last_name", "NAZWISKO", "Nazwisko", "family-name"],
-	["email", "EMAIL", "adresmailowy@email.com", "email"],
-	["medical_specialization", "SPECJALIZACJA MEDYCZNA", "Specjalista Protetyk", "off"],
-	["nip", "NUMER NIP", "0000000000", "off"],
+	["first_name", "signup.firstName", "signup.firstName", "given-name"],
+	["last_name", "signup.lastName", "signup.lastName", "family-name"],
+	["email", "login.email", "signup.emailPlaceholder", "email"],
+	["medical_specialization", "signup.specialization", "signup.specializationPlaceholder", "off"],
+	["nip", "signup.nip", "signup.nipPlaceholder", "off"],
 ]
 export function RegisterPage() {
+	const { t } = useTranslation()
 	const [step, setStep] = useState(1)
 	const [values, setValues] = useState({
 		first_name: "",
@@ -44,13 +46,13 @@ export function RegisterPage() {
 	}
 	const validateDetails = () => {
 		const errors = {}
-		for (const [name] of fields) if (!values[name].trim()) errors[name] = "Uzupełnij to pole."
+		for (const [name] of fields) if (!values[name].trim()) errors[name] = "validation.required"
 		if (!isValidEmail(values.email.trim()) || values.email.trim().length > 255)
-			errors.email = "Podaj prawidłowy adres email."
-		if (!isValidNip(values.nip)) errors.nip = "Podaj NIP z 10 cyframi i prawidłową sumą kontrolną."
+			errors.email = "auth.errors.invalidEmail"
+		if (!isValidNip(values.nip)) errors.nip = "signup.validation.invalidNip"
 		for (const name of ["first_name", "last_name", "medical_specialization"])
 			if (Array.from(values[name].trim()).length > (name === "medical_specialization" ? 255 : 127))
-				errors[name] = "Wartość jest za długa."
+				errors[name] = "validation.tooLong"
 		return errors
 	}
 	const submit = async (event) => {
@@ -58,7 +60,7 @@ export function RegisterPage() {
 		if (submitting.current) return
 		const errors = validateDetails()
 		if (Object.keys(errors).length) {
-			setFailure({ fields: errors, message: "Sprawdź dane w formularzu." })
+			setFailure({ fields: errors, message: "auth.errors.validationFailed" })
 			goToStep(1)
 			return
 		}
@@ -96,10 +98,10 @@ export function RegisterPage() {
 	return (
 		<section className="auth-card form-card registration-card">
 			<h1 ref={title} tabIndex={-1}>
-				UTWÓRZ KONTO
+				{t("login.createAccount").toUpperCase()}
 			</h1>
 			<p className="visually-hidden" role="status">
-				Krok {step} z 2
+				{t("signup.step", { step })}
 			</p>
 			<form onSubmit={submit} noValidate className="auth-form">
 				{step === 1 ? (
@@ -107,12 +109,12 @@ export function RegisterPage() {
 						{fields.map(([name, label, placeholder, autoComplete]) => (
 							<FormField
 								key={name}
-								label={label}
+								label={t(label)}
 								name={name}
 								type={name === "email" ? "email" : "text"}
 								inputMode={name === "nip" ? "numeric" : undefined}
 								autoComplete={autoComplete}
-								placeholder={placeholder}
+								placeholder={t(placeholder)}
 								value={values[name]}
 								onChange={change}
 								maxLength={name === "nip" ? 20 : name.includes("name") ? 127 : 255}
@@ -125,7 +127,7 @@ export function RegisterPage() {
 				) : (
 					<div className="form-fields">
 						<PasswordField
-							label="HASŁO"
+							label={t("login.password")}
 							name="password"
 							autoComplete="new-password"
 							value={values.password}
@@ -135,7 +137,7 @@ export function RegisterPage() {
 							disabled={busy}
 						/>
 						<PasswordField
-							label="POWTÓRZ HASŁO"
+							label={t("signup.repeatPassword")}
 							name="password_confirmation"
 							autoComplete="new-password"
 							value={values.password_confirmation}
@@ -144,14 +146,17 @@ export function RegisterPage() {
 							error={
 								failure?.fields?.password_confirmation ||
 								(values.password_confirmation && !passwordsMatch
-									? "Hasła muszą być takie same."
+									? "signup.validation.passwordMismatch"
 									: undefined)
 							}
 							required
 							disabled={busy}
 						/>
-						<section className="password-requirements" aria-label="Wymagania hasła">
-							<p>Wymagania hasła</p>
+						<section
+							className="password-requirements"
+							aria-label={t("signup.passwordRequirements")}
+						>
+							<p>{t("signup.passwordRequirements")}</p>
 							<ul>
 								{requirements.map((rule) => (
 									<li
@@ -163,9 +168,9 @@ export function RegisterPage() {
 											aria-hidden="true"
 										/>
 										<span className="visually-hidden">
-											{rule.valid ? "Spełnione: " : "Niespełnione: "}
+											{t(rule.valid ? "signup.fulfilled" : "signup.unfulfilled")}
 										</span>
-										{rule.label}
+										{t(rule.label)}
 									</li>
 								))}
 							</ul>
@@ -181,14 +186,14 @@ export function RegisterPage() {
 							onClick={() => goToStep(1)}
 							disabled={busy}
 						>
-							Wstecz
+							{t("common.back")}
 						</button>
 					)}
 					<Button type="submit" busy={busy} disabled={step === 2 && !validPassword}>
-						{step === 1 ? "DALEJ" : "UTWÓRZ KONTO"}
+						{step === 1 ? t("common.next") : t("login.createAccount").toUpperCase()}
 					</Button>
 					<p className="navigation-row">
-						Masz już konto? <Link to="/login">Zaloguj się</Link>
+						{t("login.alreadyHaveAccount")} <Link to="/login">{t("login.logIn2")}</Link>
 					</p>
 				</div>
 			</form>

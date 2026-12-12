@@ -134,9 +134,9 @@ class AuthController extends Controller
     private function invalidCredentialsResponse(): JsonResponse
     {
         return response()->json([
-            'message' => 'The provided credentials are invalid.',
+            'message' => __('web_auth.invalid_credentials'),
             'errors' => [
-                'email' => ['The provided credentials are invalid.'],
+                'email' => [__('web_auth.invalid_credentials')],
             ],
         ], Response::HTTP_UNAUTHORIZED);
     }

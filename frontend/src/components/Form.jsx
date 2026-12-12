@@ -1,20 +1,23 @@
 import PropTypes from "prop-types"
 import { useState } from "react"
+import { useTranslation } from "react-i18next"
 import validIcon from "../assets/icons/password-valid.svg"
 import eyeIcon from "../assets/icons/eye.svg"
 import eyeOffIcon from "../assets/icons/eye-off.svg"
 
 export function Button({ children, busy = false, disabled = false, ...props }) {
+	const { t } = useTranslation()
 	return (
 		<button className="btn app-button" disabled={disabled || busy} aria-busy={busy} {...props}>
-			{busy ? "Przetwarzanie…" : children}
+			{busy ? t("common.busy") : children}
 		</button>
 	)
 }
 export function FormField({ label, name, error, ...props }) {
+	const { t, i18n } = useTranslation()
 	return (
 		<div className="field">
-			<label htmlFor={name}>{label}</label>
+			<label htmlFor={name}>{label.toLocaleUpperCase(i18n.resolvedLanguage)}</label>
 			<input
 				id={name}
 				name={name}
@@ -25,13 +28,14 @@ export function FormField({ label, name, error, ...props }) {
 			/>
 			{error && (
 				<span className="field-error" id={`${name}-error`}>
-					{Array.isArray(error) ? error.join(" ") : error}
+					{Array.isArray(error) ? error.map((key) => t(key)).join(" ") : t(error)}
 				</span>
 			)}
 		</div>
 	)
 }
 export function PasswordField({ label, name, error, matched = false, ...props }) {
+	const { t, i18n } = useTranslation()
 	const [visible, setVisible] = useState(false)
 	return (
 		<div className="password-field">
@@ -44,7 +48,7 @@ export function PasswordField({ label, name, error, matched = false, ...props })
 			/>
 			<div className="password-tools">
 				{matched && (
-					<span className="match-icon" role="img" aria-label="Hasła są takie same">
+					<span className="match-icon" role="img" aria-label={t("signup.passwordRules.match")}>
 						<img src={validIcon} alt="" />
 					</span>
 				)}
@@ -52,7 +56,9 @@ export function PasswordField({ label, name, error, matched = false, ...props })
 					type="button"
 					className="visibility-toggle"
 					onClick={() => setVisible(!visible)}
-					aria-label={`${visible ? "Ukryj" : "Pokaż"} ${label.toLowerCase()}`}
+					aria-label={t(visible ? "common.hidePassword" : "common.showPassword", {
+						field: label.toLocaleLowerCase(i18n.resolvedLanguage),
+					})}
 					aria-pressed={visible}
 				>
 					<img src={visible ? eyeOffIcon : eyeIcon} alt="" />

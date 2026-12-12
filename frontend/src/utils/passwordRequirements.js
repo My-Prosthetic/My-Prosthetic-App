@@ -1,13 +1,17 @@
 export function getPasswordRequirements(value, repeatedValue) {
 	return [
-		{ id: "minLength", label: "Min. 12 znaków", valid: Array.from(value).length >= 12 },
-		{ id: "uppercase", label: "Co najmniej 1 wielka litera", valid: /[A-Z]/.test(value) },
-		{ id: "lowercase", label: "Co najmniej 1 mała litera", valid: /[a-z]/.test(value) },
-		{ id: "number", label: "Co najmniej 1 cyfra", valid: /[0-9]/.test(value) },
-		{ id: "symbol", label: "Co najmniej 1 znak specjalny", valid: /[\p{P}\p{S}]/u.test(value) },
+		{
+			id: "minLength",
+			label: "signup.passwordRules.minLength",
+			valid: Array.from(value).length >= 12,
+		},
+		{ id: "uppercase", label: "signup.passwordRules.uppercase", valid: /[A-Z]/.test(value) },
+		{ id: "lowercase", label: "signup.passwordRules.lowercase", valid: /[a-z]/.test(value) },
+		{ id: "number", label: "signup.passwordRules.number", valid: /[0-9]/.test(value) },
+		{ id: "symbol", label: "signup.passwordRules.symbol", valid: /[\p{P}\p{S}]/u.test(value) },
 		{
 			id: "match",
-			label: "Hasła są takie same",
+			label: "signup.passwordRules.match",
 			valid: value.length > 0 && value === repeatedValue,
 		},
 	]
