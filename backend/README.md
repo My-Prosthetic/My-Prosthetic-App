@@ -537,6 +537,33 @@ and their Content.
 php artisan test --filter='AttachmentContentTest|ProcessAttachmentContentTest'
 ```
 
+## Background jobs
+
+Queued jobs encrypt uploaded Attachment Content and delete the Content of
+deleted files (`QUEUE_CONNECTION=database`). The scheduler starts a queue worker
+every minute; the worker stops when the queue is empty or after 50 seconds, and
+no second worker starts while one is running. A worker that is killed keeps its
+lock in the cache for up to 10 minutes.
+
+In production one cron line runs the scheduler:
+
+```cron
+* * * * * cd <path to backend> && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Locally the `scheduler` service of `docker-compose.yml` runs it; without Docker,
+run `php artisan schedule:work`.
+
+A processing job that fails three times marks its Attachment `failed` and keeps
+the upload. List failed jobs with `php artisan queue:failed`, fix the cause, then
+run `php artisan queue:retry all`.
+
+PHP on the server must accept the upload limit: `upload_max_filesize` equal to
+`ATTACHMENT_MAX_SIZE_MB` and `post_max_size` a little above it. The local Docker
+setup uses `100M` and `105M` (`docker/php/uploads.ini`) and nginx
+`client_max_body_size 105M`. A larger file gets `422` on `file`; a larger request
+body gets `413`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
