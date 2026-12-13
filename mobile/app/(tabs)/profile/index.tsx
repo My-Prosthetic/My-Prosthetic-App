@@ -149,8 +149,9 @@ export default function ProfileScreen() {
 		}
 	}
 
-	//TODO
-	const onHandleMyFiles = () => {}
+	const onHandleMyFiles = () => {
+		router.push("/files")
+	}
 	const onHandleRecommendations = () => {
 		router.push("/recommendations/specialistsList")
 	}
