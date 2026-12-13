@@ -528,6 +528,11 @@ streaming, and Content encrypted under a key listed in `APP_PREVIOUS_KEYS` still
 opens. Losing `APP_KEY` loses every file: back it up and change it only through
 `APP_PREVIOUS_KEYS`.
 
+When a Sync deletes a file, a queued job deletes its Content after the Sync
+commits; the record then takes a new upload if a later Sync restores it.
+Deleting the account (`DELETE /api/account`) deletes the patient's Attachments
+and their Content.
+
 ```bash
 php artisan test --filter='AttachmentContentTest|ProcessAttachmentContentTest'
 ```
