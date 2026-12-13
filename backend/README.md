@@ -316,28 +316,46 @@ php artisan test --filter=SpecialistNote
 ## Incident log persistence
 
 An `Incident` belongs to one of the patient's prostheses and may point to one of
-its components. `IncidentMedia` rows reference the incident's photos and voice notes.
+its components.
 
 | Relation | Returns |
 |---|---|
 | `User::incidents()` | The patient's incidents across all prostheses (`hasManyThrough`) |
 | `Prosthesis::incidents()` / `Component::incidents()` | Incidents of that equipment (`hasMany`) |
-| `Incident::media()` | Photos and voice notes (`hasMany`) |
+| `Incident::attachments()` | Files and Folders attached to the incident (`hasMany`) |
 
 `type`, `activity`, `intensity`, `description` and `pain_point` are encrypted
 with `APP_KEY`, so they cannot be filtered or sorted in SQL. Losing `APP_KEY`
 loses this data; rotate it only through `APP_PREVIOUS_KEYS`. `pain_point` is
 cast to the `App\ValueObjects\PainPoint` value object (`x` and `y` between 0 and
-1, and a socket `view`). A media `path` is relative to the private `local` disk.
+1, and a socket `view`).
 
 Incidents are soft-deleted and stay hidden while their prosthesis is
 soft-deleted. Permanently deleting a component sets `component_id` to `null`, and
-deleting the patient cascades to incidents and media. Foreign keys are not mass
+deleting the patient cascades to incidents. Foreign keys are not mass
 assignable. The Sync checks that the component belongs to the same prosthesis
 and that the intensity is between 1 and 10.
 
 ```bash
 php artisan test --filter=IncidentTest
+```
+
+## Attachments persistence
+
+An `Attachment` is a file or a Folder (`kind`) of one patient, returned by
+`User::attachments()`. It sits in one of four places: the patient's own files,
+a prosthesis, a component of that prosthesis, or an incident of that prosthesis.
+`parent_id` points to the Folder that holds it. `user_id`, `prosthesis_id`,
+`component_id`, `incident_id` and `parent_id` are foreign keys: deleting the
+patient, or permanently deleting the prosthesis, component, incident or Folder,
+deletes its Attachments. On PostgreSQL the CHECK constraint `attachments_place`
+accepts only the four places.
+
+`name` is encrypted with `APP_KEY`. Attachments are soft-deleted, and
+soft-deleting a prosthesis, component or incident leaves its Attachments visible.
+
+```bash
+php artisan test --filter=AttachmentTest
 ```
 
 ## Measurement card persistence
