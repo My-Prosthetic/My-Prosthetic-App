@@ -3,6 +3,7 @@
 namespace App\Sync;
 
 use App\Models\User;
+use App\Sync\Collections\AttachmentCollection;
 use App\Sync\Collections\ComponentCollection;
 use App\Sync\Collections\ConditionCollection;
 use App\Sync\Collections\IncidentCollection;
@@ -63,6 +64,7 @@ class SyncService
             new ProsthesisCollection($run),
             new ComponentCollection($run),
             new IncidentCollection($run),
+            new AttachmentCollection($run),
             new MedicalProfileCollection($run),
             new ConditionCollection($run),
             new MedicationCollection($run),

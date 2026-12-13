@@ -34,7 +34,8 @@ return new class extends Migration
             $table->softDeletes(precision: 3);
         });
 
-        // The schema builder has no CHECK support and SQLite cannot add one after creation.
+        // The schema builder has no CHECK support and SQLite cannot add one after creation;
+        // there SyncRequest enforces the same places.
         if (Schema::getConnection()->getDriverName() === 'pgsql') {
             DB::statement('ALTER TABLE attachments ADD CONSTRAINT attachments_place CHECK ((component_id IS NULL OR incident_id IS NULL) AND (prosthesis_id IS NOT NULL OR (component_id IS NULL AND incident_id IS NULL)))');
         }

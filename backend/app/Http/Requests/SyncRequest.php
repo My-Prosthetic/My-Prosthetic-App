@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\AttachmentCategory;
+use App\Enums\AttachmentKind;
 use App\Enums\ComponentType;
 use App\Enums\KLevel;
 use App\Enums\LimbType;
@@ -21,7 +23,7 @@ class SyncRequest extends PatientRequest
 
     private const DATE = 'date_format:Y-m-d';
 
-    private const LISTS = ['prostheses', 'components', 'incidents', 'conditions', 'medications', 'measurements'];
+    private const LISTS = ['prostheses', 'components', 'incidents', 'attachments', 'conditions', 'medications', 'measurements'];
 
     private const PROFILE_PRESENT = 'required_unless:changes.medical_profile,null';
 
@@ -79,6 +81,27 @@ class SyncRequest extends PatientRequest
                 'pain_point.y' => ['required_with:changes.incidents.*.pain_point', 'numeric', 'between:0,1'],
                 'pain_point.view' => ['required_with:changes.incidents.*.pain_point', Rule::enum(SocketView::class)],
                 'occurred_at' => ['required', self::MOMENT],
+            ]),
+            ...$this->records('attachments', [
+                'kind' => ['required', Rule::enum(AttachmentKind::class)],
+                'name' => ['required', 'string', 'max:120'],
+                'extension' => ['nullable', 'string', 'regex:/^(\.[A-Za-z0-9]{1,12})?$/'],
+                'category' => [
+                    'nullable',
+                    'required_if:changes.attachments.*.kind,file',
+                    'prohibited_if:changes.attachments.*.kind,folder',
+                    Rule::enum(AttachmentCategory::class),
+                ],
+                'mime_type' => ['nullable', 'string', 'max:255'],
+                'size' => ['nullable', 'integer', 'min:0'],
+                'prosthesis_id' => [
+                    'nullable',
+                    'uuid',
+                    'required_with:changes.attachments.*.component_id,changes.attachments.*.incident_id',
+                ],
+                'component_id' => ['nullable', 'uuid', 'prohibits:changes.attachments.*.incident_id'],
+                'incident_id' => ['nullable', 'uuid'],
+                'parent_id' => ['nullable', 'uuid', 'different:changes.attachments.*.id'],
             ]),
             'changes.medical_profile' => ['nullable', 'array'],
             'changes.medical_profile.id' => [self::PROFILE_PRESENT, 'uuid'],
