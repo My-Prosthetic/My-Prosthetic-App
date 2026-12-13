@@ -155,7 +155,6 @@
 		"greetingUser": "Cześć,\n{{name}}!",
 		"dbMigrationErr": "Błąd migracji bazy danych: ",
 		"dbInit": "Inicjalizacja bazy danych...",
-		"myProsthetics": "Moje protezy",
 		"addIncident": "Dodaj incydent",
 		"lastActivity": "Ostatnia aktywność",
 		"funding": "Dofinansowania",
