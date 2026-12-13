@@ -30,6 +30,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $email_verified_at
  * @property UserRole $role
  * @property string|null $specialist_code
+ * @property int $sync_version
  */
 class User extends Authenticatable
 {
@@ -43,6 +44,7 @@ class User extends Authenticatable
      *     email_verified_at: 'datetime',
      *     password: 'hashed',
      *     role: 'App\\Enums\\UserRole',
+     *     sync_version: 'integer',
      * }
      */
     protected function casts(): array
@@ -51,6 +53,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'sync_version' => 'integer',
         ];
     }
 

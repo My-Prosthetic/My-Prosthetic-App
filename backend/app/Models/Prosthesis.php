@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\LimbType;
 use App\Enums\ProsthesisSide;
 use App\Enums\UserRole;
+use App\Models\Concerns\Syncable;
 use Database\Factories\ProsthesisFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -29,7 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Prosthesis extends Model
 {
     /** @use HasFactory<ProsthesisFactory> */
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes, Syncable;
 
     public $incrementing = false;
 
