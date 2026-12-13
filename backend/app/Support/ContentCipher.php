@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Generator;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
 use Throwable;
@@ -12,6 +13,8 @@ use Throwable;
 final class ContentCipher
 {
     private const CHUNK_BYTES = 65536;
+
+    private const ENCRYPTED_CHUNK_BYTES = self::CHUNK_BYTES + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
 
     private const MESSAGE = SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_MESSAGE;
 
@@ -42,6 +45,50 @@ final class ContentCipher
         }
 
         fclose($output);
+    }
+
+    /**
+     * @return Generator<int, string>
+     */
+    public function decrypt(string $path): Generator
+    {
+        $input = self::open($path, 'rb');
+
+        try {
+            $header = (string) fread($input, SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES);
+            [$state, [$chunk, $tag]] = self::pullFirst($header, (string) fread($input, self::ENCRYPTED_CHUNK_BYTES));
+            yield $chunk;
+
+            while ($tag !== self::FINAL) {
+                $pulled = sodium_crypto_secretstream_xchacha20poly1305_pull($state, (string) fread($input, self::ENCRYPTED_CHUNK_BYTES));
+
+                if ($pulled === false) {
+                    throw new RuntimeException("Cannot decrypt {$path}.");
+                }
+
+                [$chunk, $tag] = $pulled;
+                yield $chunk;
+            }
+        } finally {
+            fclose($input);
+        }
+    }
+
+    /**
+     * @return array{string, array{string, int}}
+     */
+    private static function pullFirst(string $header, string $encrypted): array
+    {
+        foreach ([config('app.key'), ...(array) config('app.previous_keys')] as $appKey) {
+            $state = sodium_crypto_secretstream_xchacha20poly1305_init_pull($header, self::key((string) $appKey));
+            $pulled = sodium_crypto_secretstream_xchacha20poly1305_pull($state, $encrypted);
+
+            if ($pulled !== false) {
+                return [$state, $pulled];
+            }
+        }
+
+        throw new RuntimeException('No application key decrypts this content.');
     }
 
     private static function key(string $appKey): string

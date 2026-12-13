@@ -77,6 +77,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 ->can('upload', 'attachment')
                 ->middleware('throttle:attachments')
                 ->name('store');
+            Route::get('/file', [AttachmentContentController::class, 'show'])
+                ->withTrashed()
+                ->can('view', 'attachment')
+                ->name('show');
         });
     Route::get('/shares', [ShareController::class, 'index'])->name('shares.index');
     Route::post('/shares', [ShareController::class, 'store'])->name('shares.store');

@@ -11,4 +11,9 @@ class AttachmentPolicy
     {
         return $attachment->user()->is($actor);
     }
+
+    public function view(User $actor, Attachment $attachment): bool
+    {
+        return $attachment->user()->is($actor);
+    }
 }
