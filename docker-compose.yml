@@ -36,7 +36,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "composer install --no-interaction --prefer-dist && [ -f .env ] || cp .env.example .env && php artisan key:generate --ansi --force && php-fpm"
+    command: sh -c "composer install --no-interaction --prefer-dist && ([ -f .env ] || cp .env.example .env) && (grep -q '^APP_KEY=.' .env || php artisan key:generate --ansi --force) && php-fpm"
 
   nginx:
     image: nginx:1.27-alpine
