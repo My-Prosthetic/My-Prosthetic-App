@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { Text, View } from "react-native"
 import { Stack, ThemeProvider as NavThemeProvider, DefaultTheme } from "expo-router"
 import { StyleSheet } from "react-native"
 import { useFonts } from "expo-font"
