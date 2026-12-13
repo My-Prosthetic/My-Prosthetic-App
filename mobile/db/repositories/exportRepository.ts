@@ -1,13 +1,15 @@
-import { and, asc, eq, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm"
 
 import { db } from "@/db/client"
+import { brands } from "@/db/schema/prostheses/brands"
+import { components } from "@/db/schema/prostheses/components"
+import { models } from "@/db/schema/prostheses/models"
+import { prostheses } from "@/db/schema/prostheses/prostheses"
+import { incidents } from "@/db/schema/incidents"
 import { conditions } from "@/db/schema/medical/conditions"
 import { medicalProfiles } from "@/db/schema/medical/medicalProfiles"
 import { medications } from "@/db/schema/medical/medications"
-import { getAllProstheses, type Prosthesis } from "@/db/repositories/prosthesisRepository"
-import { getComponentsByProsthesisId, type Component } from "@/db/repositories/componentRepository"
-
-export type RawExportRow = Record<string, unknown>
+import { users } from "@/db/schema/users"
 
 export interface ProsthesisExportSelection {
 	prosthesisId: string
@@ -23,28 +25,50 @@ export interface BuildStructuredExportOptions {
 }
 
 export interface MedicalProfileExport {
-	profile: typeof medicalProfiles.$inferSelect
-	conditions: (typeof conditions.$inferSelect)[]
-	medications: (typeof medications.$inferSelect)[]
+	kLevel: string | null
+	conditions: { name: string }[]
+	medications: { name: string; usage: string }[]
 }
 
 export interface ProsthesisExport {
-	prosthesis: Prosthesis
-	components?: Component[]
-	incidents?: RawExportRow[]
+	prosthesis: {
+		name: string
+		side: string
+		limbType: string
+		amputationLevel: string
+		description: string | null
+		startedAt: string | null
+		replacementDate: string | null
+	}
+	components?: {
+		brandName: string
+		modelName: string
+		category: string
+		isFinal: boolean | null
+		isHistorical: boolean
+		assemblyDate: string
+		warrantyEndDate: string | null
+		expectedExchangeDate: string | null
+		description: string | null
+	}[]
+	incidents?: {
+		component: { brandName: string; modelName: string; category: string } | null
+		type: string
+		intensity: number | null
+		activity: string | null
+		description: string | null
+		occurredAt: string
+	}[]
 }
 
 export interface StructuredDataExport {
 	schemaVersion: 1
 	source: "my-prosthetic-app"
+	patientName: string | null
 	exportedAt: string
 	dateRange: {
 		from: string
 		to: string
-	}
-	selection: {
-		medicalProfile: boolean
-		prostheses: ProsthesisExportSelection[]
 	}
 	data: {
 		medicalProfile?: MedicalProfileExport
@@ -52,146 +76,34 @@ export interface StructuredDataExport {
 	}
 }
 
-type RawSqliteClient = {
-	getFirstAsync<T>(sql: string, params?: unknown[]): Promise<T | null>
-	getAllAsync<T>(sql: string, params?: unknown[]): Promise<T[]>
-}
-
-function getRawClient() {
-	return (db as unknown as { $client: RawSqliteClient }).$client
-}
-
 async function getMedicalProfileSnapshot(): Promise<MedicalProfileExport | undefined> {
 	const [profile] = await db
-		.select()
+		.select({ kLevel: medicalProfiles.kLevel, id: medicalProfiles.id })
 		.from(medicalProfiles)
 		.where(isNull(medicalProfiles.deletedAt))
 		.orderBy(asc(medicalProfiles.createdAt), asc(medicalProfiles.id))
 		.limit(1)
 
-	if (!profile) {
-		return undefined
-	}
+	if (!profile) return undefined
 
 	const [profileConditions, profileMedications] = await Promise.all([
 		db
-			.select()
+			.select({ name: conditions.name })
 			.from(conditions)
 			.where(and(eq(conditions.medicalProfileId, profile.id), isNull(conditions.deletedAt)))
 			.orderBy(asc(conditions.createdAt), asc(conditions.id)),
 		db
-			.select()
+			.select({ name: medications.name, usage: medications.usage })
 			.from(medications)
 			.where(and(eq(medications.medicalProfileId, profile.id), isNull(medications.deletedAt)))
 			.orderBy(asc(medications.createdAt), asc(medications.id)),
 	])
 
 	return {
-		profile,
+		kLevel: profile.kLevel,
 		conditions: profileConditions,
 		medications: profileMedications,
 	}
-}
-
-async function tableExists(tableName: string) {
-	const client = getRawClient()
-
-	const result = await client.getFirstAsync<{ name: string }>(
-		"SELECT name FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
-		[tableName]
-	)
-
-	return Boolean(result)
-}
-
-async function getTableColumns(tableName: string) {
-	const client = getRawClient()
-	const rows = await client.getAllAsync<{ name: string }>(`PRAGMA table_info(${tableName})`)
-
-	return new Set(rows.map((row) => row.name))
-}
-
-function findFirstExistingColumn(columns: Set<string>, candidates: readonly string[]) {
-	return candidates.find((candidate) => columns.has(candidate))
-}
-
-const INCIDENT_DATE_COLUMNS = [
-	"occurred_at",
-	"incident_at",
-	"created_at",
-	"recorded_at",
-	"timestamp",
-	"date",
-] as const
-
-const INCIDENT_PROSTHESIS_COLUMNS = ["prosthesis_id", "prosthesisId"] as const
-
-const INCIDENT_COMPONENT_COLUMNS = ["component_id", "componentId"] as const
-
-async function getIncidentsForDateRange(fromIso: string, toIso: string) {
-	if (!(await tableExists("incidents"))) {
-		return {
-			rows: [] as RawExportRow[],
-			prosthesisColumn: undefined as string | undefined,
-			componentColumn: undefined as string | undefined,
-		}
-	}
-
-	const client = getRawClient()
-	const columns = await getTableColumns("incidents")
-	const dateColumn = findFirstExistingColumn(columns, INCIDENT_DATE_COLUMNS)
-	const prosthesisColumn = findFirstExistingColumn(columns, INCIDENT_PROSTHESIS_COLUMNS)
-	const componentColumn = findFirstExistingColumn(columns, INCIDENT_COMPONENT_COLUMNS)
-
-	if (!dateColumn) {
-		console.warn("[Export] incidents table exists but no supported date column was found.")
-		return {
-			rows: [] as RawExportRow[],
-			prosthesisColumn,
-			componentColumn,
-		}
-	}
-
-	const conditions = [
-		`${dateColumn} BETWEEN ? AND ?`,
-		columns.has("deleted_at") && "deleted_at IS NULL",
-	].filter((condition): condition is string => Boolean(condition))
-
-	const rows = await client.getAllAsync<RawExportRow>(
-		`
-			SELECT *
-			FROM incidents
-			WHERE ${conditions.join(" AND ")}
-			ORDER BY ${dateColumn} ASC
-		`,
-		[fromIso, toIso]
-	)
-
-	return {
-		rows,
-		prosthesisColumn,
-		componentColumn,
-	}
-}
-
-function incidentsForProsthesis(
-	incidentRows: RawExportRow[],
-	prosthesis: Prosthesis,
-	components: Component[],
-	prosthesisColumn?: string,
-	componentColumn?: string
-) {
-	const componentIds = new Set(components.map((component) => component.id))
-
-	return incidentRows.filter((incident) => {
-		const linkedDirectly =
-			prosthesisColumn !== undefined && String(incident[prosthesisColumn] ?? "") === prosthesis.id
-
-		const linkedThroughComponent =
-			componentColumn !== undefined && componentIds.has(String(incident[componentColumn] ?? ""))
-
-		return linkedDirectly || linkedThroughComponent
-	})
 }
 
 export async function buildStructuredExport({
@@ -200,51 +112,142 @@ export async function buildStructuredExport({
 	includeMedicalProfile,
 	prostheses: selectedProstheses,
 }: BuildStructuredExportOptions): Promise<StructuredDataExport> {
-	const allProstheses = await getAllProstheses()
-	const prosthesesById = new Map(allProstheses.map((prosthesis) => [prosthesis.id, prosthesis]))
+	const selectedIds = selectedProstheses
+		.filter((selection) => selection.includeComponents || selection.includeIncidents)
+		.map((selection) => selection.prosthesisId)
+	const uniqueSelectedIds = [...new Set(selectedIds)]
 
-	const medicalProfile = includeMedicalProfile ? await getMedicalProfileSnapshot() : undefined
+	const [patient, medicalProfile, selectedProsthesisRows] = await Promise.all([
+		db.select({ name: users.name }).from(users).orderBy(desc(users.id)).limit(1),
+		includeMedicalProfile ? getMedicalProfileSnapshot() : Promise.resolve(undefined),
+		uniqueSelectedIds.length > 0
+			? db
+					.select({
+						id: prostheses.id,
+						name: prostheses.name,
+						side: prostheses.side,
+						limbType: prostheses.limbType,
+						amputationLevel: prostheses.amputationLevel,
+						description: prostheses.description,
+						startedAt: prostheses.startedAt,
+						replacementDate: prostheses.replacementDate,
+					})
+					.from(prostheses)
+					.where(and(inArray(prostheses.id, uniqueSelectedIds), isNull(prostheses.deletedAt)))
+			: Promise.resolve([]),
+	])
 
-	const needsIncidents = selectedProstheses.some((selection) => selection.includeIncidents)
+	const componentProsthesisIds = selectedProstheses
+		.filter((selection) => selection.includeComponents)
+		.map((selection) => selection.prosthesisId)
+	const incidentProsthesisIds = selectedProstheses
+		.filter((selection) => selection.includeIncidents)
+		.map((selection) => selection.prosthesisId)
 
-	const incidentSnapshot = needsIncidents
-		? await getIncidentsForDateRange(fromIso, toIso)
-		: {
-				rows: [] as RawExportRow[],
-				prosthesisColumn: undefined,
-				componentColumn: undefined,
-			}
+	const [componentRows, incidentRows] = await Promise.all([
+		componentProsthesisIds.length > 0
+			? db
+					.select({
+						prosthesisId: components.prosthesisId,
+						brandName: brands.name,
+						modelName: models.name,
+						category: models.type,
+						isFinal: components.isFinal,
+						isHistorical: components.isHistorical,
+						assemblyDate: components.assemblyDate,
+						warrantyEndDate: components.warrantyEndDate,
+						expectedExchangeDate: components.expectedExchangeDate,
+						description: components.description,
+					})
+					.from(components)
+					.innerJoin(models, eq(components.modelId, models.id))
+					.innerJoin(brands, eq(models.brandId, brands.id))
+					.where(
+						and(
+							inArray(components.prosthesisId, componentProsthesisIds),
+							isNull(components.deletedAt)
+						)
+					)
+					.orderBy(asc(components.assemblyDate))
+			: Promise.resolve([]),
+		incidentProsthesisIds.length > 0
+			? db
+					.select({
+						prosthesisId: incidents.prosthesisId,
+						componentBrandName: brands.name,
+						componentModelName: models.name,
+						componentCategory: models.type,
+						type: incidents.type,
+						intensity: incidents.intensity,
+						activity: incidents.activity,
+						description: incidents.description,
+						occurredAt: incidents.occurredAt,
+					})
+					.from(incidents)
+					.leftJoin(
+						components,
+						and(eq(incidents.componentId, components.id), isNull(components.deletedAt))
+					)
+					.leftJoin(models, eq(components.modelId, models.id))
+					.leftJoin(brands, eq(models.brandId, brands.id))
+					.where(
+						and(
+							inArray(incidents.prosthesisId, incidentProsthesisIds),
+							gte(incidents.occurredAt, fromIso),
+							lte(incidents.occurredAt, toIso),
+							isNull(incidents.deletedAt),
+							eq(incidents.isSharingWithProsthetist, true)
+						)
+					)
+					.orderBy(asc(incidents.occurredAt))
+			: Promise.resolve([]),
+	])
 
+	const prosthesesById = new Map(
+		selectedProsthesisRows.map((prosthesis) => [prosthesis.id, prosthesis])
+	)
 	const exportedProstheses: ProsthesisExport[] = []
 
 	for (const selection of selectedProstheses) {
 		const prosthesis = prosthesesById.get(selection.prosthesisId)
-
-		if (!prosthesis) {
-			continue
-		}
-
-		const components =
-			selection.includeComponents || selection.includeIncidents
-				? await getComponentsByProsthesisId(prosthesis.id)
-				: []
+		if (!prosthesis) continue
 
 		const entry: ProsthesisExport = {
-			prosthesis,
+			prosthesis: {
+				name: prosthesis.name,
+				side: prosthesis.side,
+				limbType: prosthesis.limbType,
+				amputationLevel: prosthesis.amputationLevel,
+				description: prosthesis.description,
+				startedAt: prosthesis.startedAt,
+				replacementDate: prosthesis.replacementDate,
+			},
 		}
 
 		if (selection.includeComponents) {
-			entry.components = components
+			entry.components = componentRows
+				.filter((component) => component.prosthesisId === prosthesis.id)
+				.map(({ prosthesisId: _prosthesisId, ...component }) => component)
 		}
 
 		if (selection.includeIncidents) {
-			entry.incidents = incidentsForProsthesis(
-				incidentSnapshot.rows,
-				prosthesis,
-				components,
-				incidentSnapshot.prosthesisColumn,
-				incidentSnapshot.componentColumn
-			)
+			entry.incidents = incidentRows
+				.filter((incident) => incident.prosthesisId === prosthesis.id)
+				.map((incident) => ({
+					component:
+						incident.componentBrandName || incident.componentModelName
+							? {
+									brandName: incident.componentBrandName ?? "",
+									modelName: incident.componentModelName ?? "",
+									category: incident.componentCategory ?? "",
+								}
+							: null,
+					type: incident.type,
+					intensity: incident.intensity,
+					activity: incident.activity,
+					description: incident.description,
+					occurredAt: incident.occurredAt,
+				}))
 		}
 
 		exportedProstheses.push(entry)
@@ -253,14 +256,11 @@ export async function buildStructuredExport({
 	return {
 		schemaVersion: 1,
 		source: "my-prosthetic-app",
+		patientName: patient[0]?.name ?? null,
 		exportedAt: new Date().toISOString(),
 		dateRange: {
 			from: fromIso,
 			to: toIso,
-		},
-		selection: {
-			medicalProfile: includeMedicalProfile,
-			prostheses: selectedProstheses,
 		},
 		data: {
 			...(medicalProfile ? { medicalProfile } : {}),

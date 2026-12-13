@@ -189,22 +189,19 @@ export default function JournalScreen() {
 		) : null
 
 	return (
-		<ThemedView colorName="bg_1" style={styles.screen}>
-			<ThemedHeader
-				tx="journal.title"
-				style={styles.header}
-				onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/(home)/home"))}
-			/>
-			<ScrollView
-				contentContainerStyle={styles.scroll}
-				showsVerticalScrollIndicator={false}
-				keyboardShouldPersistTaps="handled"
-			>
+		<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+			<ThemedView colorName="bg_1" style={styles.screen}>
 				<ThemedView
 					colorName="bg_0"
 					shadow
 					style={[styles.filters, { shadowColor: colors.graphite0 }]}
 				>
+					<ThemedHeader
+						tx="journal.title"
+						onBack={() =>
+							router.canGoBack() ? router.back() : router.replace("/(tabs)/(home)/home")
+						}
+					/>
 					<View style={styles.searchWrap}>
 						<ThemedInput
 							variant="search"
@@ -453,7 +450,7 @@ export default function JournalScreen() {
 						))
 					)}
 				</ThemedView>
-			</ScrollView>
+			</ThemedView>
 			<Modal
 				visible={filterOpen}
 				transparent
@@ -496,21 +493,18 @@ export default function JournalScreen() {
 					</ThemedView>
 				</View>
 			</Modal>
-		</ThemedView>
+		</ScrollView>
 	)
 }
 
 const styles = StyleSheet.create({
 	screen: { flex: 1, borderRadius: 0 },
-	header: { width: "100%", alignSelf: "stretch" },
-	scroll: { paddingBottom: 24 },
 	filters: {
 		borderTopLeftRadius: 0,
 		borderTopRightRadius: 0,
 		borderBottomLeftRadius: 16,
 		borderBottomRightRadius: 16,
 		paddingHorizontal: "8%",
-		paddingTop: 25,
 		paddingBottom: 18,
 		marginBottom: 22,
 	},
@@ -597,10 +591,9 @@ const styles = StyleSheet.create({
 		borderBottomRightRadius: 0,
 		paddingHorizontal: "8%",
 		paddingTop: 24,
-		paddingBottom: 22,
 		minHeight: 115,
 	},
-	eventCard: { paddingBottom: 20, marginBottom: 14 },
+	eventCard: { paddingBottom: 10, marginBottom: 14 },
 	eventTitleRow: {
 		flexDirection: "row",
 		alignItems: "center",

@@ -485,10 +485,6 @@ export default function NewIncidentScreen() {
 			Alert.alert(t("common.error"), t("newIncident.validation.type"))
 			return
 		}
-		if (!description.trim()) {
-			Alert.alert(t("common.error"), t("newIncident.validation.description"))
-			return
-		}
 		if (!hideIntensity && intensity < 1) {
 			Alert.alert(t("common.error"), t("newIncident.validation.intensity"))
 			return
@@ -618,20 +614,18 @@ export default function NewIncidentScreen() {
 	}
 
 	return (
-		<ThemedView colorName="bg_1" style={styles.screen}>
-			<ThemedHeader
-				tx={editId ? "newIncident.editTitle" : "newIncident.title"}
-				style={styles.incidentHeader}
-			/>
-
-			<ScrollView
-				ref={scrollRef}
-				style={styles.scroll}
-				contentContainerStyle={styles.content}
-				showsVerticalScrollIndicator={false}
-				keyboardShouldPersistTaps="handled"
-			>
+		<ScrollView
+			ref={scrollRef}
+			style={styles.scroll}
+			showsVerticalScrollIndicator={false}
+			keyboardShouldPersistTaps="handled"
+		>
+			<ThemedView colorName="bg_1" variant="background" style={styles.content}>
 				<ThemedView colorName="bg_0" style={styles.dateCard}>
+					<ThemedHeader
+						tx={editId ? "newIncident.editTitle" : "newIncident.title"}
+						style={{ width: "100%" }}
+					/>
 					<ScrollView
 						horizontal
 						ref={dateScrollRef}
@@ -924,7 +918,7 @@ export default function NewIncidentScreen() {
 						)}
 					</ThemedText>
 				</ThemedView>
-			</ScrollView>
+			</ThemedView>
 
 			{timePickerOpen && (
 				<IncidentTimePicker
@@ -941,7 +935,7 @@ export default function NewIncidentScreen() {
 					cancelLabel={t("common.cancel")}
 				/>
 			)}
-		</ThemedView>
+		</ScrollView>
 	)
 }
 
@@ -1059,6 +1053,7 @@ function TimeWheel({
 	)
 }
 
+//TODO use HourPicker
 function IncidentTimePicker({
 	visible,
 	timeText,
@@ -1227,9 +1222,8 @@ const getStyles = (colors: ThemeColors, width: number) => {
 		const intensityCellWidth = Math.min(28, Math.floor((width - 2 * gutter - 16) / 10))
 		const dateCellWidth = Math.max(44, (width - 24) / 7)
 		const styles = StyleSheet.create({
-			screen: { flex: 1, borderRadius: 0 },
 			scroll: { flex: 1 },
-			content: { paddingHorizontal: gutter, paddingTop: 0, paddingBottom: 48 },
+			content: { paddingTop: 0, paddingBottom: 24 },
 			dateCard: {
 				marginHorizontal: -gutter,
 				marginBottom: 24,
@@ -1237,7 +1231,7 @@ const getStyles = (colors: ThemeColors, width: number) => {
 				borderBottomRightRadius: 16,
 				borderTopLeftRadius: 0,
 				borderTopRightRadius: 0,
-				paddingVertical: 15,
+				paddingBottom: 15,
 				shadowColor: colors.graphite0,
 				shadowOffset: { width: 0, height: 3 },
 				shadowOpacity: 0.1,
@@ -1391,7 +1385,6 @@ const getStyles = (colors: ThemeColors, width: number) => {
 			},
 			disabledButton: { opacity: 0.5 },
 			saveButtonText: { fontSize: 14, lineHeight: 19 },
-			incidentHeader: { marginBottom: 0, zIndex: 10, elevation: 5 },
 		})
 		return styles
 	}

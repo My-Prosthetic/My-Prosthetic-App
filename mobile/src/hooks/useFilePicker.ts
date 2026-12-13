@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useRef } from "react"
 import { Alert, Linking, Platform } from "react-native"
 import { useTranslation } from "react-i18next"
-import {
-	FilePermissionError,
-	pickManagedFile,
-	type FileSource,
-} from "@/src/services/filePickerService"
-import type { PickedFile } from "@/src/utils/fileMetadata"
+import { FilePermissionError } from "@/src/services/filePickerService"
 
 export function useFilePicker() {
 	const { t } = useTranslation()
@@ -26,10 +21,10 @@ export function useFilePicker() {
 		}
 	}, [onSourceDismiss])
 
-	const pickFile = async (
-		source: FileSource,
+	const pickFile = async <T>(
+		pick: () => Promise<T | null>,
 		hideSource: () => void
-	): Promise<PickedFile | null> => {
+	): Promise<T | null> => {
 		try {
 			await new Promise<void>((resolve) => {
 				if (Platform.OS === "ios") sourceDismiss.current = resolve
@@ -37,7 +32,7 @@ export function useFilePicker() {
 				hideSource()
 			})
 			if (!mounted.current) return null
-			const result = await pickManagedFile(source)
+			const result = await pick()
 			return mounted.current ? result : null
 		} catch (error) {
 			if (!mounted.current) return null

@@ -247,6 +247,35 @@ test("a gallery selection uses the exported format without requesting broad phot
 	assert.deepEqual(h.rows(), [])
 })
 
+test("profile photo gallery selection requests a square editable image", async (t) => {
+	const h = harness(t)
+	h.picker.result = {
+		canceled: false,
+		assets: [{ uri: h.asset.uri }],
+	}
+
+	const uri = await h.load("src/services/filePickerService.ts").pickProfilePhoto("gallery")
+
+	assert.equal(uri, h.asset.uri)
+	assert.deepEqual(h.picker.galleryOptions, {
+		mediaTypes: ["images"],
+		allowsEditing: true,
+		aspect: [1, 1],
+		quality: 1,
+	})
+	assert.deepEqual(h.picker.calls, ["gallery"])
+})
+
+test("profile photo camera denial uses the existing permission error", async (t) => {
+	const h = harness(t)
+	h.picker.permission = { granted: false, canAskAgain: false }
+
+	await assert.rejects(h.load("src/services/filePickerService.ts").pickProfilePhoto("camera"), {
+		canAskAgain: false,
+	})
+	assert.deepEqual(h.picker.calls, ["permission"])
+})
+
 test("filters isolate general, prosthesis and component roots, with search and folder navigation", async (t) => {
 	const h = harness(t)
 	await h.service.saveManagedEntry(h.access, h.context, null, "Zdjęcia")
@@ -685,6 +714,31 @@ test("validates Unicode and forbidden file name characters", (t) => {
 		h.metadata.pickedFile({ uri: "file:///test", name: "a".repeat(118) + "👍.pdf" }).name,
 		"a".repeat(118) + "👍"
 	)
+})
+
+test("prosthesis image references support null, clearing, and partial updates", async (t) => {
+	const h = harness(t)
+	const repository = h.load("db/repositories/prosthesisRepository.ts")
+	const prosthesis = await repository.createProsthesis({
+		name: "Profile photo",
+		side: "left",
+		limbType: "lower",
+		amputationLevel: "test",
+	})
+
+	assert.equal(prosthesis.imageRef, null)
+
+	const withPhoto = await repository.updateProsthesis(prosthesis.id, {
+		imageRef: "photo:prosthesis-photos/p1/photo.jpg",
+	})
+	assert.equal(withPhoto.imageRef, "photo:prosthesis-photos/p1/photo.jpg")
+
+	const cleared = await repository.updateProsthesis(prosthesis.id, { imageRef: null })
+	assert.equal(cleared.imageRef, null)
+
+	const partial = await repository.updateProsthesis(prosthesis.id, { name: "Updated" })
+	assert.equal(partial.name, "Updated")
+	assert.equal(partial.imageRef, null)
 })
 
 test("Android file opening falls back to sharing after viewer failure", async (t) => {

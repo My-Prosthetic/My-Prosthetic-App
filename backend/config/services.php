@@ -45,4 +45,8 @@ return [
         'client_secret' => env('FACEBOOK_APP_SECRET'),
     ],
 
+    'apple' => [
+        'client_id' => env('APPLE_CLIENT_ID'),
+    ],
+
 ];

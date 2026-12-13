@@ -1,7 +1,7 @@
 {
 	"version": "6",
 	"dialect": "sqlite",
-	"id": "3392e946-2caf-406c-9d4a-ca68e4202283",
+	"id": "3bc254ff-8358-4d53-93ec-9bbe4d1a2fdf",
 	"prevId": "7ad7a5a8-30d2-442f-9500-ad319f22c35a",
 	"tables": {
 		"prostheses": {
@@ -591,14 +591,14 @@
 			"columns": {
 				"id": {
 					"name": "id",
-					"type": "text",
+					"type": "integer",
 					"primaryKey": true,
 					"notNull": true,
-					"autoincrement": false
+					"autoincrement": true
 				},
 				"goal_id": {
 					"name": "goal_id",
-					"type": "text",
+					"type": "integer",
 					"primaryKey": false,
 					"notNull": true,
 					"autoincrement": false
@@ -659,10 +659,10 @@
 			"columns": {
 				"id": {
 					"name": "id",
-					"type": "text",
+					"type": "integer",
 					"primaryKey": true,
 					"notNull": true,
-					"autoincrement": false
+					"autoincrement": true
 				},
 				"name": {
 					"name": "name",
@@ -1084,6 +1084,13 @@
 					"type": "text",
 					"primaryKey": false,
 					"notNull": true,
+					"autoincrement": false
+				},
+				"note": {
+					"name": "note",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
 					"autoincrement": false
 				},
 				"side": {

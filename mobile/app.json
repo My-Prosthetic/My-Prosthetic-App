@@ -4,24 +4,25 @@
 		"slug": "MyProsthetics_local",
 		"version": "1.0.0",
 		"orientation": "portrait",
-		"icon": "./assets/mp_logo_accent.png",
+		"icon": "./assets/branding/icon-ios.png",
 		"userInterfaceStyle": "light",
 		"scheme": "myprosthetics",
 		"ios": {
-			"supportsTablet": true
+			"icon": "./assets/branding/icon-ios.png",
+			"supportsTablet": true,
+			"usesAppleSignIn": true
 		},
 		"android": {
 			"adaptiveIcon": {
-				"backgroundColor": "#E6F4FE",
-				"foregroundImage": "./assets/mp_logo_accent.png",
-				"backgroundImage": "./assets/mp_logo_accent.png",
-				"monochromeImage": "./assets/mp_logo_accent.png"
+				"backgroundColor": "#065A8E",
+				"foregroundImage": "./assets/branding/icon-foreground.png",
+				"monochromeImage": "./assets/branding/icon-monochrome.png"
 			},
 			"predictiveBackGestureEnabled": false,
 			"package": "com.myprosthethicapp.MyProsthetics_local"
 		},
 		"web": {
-			"favicon": "./assets/mp_logo_accent.png"
+			"favicon": "./assets/branding/icon-ios.png"
 		},
 		"experiments": {
 			"typedRoutes": true

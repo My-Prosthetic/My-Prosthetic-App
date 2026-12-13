@@ -7,11 +7,13 @@ use App\Http\Requests\OAuthLoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\ExternalIdentity;
 use App\Models\User;
+use App\Services\Auth\AppleTokenVerifier;
 use App\Services\Auth\FacebookTokenVerifier;
 use App\Services\Auth\GoogleTokenVerifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,15 +22,17 @@ class OAuthController extends Controller
     public function login(
         OAuthLoginRequest $request,
         GoogleTokenVerifier $googleVerifier,
-        FacebookTokenVerifier $facebookVerifier
+        FacebookTokenVerifier $facebookVerifier,
+        AppleTokenVerifier $appleVerifier
     ): JsonResponse {
         $data = $request->validated();
-        /** @var 'google'|'facebook' $provider */
+        /** @var 'google'|'facebook'|'apple' $provider */
         $provider = $data['provider'];
 
         $identity = match ($provider) {
             'google' => $googleVerifier->verify($data['id_token']),
             'facebook' => $facebookVerifier->verify($data['access_token']),
+            'apple' => $appleVerifier->verify($data['id_token']),
         };
 
         $externalIdentity = ExternalIdentity::query()
@@ -46,7 +50,7 @@ class OAuthController extends Controller
                 ]);
 
                 throw ValidationException::withMessages([
-                    $provider === 'google' ? 'id_token' : 'access_token' => 'This account is no longer available.',
+                    $provider === 'facebook' ? 'access_token' : 'id_token' => 'This account is no longer available.',
                 ]);
             }
 
@@ -65,6 +69,12 @@ class OAuthController extends Controller
                 ->setStatusCode(Response::HTTP_OK);
         }
 
+        if ($provider === 'apple' && empty($identity['email'])) {
+            throw ValidationException::withMessages([
+                'id_token' => 'Unable to retrieve an Apple account email.',
+            ]);
+        }
+
         // Do not automatically link an existing email account.
         $existingUser = User::query()
             ->where('email', $identity['email'])
@@ -76,10 +86,12 @@ class OAuthController extends Controller
             ], 409);
         }
 
-        // Create the user and Google/Facebook identity atomically.
-        $user = DB::transaction(function () use ($identity, $provider) {
+        // Create the user and provider identity atomically.
+        $user = DB::transaction(function () use ($data, $identity, $provider) {
             $user = User::create([
-                'name' => $identity['name'],
+                'name' => $identity['name']
+                    ?? $data['name']
+                    ?? Str::before($identity['email'], '@'),
                 'email' => $identity['email'],
                 'password' => null,
                 'role' => UserRole::PATIENT,

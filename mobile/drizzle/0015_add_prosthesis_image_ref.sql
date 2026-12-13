@@ -1,0 +1,1 @@
+ALTER TABLE `prostheses` ADD `image_ref` text;

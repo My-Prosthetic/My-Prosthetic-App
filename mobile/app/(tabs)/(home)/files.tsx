@@ -24,7 +24,7 @@ import {
 	captureFileAccess,
 	type FileAccess,
 } from "@/src/services/fileStorageService"
-import { openManagedFile, type FileSource } from "@/src/services/filePickerService"
+import { openManagedFile, pickManagedFile, type FileSource } from "@/src/services/filePickerService"
 import { useFilePicker } from "@/src/hooks/useFilePicker"
 import {
 	filterFileEntries,
@@ -332,7 +332,10 @@ function FilesScreen({ initial }: { initial: Filter }) {
 		operation.current = true
 		setBusy(true)
 		try {
-			const result = await pickFile(source, () => setSheet(null))
+			const result = await pickFile(
+				() => pickManagedFile(source),
+				() => setSheet(null)
+			)
 			if (!mounted.current || !result) return
 			setPicked(result)
 			setName(result.name)
@@ -463,25 +466,6 @@ function FilesScreen({ initial }: { initial: Filter }) {
 								<IconFilter color={colors.blue1} width={26} height={26} />
 							</ThemedView>
 						</View>
-						{(filter.type !== "general" || currentFolder || selectedResource) && (
-							<ThemedView
-								onPress={currentFolder || selectedResource ? goBack : undefined}
-								style={styles.location}
-							>
-								{(currentFolder || selectedResource) && (
-									<IconBack width={16} height={16} color={colors.blue2} />
-								)}
-								<ThemedText variant="H4" colorName="blue2" numberOfLines={2}>
-									{currentFolder
-										? `${t("files.parentFolder")} · ${currentFolder.name}`
-										: selectedResource
-											? `${t(`files.contexts.${selectedResource.type}`)} · ${selectedResource.name}`
-											: filter.prosthesisId
-												? `${t(`files.contexts.${filter.type}`)} · ${prostheses.find((item) => item.id === filter.prosthesisId)?.name ?? t("files.archivedProsthesis")}`
-												: t(`files.contexts.${filter.type}`)}
-								</ThemedText>
-							</ThemedView>
-						)}
 						<ThemedView
 							variant="wide"
 							colorName="blue2"
@@ -502,7 +486,25 @@ function FilesScreen({ initial }: { initial: Filter }) {
 							centerChild={<ThemedText tx="files.addFolder" variant="H1" colorName="bg_0" />}
 							rightChild={<IconPlus color={colors.bg_0} width={24} height={24} />}
 						/>
-						<View style={styles.listGap} />
+						{(filter.type !== "general" || currentFolder || selectedResource) && (
+							<ThemedView
+								onPress={currentFolder || selectedResource ? goBack : undefined}
+								style={styles.location}
+							>
+								{(currentFolder || selectedResource) && (
+									<IconBack width={16} height={16} color={colors.blue2} />
+								)}
+								<ThemedText variant="H1" colorName="blue2" numberOfLines={2}>
+									{currentFolder
+										? `${t("files.parentFolder")} · ${currentFolder.name}`
+										: selectedResource
+											? `${t(`files.contexts.${selectedResource.type}`)} · ${selectedResource.name}`
+											: filter.prosthesisId
+												? `${t(`files.contexts.${filter.type}`)} · ${prostheses.find((item) => item.id === filter.prosthesisId)?.name ?? t("files.archivedProsthesis")}`
+												: t(`files.contexts.${filter.type}`)}
+								</ThemedText>
+							</ThemedView>
+						)}
 					</View>
 				}
 				renderItem={({ item }) =>
@@ -802,8 +804,7 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		gap: 12,
 		alignItems: "center",
-		marginTop: 28,
-		marginBottom: 20,
+		marginVertical: 20,
 	},
 	search: {
 		flex: 1,
@@ -820,7 +821,6 @@ const styles = StyleSheet.create({
 		minHeight: 36,
 	},
 	addButton: { minHeight: 50, borderRadius: 20, marginBottom: 14 },
-	listGap: { height: 38 },
 	empty: { gap: 20, paddingVertical: 20 },
 	centerText: { textAlign: "center" },
 	progress: { position: "absolute", right: 16, bottom: 12 },

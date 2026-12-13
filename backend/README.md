@@ -333,8 +333,8 @@ cast to the `App\ValueObjects\PainPoint` value object (`x` and `y` between 0 and
 Incidents are soft-deleted and stay hidden while their prosthesis is
 soft-deleted. Permanently deleting a component sets `component_id` to `null`, and
 deleting the patient cascades to incidents and media. Foreign keys are not mass
-assignable. The model does not check that the component belongs to the same
-prosthesis, the intensity range or media limits; the API/sync layer must.
+assignable. The Sync checks that the component belongs to the same prosthesis
+and that the intensity is between 1 and 10.
 
 ```bash
 php artisan test --filter=IncidentTest
@@ -367,6 +367,83 @@ levels each, for `prosthesis.patient@example.com`.
 
 ```bash
 php artisan test --filter=MeasurementTest
+```
+
+## Sync
+
+The mobile app keeps its own database and exchanges changes with the cloud
+through one endpoint.
+
+| Endpoint | Method | Payload/result |
+| --- | --- | --- |
+| `/api/sync` | `POST` | Saves the device's changes and returns what the device has not seen yet, with a new `cursor` |
+
+It requires `auth:sanctum` and is available to patients only; prosthetists and
+administrators receive `403`. A request carries the last `cursor` the device
+received and its changed records, grouped by collection:
+
+```json
+{
+	"cursor": 41,
+	"changes": {
+		"prostheses": [
+			{
+				"id": "<uuid>",
+				"name": "Running leg",
+				"side": "left",
+				"limb_type": "lower",
+				"amputation_level": "transtibial",
+				"created_at": "2026-11-30T08:00:00.300Z",
+				"updated_at": "2026-11-30T09:00:00.300Z",
+				"deleted_at": null
+			}
+		],
+		"components": [],
+		"incidents": [],
+		"medical_profile": null,
+		"conditions": [],
+		"medications": [],
+		"measurements": []
+	}
+}
+```
+
+The response has the same shape:
+
+```json
+{ "data": { "cursor": 42, "changes": { "prostheses": [], "components": [], "incidents": [], "medical_profile": null, "conditions": [], "medications": [], "measurements": [] } } }
+```
+
+Every record has its UUID `id` and `updated_at`, and every record except a
+measurement has `created_at`. Moments are UTC with milliseconds
+(`YYYY-MM-DDTHH:MM:SS.mmmZ`), calendar dates are `YYYY-MM-DD`, and a deleted
+record is sent with `deleted_at` set. The medical profile is a single
+object or `null`, and is never deleted. A measurement carries its `levels`; a
+winning change replaces them. Field names and rules follow `SyncRequest`.
+
+**Conflicts (Last Write Wins).** A device's change is saved when its
+`updated_at` is strictly later than the cloud's. On an earlier time the cloud
+keeps its version and returns it in the response, so the device can overwrite
+its copy. On a tie the cloud keeps its version, which the device already has. A
+time later than the server's clock is stored as the server's current time and
+returned too.
+
+**Cursor.** Send the `cursor` from the last response; `null` returns every
+record of the patient, deleted ones included. Each Sync that saves something
+raises the patient's counter, and the response lists the records changed since
+the sent `cursor` by other Syncs.
+
+The whole Sync runs in one transaction. An invalid record, or a reference to a
+record the patient does not own, returns `422` with the field's path (for
+example `changes.components.3.prosthesis_id`) and saves nothing. Syncs of one
+patient run one after another. A request carries at most `SYNC_MAX_RECORDS`
+records (1000 by default), and a patient may send `SYNC_RATE_LIMIT` requests per
+minute (30 by default).
+
+Run the focused sync tests from this directory:
+
+```bash
+php artisan test tests/Feature/SyncApiTest.php tests/Unit/LastWriteWinsTest.php
 ```
 
 ## About Laravel
