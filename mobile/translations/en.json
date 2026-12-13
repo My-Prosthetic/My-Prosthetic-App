@@ -155,7 +155,6 @@
 		"greetingUser": "Hello,\n{{name}}!",
 		"dbMigrationErr": "Database migration error: ",
 		"dbInit": "Database initialization...",
-		"myProsthetics": "My prosthetics",
 		"addIncident": "Add incident",
 		"lastActivity": "Last activity",
 		"funding": "Funding",
