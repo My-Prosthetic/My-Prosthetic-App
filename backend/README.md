@@ -477,6 +477,11 @@ name a Folder of the patient in the same place, deleted Folders included. A
 Folder comes before its contents in the list. A stored record keeps its `kind`.
 Records in one Folder may share a name.
 
+**Prosthesis image.** A prosthesis carries `image_ref`: `null`, `icon:<key>`
+for a built-in icon (lowercase letters, digits, `_` or `-`), or
+`attachment:<uuid>` for an Attachment. The reference is stored as sent, so the
+Attachment may arrive in a later Sync.
+
 The whole Sync runs in one transaction. An invalid record, or a reference to a
 record the patient does not own, returns `422` with the field's path (for
 example `changes.components.3.prosthesis_id`) and saves nothing. Syncs of one
