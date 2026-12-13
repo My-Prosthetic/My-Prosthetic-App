@@ -169,6 +169,29 @@ class AttachmentContentTest extends TestCase
         $this->assertSame($content, $response->streamedContent());
     }
 
+    public function test_a_file_tombstone_deletes_its_content(): void
+    {
+        $attachment = Attachment::factory()->create(['updated_at' => '2026-11-30 09:00:00.300']);
+        $this->upload($attachment, 'gait');
+
+        $this->as($attachment->user)->postJson('/api/sync', ['cursor' => null, 'changes' => ['attachments' => [[
+            'id' => $attachment->id,
+            'kind' => 'file',
+            'name' => $attachment->name,
+            'category' => 'image',
+            'created_at' => '2026-11-30T08:00:00.300Z',
+            'updated_at' => '2026-12-01T09:00:00.300Z',
+            'deleted_at' => '2026-12-01T09:00:00.300Z',
+        ]]]])->assertOk();
+
+        Storage::disk('local')->assertMissing($attachment->contentPath());
+        $this->assertSoftDeleted('attachments', [
+            'id' => $attachment->id,
+            'status' => AttachmentStatus::AWAITING_UPLOAD->value,
+            'path' => null,
+        ]);
+    }
+
     private function upload(Attachment $attachment, string $content): void
     {
         $this->as($attachment->user)

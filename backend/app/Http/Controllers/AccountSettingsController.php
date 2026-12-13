@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\Attachment;
 use App\Models\User;
 use App\Rules\PasswordRules;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class AccountSettingsController extends Controller
@@ -87,6 +89,8 @@ class AccountSettingsController extends Controller
             $lockedPatient->tokens()->delete();
             $lockedPatient->delete();
         });
+
+        Storage::disk('local')->deleteDirectory(Attachment::directoryFor($patient->getKey()));
 
         return response()->noContent();
     }

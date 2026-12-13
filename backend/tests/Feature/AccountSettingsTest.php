@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\Component;
 use App\Models\Prosthesis;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Models\WalletEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AccountSettingsTest extends TestCase
@@ -134,6 +136,13 @@ class AccountSettingsTest extends TestCase
         $component->delete();
         $prosthesis->delete();
 
+        Storage::fake('local');
+        $attachment = Attachment::factory()->for($patient)->create();
+        $otherAttachment = Attachment::factory()->for($otherPatient)->create();
+        foreach ([$attachment->pendingPath(), $attachment->contentPath(), $otherAttachment->contentPath()] as $path) {
+            Storage::disk('local')->put($path, 'content');
+        }
+
         $wallet = WalletEntry::factory()->create(['user_id' => $patient->id]);
         $orphanedGoalId = $wallet->goal_id;
         $sharedWallet = WalletEntry::factory()->create(['user_id' => $patient->id]);
@@ -182,6 +191,8 @@ class AccountSettingsTest extends TestCase
         $this->assertDatabaseMissing('sessions', ['id' => 'deleted-user-session']);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $patient->email]);
         $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $patient->id]);
+        $this->assertDatabaseMissing('attachments', ['id' => $attachment->id]);
+        Storage::disk('local')->assertMissing(Attachment::directoryFor($patient->id));
 
         $this->assertDatabaseHas('users', ['id' => $otherPatient->id]);
         $this->assertDatabaseHas('users', ['id' => $specialist->id]);
@@ -190,6 +201,7 @@ class AccountSettingsTest extends TestCase
         $this->assertDatabaseHas('goals', ['id' => $sharedGoalId]);
         $this->assertDatabaseHas('user_shares', ['id' => $otherShare->id]);
         $this->assertDatabaseHas('personal_access_tokens', ['tokenable_id' => $specialist->id]);
+        Storage::disk('local')->assertExists($otherAttachment->contentPath());
 
         $this->forgetAuthenticatedUser();
         $this->getJson('/api/profile')->assertUnauthorized();
