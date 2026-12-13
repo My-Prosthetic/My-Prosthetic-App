@@ -60,14 +60,6 @@ class Incident extends Model
     }
 
     /**
-     * @return HasMany<IncidentMedia, $this>
-     */
-    public function media(): HasMany
-    {
-        return $this->hasMany(IncidentMedia::class);
-    }
-
-    /**
      * @return array{
      *     type: 'encrypted',
      *     activity: 'encrypted',
