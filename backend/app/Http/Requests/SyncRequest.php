@@ -41,6 +41,12 @@ class SyncRequest extends PatientRequest
                 'limb_type' => ['required', Rule::enum(LimbType::class)],
                 'amputation_level' => ['required', 'string', 'max:64'],
                 'description' => ['nullable', 'string', 'max:10000'],
+                'image_ref' => [
+                    'nullable',
+                    'string',
+                    'max:255',
+                    'regex:/^(icon:[a-z0-9_-]+|attachment:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/',
+                ],
                 'start_date' => ['nullable', self::DATE],
                 'replacement_date' => ['nullable', self::DATE],
             ]),

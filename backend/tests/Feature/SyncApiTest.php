@@ -95,7 +95,13 @@ class SyncApiTest extends TestCase
     public function test_pushed_records_come_back_unchanged_in_a_full_pull(): void
     {
         $patient = User::factory()->create();
-        $prosthesis = $this->prosthesisRecord(['description' => 'Daily use', 'start_date' => '2026-01-15', 'replacement_date' => '2030-01-15']);
+        $photoId = (string) Str::uuid();
+        $prosthesis = $this->prosthesisRecord([
+            'description' => 'Daily use',
+            'image_ref' => "attachment:{$photoId}",
+            'start_date' => '2026-01-15',
+            'replacement_date' => '2030-01-15',
+        ]);
         $socket = $this->componentRecord($prosthesis['id'], ['type' => 'socket']);
         $incident = $this->incidentRecord($prosthesis['id'], [
             'component_id' => $socket['id'],
@@ -108,6 +114,7 @@ class SyncApiTest extends TestCase
         $changes = [
             'prostheses' => [
                 $prosthesis,
+                $this->prosthesisRecord(['image_ref' => 'icon:leg']),
                 $this->prosthesisRecord(['deleted_at' => '2026-11-30T09:00:00.300Z']),
             ],
             'components' => [
@@ -135,7 +142,7 @@ class SyncApiTest extends TestCase
             ],
             'attachments' => [
                 $folder,
-                $this->attachmentRecord(['prosthesis_id' => $prosthesis['id'], 'parent_id' => $folder['id']]),
+                $this->attachmentRecord(['id' => $photoId, 'prosthesis_id' => $prosthesis['id'], 'parent_id' => $folder['id']]),
                 $this->attachmentRecord([
                     'prosthesis_id' => $prosthesis['id'],
                     'component_id' => $socket['id'],
@@ -265,6 +272,10 @@ class SyncApiTest extends TestCase
             'moment without milliseconds' => [
                 fn (self $test): array => ['prostheses' => [$test->prosthesisRecord(['updated_at' => '2026-11-30T09:00:00Z'])]],
                 'changes.prostheses.0.updated_at',
+            ],
+            'photo path as the prosthesis image' => [
+                fn (self $test): array => ['prostheses' => [$test->prosthesisRecord(['image_ref' => 'photo:prosthesis-photos/1/a.jpg'])]],
+                'changes.prostheses.0.image_ref',
             ],
             'unknown Collection' => [
                 fn (self $test): array => ['goals' => []],
@@ -473,6 +484,7 @@ class SyncApiTest extends TestCase
             'limb_type' => 'lower',
             'amputation_level' => 'short_thigh',
             'description' => null,
+            'image_ref' => null,
             'start_date' => null,
             'replacement_date' => null,
             'created_at' => '2026-11-30T08:00:00.300Z',
