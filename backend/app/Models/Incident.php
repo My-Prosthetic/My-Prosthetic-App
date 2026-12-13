@@ -52,6 +52,14 @@ class Incident extends Model
     }
 
     /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
+    }
+
+    /**
      * @return HasMany<IncidentMedia, $this>
      */
     public function media(): HasMany
