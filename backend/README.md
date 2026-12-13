@@ -418,6 +418,7 @@ received and its changed records, grouped by collection:
 		],
 		"components": [],
 		"incidents": [],
+		"attachments": [],
 		"medical_profile": null,
 		"conditions": [],
 		"medications": [],
@@ -429,7 +430,7 @@ received and its changed records, grouped by collection:
 The response has the same shape:
 
 ```json
-{ "data": { "cursor": 42, "changes": { "prostheses": [], "components": [], "incidents": [], "medical_profile": null, "conditions": [], "medications": [], "measurements": [] } } }
+{ "data": { "cursor": 42, "changes": { "prostheses": [], "components": [], "incidents": [], "attachments": [], "medical_profile": null, "conditions": [], "medications": [], "measurements": [] } } }
 ```
 
 Every record has its UUID `id` and `updated_at`, and every record except a
@@ -450,6 +451,31 @@ returned too.
 record of the patient, deleted ones included. Each Sync that saves something
 raises the patient's counter, and the response lists the records changed since
 the sent `cursor` by other Syncs.
+
+**Attachments.** Each record in `attachments` describes a file or a Folder:
+
+| Field | Value |
+| --- | --- |
+| `kind` | `file` or `folder` |
+| `name` | 1 to 120 characters |
+| `extension` | `.` and 1 to 12 letters or digits, or `null` |
+| `category` | `image`, `video`, `pdf`, `model`, `audio` or `document` for a file; `null` for a Folder |
+| `mime_type` | Up to 255 characters, or `null` |
+| `size` | Bytes, `0` or more, or `null` |
+| `prosthesis_id`, `component_id`, `incident_id` | The place, as below |
+| `parent_id` | The Folder that holds the record, or `null` |
+
+| Place | `prosthesis_id` | `component_id` | `incident_id` |
+| --- | --- | --- | --- |
+| The patient's own files | `null` | `null` | `null` |
+| A prosthesis | set | `null` | `null` |
+| A component | set | set | `null` |
+| An incident | set | `null` | set |
+
+The component or incident must belong to that prosthesis, and `parent_id` must
+name a Folder of the patient in the same place, deleted Folders included. A
+Folder comes before its contents in the list. A stored record keeps its `kind`.
+Records in one Folder may share a name.
 
 The whole Sync runs in one transaction. An invalid record, or a reference to a
 record the patient does not own, returns `422` with the field's path (for
