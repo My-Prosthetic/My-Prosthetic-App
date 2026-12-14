@@ -63,7 +63,6 @@ export default function ComponentFormScreen() {
 		modelsList,
 		isLoadingModels,
 		customOptionType,
-		isCreatingCustomOption,
 		openCustomOptionDialog,
 		closeCustomOptionDialog,
 		saveCustomOption,
@@ -363,11 +362,9 @@ export default function ComponentFormScreen() {
 				}
 				inputs={[{ variant: "regular" }]}
 				validate={(values) =>
-					(values[0] ?? "").trim().length > 0 && !isCreatingCustomOption
-						? null
-						: "newComponent.validation.customOptionName"
+					(values[0] ?? "").trim().length > 0 ? null : "newComponent.validation.customOptionName"
 				}
-				onSave={(values) => void saveCustomOption(values[0])}
+				onSave={(values) => saveCustomOption(values[0])}
 				onCancel={closeCustomOptionDialog}
 			/>
 
