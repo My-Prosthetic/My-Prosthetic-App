@@ -20,7 +20,8 @@ export interface ThemedDialogProps {
 	description?: string
 	inputs: ThemedDialogInput[]
 	validate?: (values: string[]) => ParseKeys | null
-	onSave: (values: string[]) => void
+	saveErrorTx?: ParseKeys
+	onSave: (values: string[]) => void | ParseKeys | null | Promise<void | ParseKeys | null>
 	onCancel: () => void
 }
 
@@ -40,6 +41,7 @@ interface DialogCardProps {
 	inputs: ThemedDialogInput[]
 	inputValues: string[]
 	errorTx: ParseKeys | null
+	isSubmitting: boolean
 	onChangeText: (index: number, text: string) => void
 	onCancel: () => void
 	onConfirm: () => void
@@ -53,6 +55,7 @@ function DialogCard({
 	inputs,
 	inputValues,
 	errorTx,
+	isSubmitting,
 	onChangeText,
 	onCancel,
 	onConfirm,
@@ -96,8 +99,8 @@ function DialogCard({
 				<ThemedView
 					colorName="bg_0"
 					borderColor="blue2"
-					style={styles.actionButton}
-					onPress={onCancel}
+					style={[styles.actionButton, isSubmitting && styles.disabledButton]}
+					onPress={isSubmitting ? undefined : onCancel}
 				>
 					<View style={styles.buttonContent}>
 						<IconX color={colors.blue2} width={16} height={16} />
@@ -105,7 +108,11 @@ function DialogCard({
 					</View>
 				</ThemedView>
 
-				<ThemedView colorName="blue2" style={styles.actionButton} onPress={onConfirm}>
+				<ThemedView
+					colorName="blue2"
+					style={[styles.actionButton, isSubmitting && styles.disabledButton]}
+					onPress={isSubmitting ? undefined : onConfirm}
+				>
 					<View style={styles.buttonContent}>
 						<IconCheck color={colors.bg_0} width={16} height={16} />
 						<ThemedText tx="common.confirm" variant="H2" colorName="bg_0" />
@@ -124,11 +131,13 @@ export function ThemedDialog({
 	description,
 	inputs,
 	validate,
+	saveErrorTx = "common.unexpectedError" as ParseKeys,
 	onSave,
 	onCancel,
 }: ThemedDialogProps) {
 	const insets = useSafeAreaInsets()
 	const [errorTx, setErrorTx] = useState<ParseKeys | null>(null)
+	const [isSubmitting, setIsSubmitting] = useState(false)
 	const [inputValues, setInputValues] = useState<string[]>(() =>
 		inputs.map((input) => input.initialValue ?? "")
 	)
@@ -139,6 +148,7 @@ export function ThemedDialog({
 	const handleOpen = () => {
 		setInputValues(inputs.map((input) => input.initialValue ?? ""))
 		setErrorTx(null)
+		setIsSubmitting(false)
 	}
 
 	const handleTextChange = (index: number, text: string) => {
@@ -148,17 +158,31 @@ export function ThemedDialog({
 		setErrorTx(null)
 	}
 
-	const handleConfirm = () => {
+	const handleConfirm = async () => {
+		if (isSubmitting) return
+
 		const validationError = validate?.(inputValues) ?? null
 		setErrorTx(validationError)
 		if (validationError !== null) {
 			return
 		}
 
-		onSave(inputValues)
+		try {
+			setIsSubmitting(true)
+			const saveError = (await onSave(inputValues)) ?? null
+			if (saveError !== null) {
+				setErrorTx(saveError)
+			}
+		} catch (error) {
+			console.error("Failed to save dialog values:", error)
+			setErrorTx(saveErrorTx)
+		} finally {
+			setIsSubmitting(false)
+		}
 	}
 
 	const handleCancel = () => {
+		if (isSubmitting) return
 		onCancel()
 	}
 
@@ -196,6 +220,7 @@ export function ThemedDialog({
 							inputs={inputs}
 							inputValues={inputValues}
 							errorTx={errorTx}
+							isSubmitting={isSubmitting}
 							onChangeText={handleTextChange}
 							onCancel={handleCancel}
 							onConfirm={handleConfirm}
@@ -263,6 +288,9 @@ const getStyles = (colors: ThemeColors) => {
 			justifyContent: "center",
 			borderRadius: 22,
 			paddingHorizontal: 12,
+		},
+		disabledButton: {
+			opacity: 0.6,
 		},
 		buttonContent: {
 			flexDirection: "row",

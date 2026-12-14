@@ -203,6 +203,7 @@
 		"enterDate": "Enter {{date}}",
 		"error": "Error",
 		"validationError": "Validation error",
+		"unexpectedError": "An unexpected error occurred. Please try again.",
 		"save": "Save",
 		"delete": "Delete",
 		"today": "Today",

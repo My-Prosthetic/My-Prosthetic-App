@@ -140,28 +140,13 @@ export default function ProfileScreen() {
 	}
 
 	const handleSaveCondition = async (name: string) => {
-		const trimmedName = name.trim()
-		if (!trimmedName) return
-
-		try {
-			await handleAddCondition({ name: trimmedName })
-			setAddMode(null)
-		} catch (error) {
-			console.error("Failed to save medical profile entry:", error)
-		}
+		await handleAddCondition({ name: name.trim() })
+		setAddMode(null)
 	}
 
 	const handleSaveMedication = async (name: string, usage: string) => {
-		const trimmedName = name.trim()
-		const trimmedUsage = usage.trim()
-		if (!trimmedName || !trimmedUsage) return
-
-		try {
-			await handleAddMedication({ name: trimmedName, usage: trimmedUsage })
-			setAddMode(null)
-		} catch (error) {
-			console.error("Failed to save medical profile entry:", error)
-		}
+		await handleAddMedication({ name: name.trim(), usage: usage.trim() })
+		setAddMode(null)
 	}
 
 	const handleDeleteCondition = async (id: string) => {
@@ -338,7 +323,7 @@ export default function ProfileScreen() {
 					}
 					return null
 				}}
-				onSave={(values) => void handleSaveCondition(values[0] ?? "")}
+				onSave={(values) => handleSaveCondition(values[0] ?? "")}
 				onCancel={() => setAddMode(null)}
 			/>
 			<ThemedDialog
@@ -374,7 +359,7 @@ export default function ProfileScreen() {
 					}
 					return null
 				}}
-				onSave={(values) => void handleSaveMedication(values[0] ?? "", values[1] ?? "")}
+				onSave={(values) => handleSaveMedication(values[0] ?? "", values[1] ?? "")}
 				onCancel={() => setAddMode(null)}
 			/>
 		</>

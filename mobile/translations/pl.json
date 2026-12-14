@@ -203,6 +203,7 @@
 		"enterDate": "Wprowadź {{date}}",
 		"error": "Błąd",
 		"validationError": "Błąd walidacji",
+		"unexpectedError": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie.",
 		"save": "Zapisz",
 		"delete": "Usuń",
 		"today": "Dzisiaj",
