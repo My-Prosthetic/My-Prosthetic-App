@@ -18,6 +18,12 @@ export type OAuthLoginPayload =
 			access_token: string
 			device_name?: string
 	  }
+	| {
+			provider: "apple"
+			id_token: string
+			name?: string
+			device_name?: string
+	  }
 
 export interface AuthenticatedUser {
 	id: string | number
@@ -166,8 +172,9 @@ async function logout(): Promise<void> {
 	}
 }
 
-async function profile(token: string): Promise<AuthenticatedUser> {
+async function profile(token: string, timeout?: number): Promise<AuthenticatedUser> {
 	const response = await apiClient.get<{ data: AuthenticatedUser }>("/profile", {
+		timeout,
 		headers: { Authorization: `Bearer ${token}` },
 	})
 	return response.data.data

@@ -1,6 +1,6 @@
 {
 	"expo": {
-		"name": "MyProsthetics_local",
+		"name": "MyProsthetic",
 		"slug": "MyProsthetics_local",
 		"version": "1.0.0",
 		"orientation": "portrait",
@@ -9,7 +9,8 @@
 		"scheme": "myprosthetics",
 		"ios": {
 			"icon": "./assets/branding/icon-ios.png",
-			"supportsTablet": true
+			"supportsTablet": true,
+			"usesAppleSignIn": true
 		},
 		"android": {
 			"adaptiveIcon": {
@@ -31,29 +32,14 @@
 			"expo-status-bar",
 			"expo-sqlite",
 			"expo-font",
-			[
-				"expo-splash-screen",
-				{
-					"backgroundColor": "#065A8E",
-					"image": "./assets/branding/splash-ios.png",
-					"imageWidth": 560,
-					"resizeMode": "contain",
-					"android": {
-						"image": "./assets/branding/splash-mark.png",
-						"imageWidth": 168
-					},
-					"dark": {
-						"backgroundColor": "#065A8E"
-					}
-				}
-			],
+			"expo-splash-screen",
 			"@react-native-google-signin/google-signin",
 			[
 				"react-native-fbsdk-next",
 				{
 					"appID": "1953314088968715",
 					"clientToken": "0fbf321f1b3cd1e782e21b6ba9768fb8",
-					"displayName": "MyProsthetics",
+					"displayName": "MyProsthetic",
 					"scheme": "fb1953314088968715",
 					"advertiserIDCollectionEnabled": false,
 					"autoLogAppEventsEnabled": false
@@ -62,14 +48,14 @@
 			[
 				"expo-audio",
 				{
-					"microphonePermission": "Allow MyProsthetics to record voice notes."
+					"microphonePermission": "Allow MyProsthetic to record voice notes."
 				}
 			],
 			[
 				"expo-image-picker",
 				{
-					"photosPermission": "Allow MyProsthetics to access photos for your files and documentation.",
-					"cameraPermission": "Allow MyProsthetics to take photos for your files and documentation."
+					"photosPermission": "Allow MyProsthetic to access photos for your files and documentation.",
+					"cameraPermission": "Allow MyProsthetic to take photos for your files and documentation."
 				}
 			],
 			"expo-secure-store",

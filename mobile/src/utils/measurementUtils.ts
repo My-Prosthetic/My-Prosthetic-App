@@ -27,7 +27,7 @@ export function sortAndRenumberLevels(levels: MeasurementLevel[]): MeasurementLe
 
 export function isValidMeasurementValue(value: string): boolean {
 	const normalizedValue = value.trim().replace(",", ".")
-	return /^\d+(?:\.\d+)?$/.test(normalizedValue) && Number.isFinite(Number(normalizedValue))
+	return /^\d+(?:\.\d+)?$/.test(normalizedValue) && Number(normalizedValue) <= 150
 }
 
 export function isValidMeasurementDistance(value: string): boolean {
@@ -35,7 +35,7 @@ export function isValidMeasurementDistance(value: string): boolean {
 		/^\d+$/.test(value.trim()) &&
 		Number.isSafeInteger(Number(value)) &&
 		Number(value) > 0 &&
-		Number(value) <= 100
+		Number(value) <= 200
 	)
 }
 

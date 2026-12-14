@@ -188,7 +188,7 @@ test("removing imported media preserves incident originals and prevents reimport
 	h.restart()
 	h.client.activateDatabaseSession(
 		"user_00000000-0000-4000-8000-000000000001",
-		h.client.legacyDatabase
+		h.client.getLegacyDatabase()
 	)
 	assert.deepEqual(await h.service.listManagedFiles(h.access), [])
 	await h.service.saveManagedEntry(
@@ -245,6 +245,35 @@ test("a gallery selection uses the exported format without requesting broad phot
 	assert.equal(asset.extension, ".pdf")
 	assert.deepEqual(h.picker.calls, ["gallery"])
 	assert.deepEqual(h.rows(), [])
+})
+
+test("profile photo gallery selection requests a square editable image", async (t) => {
+	const h = harness(t)
+	h.picker.result = {
+		canceled: false,
+		assets: [{ uri: h.asset.uri }],
+	}
+
+	const uri = await h.load("src/services/filePickerService.ts").pickProfilePhoto("gallery")
+
+	assert.equal(uri, h.asset.uri)
+	assert.deepEqual(h.picker.galleryOptions, {
+		mediaTypes: ["images"],
+		allowsEditing: true,
+		aspect: [1, 1],
+		quality: 1,
+	})
+	assert.deepEqual(h.picker.calls, ["gallery"])
+})
+
+test("profile photo camera denial uses the existing permission error", async (t) => {
+	const h = harness(t)
+	h.picker.permission = { granted: false, canAskAgain: false }
+
+	await assert.rejects(h.load("src/services/filePickerService.ts").pickProfilePhoto("camera"), {
+		canAskAgain: false,
+	})
+	assert.deepEqual(h.picker.calls, ["permission"])
 })
 
 test("filters isolate general, prosthesis and component roots, with search and folder navigation", async (t) => {
@@ -364,7 +393,7 @@ test("logout preserves rows and files, and rejects queued or stale operations", 
 	)
 	h.client.activateDatabaseSession(
 		"user_00000000-0000-4000-8000-000000000001",
-		h.client.legacyDatabase
+		h.client.getLegacyDatabase()
 	)
 	await assert.rejects(h.service.listManagedFiles(access), { code: "context" })
 	assert.equal((await h.service.listManagedFiles(h.access)).length, 1)
@@ -436,7 +465,7 @@ test("legacy account A survives logout, account B is isolated, and A reopens its
 	)
 	assert.equal(h.client.getDatabaseSession().database.name, "prosthetic-app.db")
 	const aAccess = h.access
-	await h.load("db/purgeDataBase.ts").purgeDatabase(accounts.clearLocalCredentials)
+	await h.service.withFileSessionTransition(accounts.clearLocalCredentials)
 	assert.equal(h.client.getDatabaseSession(), null)
 	assert.deepEqual(h.rows(), before)
 	await assert.rejects(h.service.getManagedFile(aAccess, before[1].id), { code: "context" })
@@ -460,7 +489,7 @@ test("legacy account A survives logout, account B is isolated, and A reopens its
 	assert.ok(
 		h.rows()[0].storage_path.startsWith("accounts/user_00000000-0000-4000-8000-000000000038/")
 	)
-	await h.load("db/purgeDataBase.ts").purgeDatabase(accounts.clearLocalCredentials)
+	await h.service.withFileSessionTransition(accounts.clearLocalCredentials)
 	await accounts.loginLocalAccount("rotated-token-A", user(37, "Renamed account"))
 	assert.deepEqual(h.rows(), before)
 	assert.equal(h.sql.prepare("SELECT COUNT(*) AS n FROM users").get().n, 1)
@@ -585,19 +614,33 @@ test("API UUID identity is canonical, rejects invalid IDs and never uses display
 
 test("file selection remains separate from saving existing prosthesis and component forms", () => {
 	const ts = require("typescript")
-	for (const file of [
-		"app/(tabs)/(home)/prosthesis/new.tsx",
-		"app/(tabs)/(home)/prosthesis/[prosthesisId]/components/new.tsx",
+	for (const [file, hookName] of [
+		["app/(tabs)/(independent)/prosthesis/prosthesisForm.tsx", "useProsthesisForm"],
+		[
+			"app/(tabs)/(independent)/prosthesis/[prosthesisId]/components/componentForm.tsx",
+			"useComponentForm",
+		],
 	]) {
 		const code = fs.readFileSync(file, "utf8")
+		const hookFile = `src/hooks/${hookName}.ts`
+		const hookCode = fs.readFileSync(hookFile, "utf8")
 		const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+		const hookSource = ts.createSourceFile(hookFile, hookCode, ts.ScriptTarget.Latest, true)
 		const buttonHandlers = []
-		let saveHandlerFound = false
+		const declarations = new Map()
+		let hookBindingFound = false
 		function visit(node) {
-			if (ts.isVariableDeclaration(node) && node.name.getText(source) === "handleSave") {
-				assert.ok(node.initializer && ts.isArrowFunction(node.initializer), file)
-				assert.equal(node.initializer.parameters.length, 0, file)
-				saveHandlerFound = true
+			if (
+				ts.isVariableDeclaration(node) &&
+				ts.isObjectBindingPattern(node.name) &&
+				node.initializer &&
+				ts.isCallExpression(node.initializer) &&
+				node.initializer.expression.getText(source) === hookName
+			) {
+				const bindings = node.name.elements.map((element) => element.name.getText(source))
+				assert.ok(bindings.includes("handleSave"), file)
+				assert.ok(bindings.includes("filesRef"), file)
+				hookBindingFound = true
 			}
 			if (
 				ts.isJsxAttribute(node) &&
@@ -611,7 +654,25 @@ test("file selection remains separate from saving existing prosthesis and compon
 			ts.forEachChild(node, visit)
 		}
 		visit(source)
-		assert.ok(saveHandlerFound, file)
+		function visitHook(node) {
+			if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name))
+				declarations.set(node.name.text, node.initializer)
+			ts.forEachChild(node, visitHook)
+		}
+		visitHook(hookSource)
+		assert.ok(hookBindingFound, file)
+		assert.ok(code.includes(`from "@/src/hooks/${hookName}"`), file)
+		const save = declarations.get("handleSave")
+		assert.ok(save, hookFile)
+		const saveHandlers = ts.isConditionalExpression(save) ? [save.whenTrue, save.whenFalse] : [save]
+		for (const handler of saveHandlers) {
+			const implementation = ts.isIdentifier(handler) ? declarations.get(handler.text) : handler
+			assert.ok(implementation && ts.isArrowFunction(implementation), hookFile)
+			assert.equal(implementation.parameters.length, 0, hookFile)
+			const body = implementation.body.getText(hookSource)
+			assert.ok(body.includes("await filesRef.current?.save("), hookFile)
+			assert.ok(body.includes("savingRef.current"), hookFile)
+		}
 		assert.ok(
 			buttonHandlers.some((handler) => handler.includes("handleSave")),
 			file
@@ -623,10 +684,8 @@ test("file selection remains separate from saving existing prosthesis and compon
 			),
 			file
 		)
-		assert.ok(code.includes("filesRef.current?.open()"), file)
-		assert.ok(code.includes("await filesRef.current?.save("), file)
-		assert.ok(code.includes("savingRef.current"), file)
-		assert.ok(!code.includes("handleSave(true)"), file)
+		assert.ok(`${code}\n${hookCode}`.includes("filesRef.current?.open()"), file)
+		assert.ok(!`${code}\n${hookCode}`.includes("handleSave(true)"), file)
 	}
 })
 
@@ -685,6 +744,31 @@ test("validates Unicode and forbidden file name characters", (t) => {
 		h.metadata.pickedFile({ uri: "file:///test", name: "a".repeat(118) + "👍.pdf" }).name,
 		"a".repeat(118) + "👍"
 	)
+})
+
+test("prosthesis image references support null, clearing, and partial updates", async (t) => {
+	const h = harness(t)
+	const repository = h.load("db/repositories/prosthesisRepository.ts")
+	const prosthesis = await repository.createProsthesis({
+		name: "Profile photo",
+		side: "left",
+		limbType: "lower",
+		amputationLevel: "test",
+	})
+
+	assert.equal(prosthesis.imageRef, null)
+
+	const withPhoto = await repository.updateProsthesis(prosthesis.id, {
+		imageRef: "photo:prosthesis-photos/p1/photo.jpg",
+	})
+	assert.equal(withPhoto.imageRef, "photo:prosthesis-photos/p1/photo.jpg")
+
+	const cleared = await repository.updateProsthesis(prosthesis.id, { imageRef: null })
+	assert.equal(cleared.imageRef, null)
+
+	const partial = await repository.updateProsthesis(prosthesis.id, { name: "Updated" })
+	assert.equal(partial.name, "Updated")
+	assert.equal(partial.imageRef, null)
 })
 
 test("Android file opening falls back to sharing after viewer failure", async (t) => {

@@ -9,6 +9,7 @@ import { SettingsRow } from "@/src/components/settings/SettingsRow"
 import { SettingsToggle } from "@/src/components/settings/SettingsToggle"
 import { useSettingsPreferences } from "@/src/hooks/useSettingsPreferences"
 import InfoIcon from "@/assets/icons/info.svg"
+import { ThemedView } from "@/src/components/ThemedView"
 
 export default function NotificationsScreen() {
 	const { t } = useTranslation()
@@ -28,9 +29,9 @@ export default function NotificationsScreen() {
 	)
 
 	return (
-		<View style={[styles.screen, { backgroundColor: colors.bg_1 }]}>
-			<ThemedHeader tx="settings.notifications.title" style={styles.header} />
-			<ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+		<ScrollView showsVerticalScrollIndicator={false}>
+			<ThemedView variant="background" colorName="bg_1" style={styles.content}>
+				<ThemedHeader tx="settings.notifications.title" />
 				<ThemedText variant="H3" colorName="blue2" style={styles.sectionTitle}>
 					{t("settings.notifications.sectionNotifications")}
 				</ThemedText>
@@ -106,15 +107,13 @@ export default function NotificationsScreen() {
 						{t("settings.notifications.info")}
 					</ThemedText>
 				</View>
-			</ScrollView>
-		</View>
+			</ThemedView>
+		</ScrollView>
 	)
 }
 
 const styles = StyleSheet.create({
-	screen: { flex: 1 },
-	header: { width: "100%" },
-	content: { paddingHorizontal: "8%", paddingTop: 38, paddingBottom: 50 },
+	content: { paddingBottom: 20 },
 	sectionTitle: { fontSize: 14, lineHeight: 19, marginBottom: 10 },
 	secondSection: { marginTop: 40 },
 	timeLabel: { fontSize: 15, lineHeight: 20, marginTop: 18, marginBottom: 12 },
