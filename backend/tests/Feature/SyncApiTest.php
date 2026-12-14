@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Models\Attachment;
 use App\Models\Component;
 use App\Models\Condition;
 use App\Models\Measurement;
@@ -26,6 +27,8 @@ class SyncApiTest extends TestCase
     private const OWN_PROSTHESIS = '11111111-1111-4111-8111-111111111111';
 
     private const PROFILE = '22222222-2222-4222-8222-222222222222';
+
+    private const FOLDER = ['kind' => 'folder', 'extension' => null, 'category' => null, 'mime_type' => null, 'size' => null];
 
     /**
      * @return array<string, array{UserRole|null, int}>
@@ -92,11 +95,26 @@ class SyncApiTest extends TestCase
     public function test_pushed_records_come_back_unchanged_in_a_full_pull(): void
     {
         $patient = User::factory()->create();
-        $prosthesis = $this->prosthesisRecord(['description' => 'Daily use', 'start_date' => '2026-01-15', 'replacement_date' => '2030-01-15']);
+        $photoId = (string) Str::uuid();
+        $prosthesis = $this->prosthesisRecord([
+            'description' => 'Daily use',
+            'image_ref' => "attachment:{$photoId}",
+            'start_date' => '2026-01-15',
+            'replacement_date' => '2030-01-15',
+        ]);
         $socket = $this->componentRecord($prosthesis['id'], ['type' => 'socket']);
+        $incident = $this->incidentRecord($prosthesis['id'], [
+            'component_id' => $socket['id'],
+            'activity' => 'walking',
+            'intensity' => 7,
+            'description' => 'Pressure on the front',
+            'pain_point' => ['x' => 0.25, 'y' => 0.75, 'view' => 'front_back'],
+        ]);
+        $folder = $this->attachmentRecord([...self::FOLDER, 'prosthesis_id' => $prosthesis['id'], 'name' => 'Fitting']);
         $changes = [
             'prostheses' => [
                 $prosthesis,
+                $this->prosthesisRecord(['image_ref' => 'icon:leg']),
                 $this->prosthesisRecord(['deleted_at' => '2026-11-30T09:00:00.300Z']),
             ],
             'components' => [
@@ -119,14 +137,31 @@ class SyncApiTest extends TestCase
                 $socket,
             ],
             'incidents' => [
-                $this->incidentRecord($prosthesis['id'], [
-                    'component_id' => $socket['id'],
-                    'activity' => 'walking',
-                    'intensity' => 7,
-                    'description' => 'Pressure on the front',
-                    'pain_point' => ['x' => 0.25, 'y' => 0.75, 'view' => 'front_back'],
-                ]),
+                $incident,
                 $this->incidentRecord($prosthesis['id'], ['type' => 'mechanical_failure']),
+            ],
+            'attachments' => [
+                $folder,
+                $this->attachmentRecord(['id' => $photoId, 'prosthesis_id' => $prosthesis['id'], 'parent_id' => $folder['id']]),
+                $this->attachmentRecord([
+                    'prosthesis_id' => $prosthesis['id'],
+                    'component_id' => $socket['id'],
+                    'name' => 'Socket scan',
+                    'extension' => '.stl',
+                    'category' => 'model',
+                    'mime_type' => 'model/stl',
+                ]),
+                $this->attachmentRecord([
+                    'prosthesis_id' => $prosthesis['id'],
+                    'incident_id' => $incident['id'],
+                    'name' => 'Gait',
+                    'extension' => '.mp4',
+                    'category' => 'video',
+                    'mime_type' => 'video/mp4',
+                    'size' => 0,
+                ]),
+                $this->attachmentRecord(['extension' => null, 'category' => 'document', 'mime_type' => null, 'size' => null]),
+                $this->attachmentRecord(['deleted_at' => '2026-11-30T09:00:00.300Z']),
             ],
             'conditions' => [$this->conditionRecord(self::PROFILE)],
             'medications' => [$this->medicationRecord(self::PROFILE)],
@@ -238,6 +273,10 @@ class SyncApiTest extends TestCase
                 fn (self $test): array => ['prostheses' => [$test->prosthesisRecord(['updated_at' => '2026-11-30T09:00:00Z'])]],
                 'changes.prostheses.0.updated_at',
             ],
+            'photo path as the prosthesis image' => [
+                fn (self $test): array => ['prostheses' => [$test->prosthesisRecord(['image_ref' => 'photo:prosthesis-photos/1/a.jpg'])]],
+                'changes.prostheses.0.image_ref',
+            ],
             'unknown Collection' => [
                 fn (self $test): array => ['goals' => []],
                 'changes',
@@ -281,6 +320,76 @@ class SyncApiTest extends TestCase
                     ['level' => 1, 'distance_cm' => 5, 'circumference_cm' => 30.125],
                 ]])]],
                 'changes.measurements.0.levels.0.circumference_cm',
+            ],
+            'file without category' => [
+                fn (self $test): array => ['attachments' => [$test->attachmentRecord(['category' => null])]],
+                'changes.attachments.0.category',
+            ],
+            'Folder with category' => [
+                fn (self $test): array => ['attachments' => [$test->attachmentRecord([...self::FOLDER, 'category' => 'image'])]],
+                'changes.attachments.0.category',
+            ],
+            'component without prosthesis' => [
+                fn (self $test): array => ['attachments' => [$test->attachmentRecord(['component_id' => (string) Str::uuid()])]],
+                'changes.attachments.0.prosthesis_id',
+            ],
+            'component and incident together' => [
+                fn (self $test): array => ['attachments' => [$test->attachmentRecord([
+                    'prosthesis_id' => (string) Str::uuid(),
+                    'component_id' => (string) Str::uuid(),
+                    'incident_id' => (string) Str::uuid(),
+                ])]],
+                'changes.attachments.0.component_id',
+            ],
+            'component of another prosthesis of the patient' => [
+                function (self $test): array {
+                    [$own, $other] = [$test->prosthesisRecord(), $test->prosthesisRecord()];
+                    $component = $test->componentRecord($other['id']);
+
+                    return [
+                        'prostheses' => [$own, $other],
+                        'components' => [$component],
+                        'attachments' => [$test->attachmentRecord(['prosthesis_id' => $own['id'], 'component_id' => $component['id']])],
+                    ];
+                },
+                'changes.attachments.0.component_id',
+            ],
+            'incident of another prosthesis of the patient' => [
+                function (self $test): array {
+                    [$own, $other] = [$test->prosthesisRecord(), $test->prosthesisRecord()];
+                    $incident = $test->incidentRecord($other['id']);
+
+                    return [
+                        'prostheses' => [$own, $other],
+                        'incidents' => [$incident],
+                        'attachments' => [$test->attachmentRecord(['prosthesis_id' => $own['id'], 'incident_id' => $incident['id']])],
+                    ];
+                },
+                'changes.attachments.0.incident_id',
+            ],
+            'parent that is a file' => [
+                function (self $test): array {
+                    $file = $test->attachmentRecord();
+
+                    return ['attachments' => [$file, $test->attachmentRecord(['parent_id' => $file['id']])]];
+                },
+                'changes.attachments.1.parent_id',
+            ],
+            'parent in another place' => [
+                function (self $test): array {
+                    $prosthesis = $test->prosthesisRecord();
+                    $folder = $test->attachmentRecord(self::FOLDER);
+
+                    return [
+                        'prostheses' => [$prosthesis],
+                        'attachments' => [$folder, $test->attachmentRecord(['prosthesis_id' => $prosthesis['id'], 'parent_id' => $folder['id']])],
+                    ];
+                },
+                'changes.attachments.1.parent_id',
+            ],
+            'parent not found' => [
+                fn (self $test): array => ['attachments' => [$test->attachmentRecord(['parent_id' => (string) Str::uuid()])]],
+                'changes.attachments.0.parent_id',
             ],
         ];
     }
@@ -331,6 +440,14 @@ class SyncApiTest extends TestCase
                 },
                 'changes.medical_profile.id',
             ],
+            'attachment of another patient' => [
+                function (self $test, Prosthesis $foreign): array {
+                    $attachment = Attachment::factory()->for($foreign->user)->create();
+
+                    return ['attachments' => [$test->attachmentRecord(['id' => $attachment->id])]];
+                },
+                'changes.attachments.0.id',
+            ],
         ];
     }
 
@@ -367,6 +484,7 @@ class SyncApiTest extends TestCase
             'limb_type' => 'lower',
             'amputation_level' => 'short_thigh',
             'description' => null,
+            'image_ref' => null,
             'start_date' => null,
             'replacement_date' => null,
             'created_at' => '2026-11-30T08:00:00.300Z',
@@ -414,6 +532,19 @@ class SyncApiTest extends TestCase
         $this->assertSame($levels, $measurement->levels()->get()
             ->map(fn (MeasurementLevel $level): array => $level->only('level', 'distance_cm', 'circumference_cm'))
             ->all());
+    }
+
+    public function test_a_stored_attachment_keeps_its_kind(): void
+    {
+        $patient = User::factory()->create();
+        $file = Attachment::factory()->for($patient)->create(['updated_at' => '2026-11-29 09:00:00.000']);
+
+        $this->as($patient)
+            ->postJson('/api/sync', ['cursor' => null, 'changes' => [
+                'attachments' => [$this->attachmentRecord([...self::FOLDER, 'id' => $file->id])],
+            ]])
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors(['changes.attachments.0.kind']);
     }
 
     public function test_one_refused_record_rolls_back_the_whole_sync(): void
@@ -517,6 +648,31 @@ class SyncApiTest extends TestCase
             'description' => null,
             'pain_point' => null,
             'occurred_at' => '2026-11-29T18:00:00.300Z',
+            'created_at' => '2026-11-30T08:00:00.300Z',
+            'updated_at' => '2026-11-30T09:00:00.300Z',
+            'deleted_at' => null,
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function attachmentRecord(array $overrides = []): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'prosthesis_id' => null,
+            'component_id' => null,
+            'incident_id' => null,
+            'parent_id' => null,
+            'kind' => 'file',
+            'name' => 'Stump photo',
+            'extension' => '.jpg',
+            'category' => 'image',
+            'mime_type' => 'image/jpeg',
+            'size' => 245_760,
             'created_at' => '2026-11-30T08:00:00.300Z',
             'updated_at' => '2026-11-30T09:00:00.300Z',
             'deleted_at' => null,

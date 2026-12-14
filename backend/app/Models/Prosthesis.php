@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'start_date',
     'replacement_date',
     'description',
+    'image_ref',
 ])]
 class Prosthesis extends Model
 {

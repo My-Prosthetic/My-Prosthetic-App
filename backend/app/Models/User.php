@@ -133,6 +133,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
+    }
+
+    /**
      * @return HasOne<MedicalProfile, $this>
      */
     public function medicalProfile(): HasOne
