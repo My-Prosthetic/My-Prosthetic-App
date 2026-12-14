@@ -53,10 +53,6 @@ export default function AccountScreen() {
 
 	async function performDelete(password: string) {
 		if (deleteInFlight.current) return
-		if (!password) {
-			Alert.alert(t("settings.common.error"), t("settings.account.passwordRequired"))
-			return
-		}
 		deleteInFlight.current = true
 		setDeleting(true)
 		try {
@@ -114,9 +110,17 @@ export default function AccountScreen() {
 		<View style={[styles.screen, { backgroundColor: colors.bg_1 }]}>
 			<ThemedDialog
 				visible={deleteDialogOpen}
-				inputs={[{ variant: "password" }]}
+				inputs={[
+					{
+						variant: "password",
+						placeholder: t("settings.account.passwordRequired"),
+						accessibilityLabel: t("settings.account.passwordRequired"),
+						autoComplete: "current-password",
+					},
+				]}
 				onCancel={cancelDelete}
 				onSave={(values) => performDelete(values[0])}
+				validate={(values) => (!values[0] ? "settings.account.passwordRequired" : null)}
 				titleTx="settings.account.deleteAccount"
 				descriptionTx="settings.account.deleteConfirm"
 			/>

@@ -6,7 +6,7 @@ import { ParseKeys } from "i18next"
 import { useTheme, ThemeColors } from "@/context/ThemeContext"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
-import { ThemedInput, ThemedInputVariant } from "@/src/components/ThemedInput"
+import { ThemedInput, ThemedInputProps } from "@/src/components/ThemedInput"
 
 import IconX from "@/assets/icons/x.svg"
 import IconCheck from "@/assets/icons/check.svg"
@@ -25,12 +25,11 @@ export interface ThemedDialogProps {
 	onCancel: () => void
 }
 
-export interface ThemedDialogInput {
-	variant: ThemedInputVariant
-	currency?: string
+export interface ThemedDialogInput extends Omit<
+	ThemedInputProps,
+	"value" | "onChangeText" | "viewStyle"
+> {
 	initialValue?: string
-	placeholder?: string
-	maxLength?: number
 }
 
 interface DialogCardProps {
@@ -77,15 +76,13 @@ function DialogCard({
 
 			{/* Kontener pola input wraz z walidacją */}
 			<View style={styles.inputContainer}>
-				{inputs.map((input, index) => (
+				{inputs.map(({ initialValue: _initialValue, ...inputProps }, index) => (
 					<ThemedInput
 						key={index}
-						variant={input.variant}
-						currency={input.currency ?? "PLN"}
+						{...inputProps}
+						currency={inputProps.currency ?? "PLN"}
 						value={inputValues[index] ?? ""}
 						onChangeText={(text) => onChangeText(index, text)}
-						placeholder={input.placeholder}
-						maxLength={input.maxLength}
 						viewStyle={styles.inputOverride}
 					/>
 				))}

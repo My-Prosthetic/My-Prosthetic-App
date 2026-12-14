@@ -932,7 +932,7 @@
 			"changePassword": "Change password",
 			"deleteAccount": "Delete account",
 			"passwordPrompt": "Enter your current password to delete your account.",
-			"passwordRequired": "Enter your current password.",
+			"passwordRequired": "Enter your current password",
 			"deleteError": "Could not delete your account. Please try again.",
 			"deleteConfirm": "Do you want to permanently delete your account and its data? This cannot be undone.",
 			"localCleanupError": "Your account was deleted on the server, but some data could not be cleared from this device. Clear the app's data before using it again."

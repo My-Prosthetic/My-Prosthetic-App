@@ -924,7 +924,7 @@
 			"changePassword": "Zmień hasło",
 			"deleteAccount": "Usuń konto",
 			"passwordPrompt": "Podaj aktualne hasło, aby usunąć konto.",
-			"passwordRequired": "Podaj aktualne hasło.",
+			"passwordRequired": "Podaj aktualne hasło",
 			"deleteError": "Nie udało się usunąć konta. Spróbuj ponownie.",
 			"deleteConfirm": "Czy na pewno chcesz trwale usunąć konto i powiązane z nim dane? Tej operacji nie można cofnąć.",
 			"localCleanupError": "Konto zostało usunięte na serwerze, ale nie udało się całkowicie wyczyścić danych na urządzeniu. Wyczyść dane aplikacji przed ponownym użyciem."
