@@ -208,6 +208,7 @@ export function ThemedDialog({
 						behavior="padding"
 						style={styles.keyboard}
 						keyboardVerticalOffset={32}
+						pointerEvents="box-none"
 					>
 						<DialogCard
 							titleTx={titleTx}
