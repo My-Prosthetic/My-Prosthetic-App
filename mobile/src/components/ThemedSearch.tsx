@@ -67,7 +67,6 @@ export default function ThemedSearch({
 			colorName="bg_0"
 			borderColor="blue1"
 			style={[styles.container, disabled && styles.disabled, style]}
-			accessibilityLabel={accessibilityLabel}
 		>
 			<IconSearch width={20} height={20} color={colors.blue1} />
 
@@ -79,6 +78,7 @@ export default function ThemedSearch({
 				editable={!disabled}
 				style={[styles.input, { color: colors.graphite0 }]}
 				autoCorrect={false}
+				accessibilityLabel={accessibilityLabel}
 			/>
 		</ThemedView>
 	)
