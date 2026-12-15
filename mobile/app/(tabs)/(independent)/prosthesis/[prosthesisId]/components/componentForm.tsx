@@ -8,6 +8,7 @@ import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedText } from "@/src/components/ThemedText"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
 import { DatePickerModal } from "@/src/components/DatePicker"
 import { ThemedDialog } from "@/src/components/ThemedDialog"
 import ThemedSelectiveSwitch from "@/src/components/ThemedSelectiveSwitch"
@@ -260,6 +261,7 @@ export default function ComponentFormScreen() {
 						placeholder={t("newComponent.placeholders.description")}
 						value={description}
 						onChangeText={setDescription}
+						maxLength={LONG_TEXT_MAX_LENGTH}
 					/>
 				</View>
 
@@ -362,6 +364,7 @@ export default function ComponentFormScreen() {
 				}
 				errorMessageTx="newComponent.validation.customOptionName"
 				variant="regular"
+				maxLength={SHORT_TEXT_MAX_LENGTH}
 				validate={(value) => value.trim().length > 0 && !isCreatingCustomOption}
 				onSave={(value) => void saveCustomOption(value)}
 				onCancel={closeCustomOptionDialog}

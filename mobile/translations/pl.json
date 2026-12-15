@@ -490,7 +490,7 @@
 		"removeLevelConfirmation": "Czy na pewno chcesz usunąć poziom L{{level}}?",
 		"invalidMeasurementValue": "Wprowadź poprawną liczbę.",
 		"missingMeasurement": "Brakuje pomiaru",
-		"invalidMeasurementForLevel": "Pomiar L{{level}} jest niepoprawny",
+		"invalidMeasurementForLevel": "Pomiar L{{level}} musi mieć od 0,01 do 150 cm i najwyżej dwa miejsca po przecinku",
 		"futureMomentError": "Moment pomiaru nie może być z przyszłości",
 		"saveSuccessTitle": "Pomiar zapisany",
 		"saveSuccessMessage": "Pomiar został zapisany.",

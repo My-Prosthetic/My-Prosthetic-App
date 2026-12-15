@@ -43,19 +43,8 @@ export function DepositForm({ mode }: DepositFormProps) {
 	//TODO dynamic currency value from user settings
 	const currency = "PLN"
 
-	const goalId =
-		mode === "create"
-			? Number.isSafeInteger(Number(params.goalId)) && Number(params.goalId) > 0
-				? Number(params.goalId)
-				: null
-			: null
-
-	const depositId =
-		mode === "edit"
-			? Number.isSafeInteger(Number(params.depositId)) && Number(params.depositId) > 0
-				? Number(params.depositId)
-				: null
-			: null
+	const goalId = mode === "create" && params.goalId ? params.goalId : null
+	const depositId = mode === "edit" && params.depositId ? params.depositId : null
 
 	const [deposit, setDeposit] = useState<Deposit>()
 	const [amount, setAmount] = useState("")
