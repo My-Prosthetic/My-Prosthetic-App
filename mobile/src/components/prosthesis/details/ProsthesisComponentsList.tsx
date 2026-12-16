@@ -197,6 +197,7 @@ function ComponentCard({
 
 	return (
 		<ThemedView
+			onPress={onOpen}
 			colorName={component.isHistorical ? "bg_1" : "bg_0"}
 			borderColor={component.isHistorical ? "blue0" : "blue1"}
 			style={styles.componentCard}
@@ -237,7 +238,6 @@ function ComponentCard({
 				</View>
 				<ThemedView
 					colorName="blue2"
-					onPress={onOpen}
 					variant="tag"
 					accessibilityLabel={t("prosthesisDetails.moreDetails")}
 					style={{ paddingHorizontal: 10 }}
