@@ -1,7 +1,8 @@
-import { ScrollView, useWindowDimensions, View, StyleSheet } from "react-native"
+import { useWindowDimensions, View, StyleSheet } from "react-native"
 import { useState } from "react"
 import { ThemeColors, useTheme } from "@/context/ThemeContext"
 import { EdgeInsets, useSafeAreaInsets } from "react-native-safe-area-context"
+import { KeyboardAwareScreen } from "../KeyboardAwareScreen"
 
 interface WaveFormLayoutProps {
 	topSectionRender: () => React.ReactNode
@@ -75,15 +76,13 @@ export function WaveFormLayout({
 	if (variant === "index") return layout
 
 	return (
-		<ScrollView
+		<KeyboardAwareScreen
 			style={styles.scrollView}
 			contentContainerStyle={styles.scrollContent}
-			showsVerticalScrollIndicator={false}
-			keyboardShouldPersistTaps="handled"
 			onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
 		>
 			{layout}
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 

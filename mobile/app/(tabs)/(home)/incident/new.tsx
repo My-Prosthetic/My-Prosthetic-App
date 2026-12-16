@@ -48,6 +48,7 @@ import IconMic from "@/assets/icons/incident/mic.svg"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
+import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 
 type IncidentComponent = Awaited<ReturnType<typeof getComponentsByProsthesisId>>[number]
 
@@ -193,7 +194,6 @@ export default function NewIncidentScreen() {
 	const { colors } = useTheme()
 	const { width } = useWindowDimensions()
 	const styles = useMemo(() => getStyles(colors, width), [colors, width])
-	const scrollRef = useRef<ScrollView>(null)
 	const incidentIdRef = useRef(Crypto.randomUUID())
 	const savedRef = useRef(false)
 	const originalMediaRef = useRef<{ photos: string[]; audio?: string }>({ photos: [] })
@@ -614,8 +614,7 @@ export default function NewIncidentScreen() {
 	}
 
 	return (
-		<ScrollView
-			ref={scrollRef}
+		<KeyboardAwareScreen
 			style={styles.scroll}
 			showsVerticalScrollIndicator={false}
 			keyboardShouldPersistTaps="handled"
@@ -935,7 +934,7 @@ export default function NewIncidentScreen() {
 					cancelLabel={t("common.cancel")}
 				/>
 			)}
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 

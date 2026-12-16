@@ -236,7 +236,6 @@ export function useBrandModelCatalog({
 		modelsList,
 		isLoadingModels,
 		customOptionType,
-		isCreatingCustomOption,
 		openCustomOptionDialog,
 		closeCustomOptionDialog,
 		saveCustomOption,

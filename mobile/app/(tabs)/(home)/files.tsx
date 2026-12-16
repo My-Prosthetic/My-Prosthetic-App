@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
 	},
 	sourceInfo: { flex: 1, gap: 5 },
 	sourceHint: { lineHeight: 18 },
-	editor: { minHeight: 160, gap: 14, paddingTop: 12 },
+	editor: { gap: 14, paddingTop: 12 },
 	nameRow: { justifyContent: "center" },
 	nameInput: { minHeight: 40 },
 	nameText: { paddingRight: 104 },

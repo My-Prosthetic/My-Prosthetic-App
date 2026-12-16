@@ -205,6 +205,7 @@
 		"enterDate": "Enter {{date}}",
 		"error": "Error",
 		"validationError": "Validation error",
+		"unexpectedError": "An unexpected error occurred. Please try again.",
 		"save": "Save",
 		"delete": "Delete",
 		"today": "Today",
@@ -405,6 +406,7 @@
 		},
 		"duplicateCondition": "This condition or allergy already exists",
 		"duplicateMedication": "This medication with the same usage already exists",
+		"fillAllFields": "Please fill in all fields",
 		"newEntries_one": "{{count}} new entry",
 		"newEntries_other": "{{count}} new entries"
 	},
@@ -938,7 +940,7 @@
 			"changePassword": "Change password",
 			"deleteAccount": "Delete account",
 			"passwordPrompt": "Enter your current password to delete your account.",
-			"passwordRequired": "Enter your current password.",
+			"passwordRequired": "Enter your current password",
 			"deleteError": "Could not delete your account. Please try again.",
 			"deleteConfirm": "Do you want to permanently delete your account and its data? This cannot be undone.",
 			"localCleanupError": "Your account was deleted on the server, but some data could not be cleared from this device. Clear the app's data before using it again."
