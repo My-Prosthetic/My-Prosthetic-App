@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
 		flexDirection: "column",
 		alignItems: "flex-end",
 		justifyContent: "flex-start",
-		gap: 10,
+		gap: 16,
 	},
 	prosthesisIconCard: {
 		width: 145,

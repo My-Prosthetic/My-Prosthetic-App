@@ -39,9 +39,7 @@ export default function AddMeasurementScreen() {
 					onBack={form.isEditing ? router.back : form.handleForefitMeasurement}
 				/>
 				<View style={styles.selectorsSection}>
-					<View>
-						<ThemedText tx="measurements.selectLimb" variant="H1" colorName="blue2" />
-					</View>
+					<ThemedText tx="measurements.selectLimb" variant="H1" colorName="blue2" />
 
 					<View style={styles.switchesGroup}>
 						<ThemedSelectiveSwitch
@@ -247,9 +245,10 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "flex-start",
+		width: "100%",
 	},
 	switchesGroup: {
-		gap: 12,
+		gap: 16,
 		alignItems: "flex-end",
 	},
 	dateTimeSection: {
@@ -274,6 +273,7 @@ const styles = StyleSheet.create({
 		gap: 12,
 		marginTop: 8,
 		alignItems: "center",
+		width: "100%",
 	},
 	sectionTitle: {
 		paddingLeft: 4,

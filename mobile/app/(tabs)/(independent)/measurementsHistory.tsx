@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
 		alignItems: "flex-start",
 	},
 	switchesGroup: {
-		gap: 12,
+		gap: 16,
 		alignItems: "flex-end",
 	},
 	checkboxesContainer: {

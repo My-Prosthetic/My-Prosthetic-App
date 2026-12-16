@@ -49,6 +49,7 @@ export default function ThemedSelectiveSwitch({
 	return (
 		<ThemedView
 			onPress={handleOnToggle}
+			hitSlop={{ top: 14, bottom: 14 }}
 			accessible
 			accessibilityRole="switch"
 			aria-checked={!isLeft}

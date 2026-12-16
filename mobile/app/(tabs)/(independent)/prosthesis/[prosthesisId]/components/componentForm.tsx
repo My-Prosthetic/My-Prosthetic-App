@@ -143,7 +143,7 @@ export default function ComponentFormScreen() {
 						<View style={styles.toggleContainer}>
 							<ThemedSelectiveSwitch
 								key={`final-${formMode}-${isFinal}`}
-								leftLabelWidth={80}
+								leftLabelWidth={60}
 								rightLabelWidth={80}
 								leftTx="newComponent.switches.test"
 								rightTx="newComponent.switches.final"
@@ -231,7 +231,7 @@ export default function ComponentFormScreen() {
 					<ThemedText variant="H1" colorName="blue2" tx="newComponent.switches.componentType" />
 					<ThemedSelectiveSwitch
 						key={`historical-${formMode}-${isHistorical}`}
-						leftLabelWidth={80}
+						leftLabelWidth={60}
 						rightLabelWidth={80}
 						rightTx="newComponent.switches.historical"
 						leftTx="newComponent.switches.active"
