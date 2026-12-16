@@ -12,6 +12,7 @@ import { Carousel } from "@/src/components/Carousel"
 import { formatDate } from "@/src/utils/dateTimeUtils"
 import { AmputationLevelSelector } from "@/src/components/prosthesis/AmputationLevelSelector"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
 import ThemedSelectiveSwitch from "@/src/components/ThemedSelectiveSwitch"
 import { useProsthesisForm, type FormMode } from "@/src/hooks/useProsthesisForm"
 import { ProsthesisImage } from "@/src/components/prosthesis/ProsthesisImage"
@@ -233,6 +234,7 @@ export default function ProsthesisFormScreen() {
 						value={name}
 						onChangeText={setName}
 						placeholder={t("newProsthesis.namePlaceholder")}
+						maxLength={SHORT_TEXT_MAX_LENGTH}
 					/>
 				</View>
 
@@ -339,6 +341,7 @@ export default function ProsthesisFormScreen() {
 						onChangeText={setNotes}
 						placeholder={t("newProsthesis.notesPlaceholder")}
 						viewStyle={{ backgroundColor: colors.bg_0 }}
+						maxLength={LONG_TEXT_MAX_LENGTH}
 					/>
 				</View>
 

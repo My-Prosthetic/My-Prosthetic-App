@@ -20,7 +20,6 @@ export interface ThemedDialogProps {
 	description?: string
 	inputs: ThemedDialogInput[]
 	validate?: (values: string[]) => ParseKeys | null
-	saveErrorTx?: ParseKeys
 	onSave: (values: string[]) => void | ParseKeys | null | Promise<void | ParseKeys | null>
 	onCancel: () => void
 }
@@ -128,7 +127,6 @@ export function ThemedDialog({
 	description,
 	inputs,
 	validate,
-	saveErrorTx = "common.unexpectedError" as ParseKeys,
 	onSave,
 	onCancel,
 }: ThemedDialogProps) {
@@ -172,7 +170,7 @@ export function ThemedDialog({
 			}
 		} catch (error) {
 			console.error("Failed to save dialog values:", error)
-			setErrorTx(saveErrorTx)
+			setErrorTx("common.unexpectedError" as ParseKeys)
 		} finally {
 			setIsSubmitting(false)
 		}

@@ -78,7 +78,7 @@ export default function ProfileScreen() {
 					return
 				}
 
-				setSelectedKLevel(result.profile.kLevel)
+				setSelectedKLevel(result.profile?.kLevel ?? null)
 				setConditions(
 					result.conditions.map((condition) => ({
 						id: condition.id,
