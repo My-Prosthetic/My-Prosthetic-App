@@ -1,9 +1,21 @@
 import { File, Paths } from "expo-file-system"
 
-import IconLeg from "@/assets/icons/leg_logo.svg"
+import Icon1 from "@/assets/icons/prosthesis/icon_1.svg"
+import Icon2 from "@/assets/icons/prosthesis/icon_2.svg"
+import Icon3 from "@/assets/icons/prosthesis/icon_3.svg"
+import Icon4 from "@/assets/icons/prosthesis/icon_4.svg"
+import Icon5 from "@/assets/icons/prosthesis/icon_5.svg"
+import Icon6 from "@/assets/icons/prosthesis/icon_6.svg"
+import Icon7 from "@/assets/icons/prosthesis/icon_7.svg"
 
 export const prosthesisIcons = {
-	leg: IconLeg,
+	icon1: Icon1,
+	icon2: Icon2,
+	icon3: Icon3,
+	icon4: Icon4,
+	icon5: Icon5,
+	icon6: Icon6,
+	icon7: Icon7,
 }
 
 export type ProsthesisIconKey = keyof typeof prosthesisIcons
@@ -11,7 +23,7 @@ export type ProsthesisIconKey = keyof typeof prosthesisIcons
 export type ProsthesisImage =
 	{ kind: "icon"; key: ProsthesisIconKey } | { kind: "photo"; path: string }
 
-const defaultIcon: ProsthesisImage = { kind: "icon", key: "leg" }
+const defaultIcon: ProsthesisImage = { kind: "icon", key: "icon1" }
 
 export function parseProsthesisImage(imageRef: string | null): ProsthesisImage {
 	if (!imageRef) return defaultIcon
