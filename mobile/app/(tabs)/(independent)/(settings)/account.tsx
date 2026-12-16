@@ -124,9 +124,6 @@ export default function AccountScreen() {
 				titleTx="settings.account.deleteAccount"
 				descriptionTx="settings.account.deleteConfirm"
 			/>
-			<View style={styles.headerContainer}>
-				<ThemedHeader tx="settings.account.title" />
-			</View>
 			<ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 				<ThemedView colorName="bg_0" shadow style={styles.subHeader}>
 					<ThemedHeader tx="settings.account.title" />
@@ -276,7 +273,6 @@ export default function AccountScreen() {
 
 const styles = StyleSheet.create({
 	screen: { flex: 1 },
-	headerContainer: { paddingHorizontal: "8%" },
 	scrollContent: { paddingBottom: 24 },
 	profileCard: {
 		flexDirection: "row",
