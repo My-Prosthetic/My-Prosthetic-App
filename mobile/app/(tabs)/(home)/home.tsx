@@ -280,7 +280,7 @@ export default function HomeScreen() {
 					<ThemedView
 						variant="wide"
 						colorName="blue2"
-						onPress={() => router.push("./incident/new")}
+						onPress={() => router.push("/incident")}
 						leftChild={<IconEventLive color={colors.bg_0} />}
 						centerChild={<ThemedText tx="home.addIncident" variant="H1" colorName="bg_0" />}
 						rightChild={<IconPlus color={colors.bg_0} />}
@@ -298,7 +298,7 @@ export default function HomeScreen() {
 					<ThemedView
 						variant="wide"
 						colorName="blue0"
-						onPress={() => router.push("./funding/accumulated_funds")}
+						onPress={() => router.push("/funding/accumulated_funds")}
 						leftChild={<IconMagnifyingGlass color={colors.graphite0} />}
 						centerChild={<ThemedText tx="home.funding" variant="H1" colorName="graphite0" />}
 						rightChild={<IconChevronRight color={colors.graphite0} />}

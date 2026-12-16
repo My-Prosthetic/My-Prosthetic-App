@@ -71,12 +71,15 @@ export default function SettingsScreen() {
 	return (
 		<ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
 			<ThemedView colorName="bg_1" variant="background" style={{ paddingBottom: 20 }}>
-				<ThemedView colorName="bg_0" shadow variant="background" style={styles.headerSection}>
-					<ThemedHeader tx="settings.title" />
+				<ThemedView colorName="bg_0" shadow style={styles.headerSection}>
+					<ThemedHeader tx="settings.title" style={{ width: "100%" }} />
 					<ThemedView
+						variant="background"
 						colorName="bg_0"
 						style={styles.userCard}
-						onPress={() => router.push("/settings/account")}
+						onPress={
+							isGuest ? undefined : () => router.push("/(tabs)/(independent)/(settings)/account")
+						}
 					>
 						<View style={[styles.avatar, { backgroundColor: colors.blue1 }]}>
 							<IconTorso color={colors.bg_0} />
@@ -144,7 +147,7 @@ export default function SettingsScreen() {
 
 						<SettingsRow
 							tx="settings.rows.export"
-							onPress={() => router.push("/settings/export")}
+							onPress={() => router.push("/(tabs)/(independent)/(settings)/export")}
 						/>
 					</View>
 
@@ -158,11 +161,11 @@ export default function SettingsScreen() {
 
 						<SettingsRow
 							tx="settings.rows.appearanceLanguage"
-							onPress={() => router.push("/settings/display")}
+							onPress={() => router.push("/(tabs)/(independent)/(settings)/display")}
 						/>
 						<SettingsRow
 							tx="settings.rows.notifications"
-							onPress={() => router.push("/settings/notifications")}
+							onPress={() => router.push("/(tabs)/(independent)/(settings)/notifications")}
 						/>
 					</View>
 
@@ -174,7 +177,10 @@ export default function SettingsScreen() {
 							style={styles.sectionTitle}
 						/>
 
-						<SettingsRow tx="settings.rows.about" onPress={() => router.push("/settings/about")} />
+						<SettingsRow
+							tx="settings.rows.about"
+							onPress={() => router.push("/(tabs)/(independent)/(settings)/about")}
+						/>
 					</View>
 
 					<View style={styles.actionWrapper}>

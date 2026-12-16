@@ -273,7 +273,7 @@ export default function JournalScreen() {
 				</ThemedView>
 				<ThemedView
 					colorName="blue2"
-					onPress={() => router.push("/(tabs)/(home)/incident/new")}
+					onPress={() => router.push("/incident")}
 					style={styles.addButton}
 					accessibilityLabel={t("home.addIncident")}
 				>
@@ -423,7 +423,7 @@ export default function JournalScreen() {
 									onPress={() =>
 										event.kind === "incident"
 											? router.push({
-													pathname: "/(tabs)/(home)/incident/new",
+													pathname: "/incident",
 													params: { incidentId: event.id },
 												})
 											: router.push({
