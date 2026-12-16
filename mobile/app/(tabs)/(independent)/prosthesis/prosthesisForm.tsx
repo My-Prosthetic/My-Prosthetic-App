@@ -207,7 +207,7 @@ export default function ProsthesisFormScreen() {
 							tx="newProsthesis.removePhoto"
 							onPress={() => {
 								setPendingPhotoUri(null)
-								setSelectedIcon("leg")
+								setSelectedIcon("icon1")
 								setPhotoSheetVisible(false)
 							}}
 							disabled={isPickingPhoto}

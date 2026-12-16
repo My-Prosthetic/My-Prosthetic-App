@@ -202,7 +202,7 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 				limbType: limb,
 				amputationLevel,
 				description: notes,
-				imageRef: buildIconRef(selectedIcon ?? "leg"),
+				imageRef: buildIconRef(selectedIcon ?? "icon1"),
 				startedAt: startOfUsageDate ? toCalendarDate(startOfUsageDate) : null,
 				replacementDate: replacementDate ? toCalendarDate(replacementDate) : null,
 			})
