@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
-import { formatDate } from "@/src/utils/dateTimeUtils"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 type DateRowProps = {
 	value: Date | null
@@ -13,6 +13,7 @@ type DateRowProps = {
 
 export function DateRow({ value, onPress, onClear }: DateRowProps) {
 	const { t } = useTranslation()
+	const { formatDate } = useDateFormatter()
 
 	return (
 		<View style={styles.container}>
@@ -24,7 +25,7 @@ export function DateRow({ value, onPress, onClear }: DateRowProps) {
 				style={styles.dateField}
 			>
 				<ThemedText variant="H3" colorName="graphite0">
-					{value ? formatDate(value, "numeric") : t("prosthesisDetails.filters.chooseDate")}
+					{value ? formatDate(value) : t("prosthesisDetails.filters.chooseDate")}
 				</ThemedText>
 			</ThemedView>
 			{value && onClear && (

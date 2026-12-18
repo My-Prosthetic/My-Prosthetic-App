@@ -9,7 +9,7 @@ import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { Carousel } from "@/src/components/Carousel"
-import { formatDate } from "@/src/utils/dateTimeUtils"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 import { AmputationLevelSelector } from "@/src/components/prosthesis/AmputationLevelSelector"
 import { ThemedInput } from "@/src/components/ThemedInput"
 import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
@@ -35,6 +35,7 @@ const prosthesisIconKeys = Object.keys(prosthesisIcons) as ProsthesisIconKey[]
 
 export default function ProsthesisFormScreen() {
 	const { colors } = useTheme()
+	const { formatDate } = useDateFormatter()
 	const { t } = useTranslation()
 	const { pickFile, onSourceDismiss } = useFilePicker()
 	const [photoSheetVisible, setPhotoSheetVisible] = useState(false)
@@ -299,7 +300,7 @@ export default function ProsthesisFormScreen() {
 						leftChild={
 							<ThemedText variant="H3" colorName="graphite0">
 								{startOfUsageDate
-									? formatDate(startOfUsageDate, "numeric")
+									? formatDate(startOfUsageDate)
 									: t("newProsthesis.datePlaceholder")}
 							</ThemedText>
 						}
@@ -320,9 +321,7 @@ export default function ProsthesisFormScreen() {
 						onPress={() => setActiveDatePicker("replacement")}
 						leftChild={
 							<ThemedText variant="H3" colorName="graphite0">
-								{replacementDate
-									? formatDate(replacementDate, "numeric")
-									: t("newProsthesis.datePlaceholder")}
+								{replacementDate ? formatDate(replacementDate) : t("newProsthesis.datePlaceholder")}
 							</ThemedText>
 						}
 					/>

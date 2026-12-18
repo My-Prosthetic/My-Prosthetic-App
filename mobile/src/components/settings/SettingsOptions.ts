@@ -15,4 +15,7 @@ export const DATE_FORMAT_OPTIONS: {
 	{ value: "YYYY-MM-DD", label: "YYYY-MM-DD" },
 	{ value: "DD-MM-YYYY", label: "DD-MM-YYYY" },
 	{ value: "MM-DD-YYYY", label: "MM-DD-YYYY" },
+	{ value: "YYYY.MM.DD", label: "YYYY.MM.DD" },
+	{ value: "DD.MM.YYYY", label: "DD.MM.YYYY" },
+	{ value: "MM.DD.YYYY", label: "MM.DD.YYYY" },
 ]

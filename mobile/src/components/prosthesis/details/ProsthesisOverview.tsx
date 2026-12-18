@@ -8,13 +8,11 @@ import type { Prosthesis } from "@/db/repositories/prosthesisRepository"
 import { createUser, getLatestUser } from "@/db/repositories/userRepository"
 import { useAuth } from "@/context/AuthContext"
 import { useTheme } from "@/context/ThemeContext"
-import { useSettings } from "@/context/SettingsContext"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { ThemedInput } from "@/src/components/ThemedInput"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
-import { formatDate } from "@/src/utils/dateTimeUtils"
-import { formatFileDate } from "@/src/utils/fileDate"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 import {
 	formatFileSize,
 	ManagedFileError,
@@ -45,7 +43,7 @@ type ProsthesisOverviewProps = {
 export function ProsthesisOverview({ prosthesis, onEdit }: ProsthesisOverviewProps) {
 	const { colors } = useTheme()
 	const { t, i18n } = useTranslation()
-	const { dateFormat } = useSettings()
+	const { formatDate } = useDateFormatter()
 	const { status } = useAuth()
 	const { pickFile, onSourceDismiss } = useFilePicker()
 	const [descriptionExpanded, setDescriptionExpanded] = useState(false)
@@ -185,11 +183,14 @@ export function ProsthesisOverview({ prosthesis, onEdit }: ProsthesisOverviewPro
 			<View style={styles.detailsContainer}>
 				<DetailRow label={t("prosthesisDetails.amputationLevel")} value={levelLabel} />
 				<ThemedView variant="divider" colorName="blue1" />
-				<DetailRow label={t("newProsthesis.startOfUsageDate")} value={formatDate(startedAt)} />
+				<DetailRow
+					label={t("newProsthesis.startOfUsageDate")}
+					value={formatDate(startedAt, false)}
+				/>
 				<ThemedView variant="divider" colorName="blue1" />
 				<DetailRow
 					label={t("newProsthesis.replacementDate")}
-					value={prosthesis.replacementDate ? formatDate(prosthesis.replacementDate) : "-"}
+					value={prosthesis.replacementDate ? formatDate(prosthesis.replacementDate, false) : "-"}
 				/>
 
 				<ThemedView variant="divider" colorName="blue1" />
@@ -280,8 +281,7 @@ export function ProsthesisOverview({ prosthesis, onEdit }: ProsthesisOverviewPro
 						{picked && (
 							<View style={styles.pickedMeta}>
 								<ThemedText variant="H4" colorName="blue2" style={styles.metaLeft}>
-									{t(`files.types.${picked.category}`)} ·{" "}
-									{formatFileDate(picked.createdAt, dateFormat)}
+									{t(`files.types.${picked.category}`)} · {formatDate(picked.createdAt, false)}
 								</ThemedText>
 								<ThemedText variant="H4" colorName="blue2">
 									{formatFileSize(picked.size, i18n.language) ?? t("files.unknownSize")}

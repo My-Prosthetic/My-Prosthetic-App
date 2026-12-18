@@ -7,7 +7,7 @@ import { useTheme } from "@/context/ThemeContext"
 import { DatePickerModal } from "@/src/components/DatePicker"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
-import { formatDate } from "@/src/utils/dateTimeUtils"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 import { COMPONENT_TYPES, ComponentType } from "../../constants/componentTypes"
 
@@ -49,6 +49,7 @@ export function ComponentFiltersModal({
 }: ComponentFiltersModalProps) {
 	const insets = useSafeAreaInsets()
 	const { colors } = useTheme()
+	const { formatDate } = useDateFormatter()
 	const { t } = useTranslation()
 	const [draftFilters, setDraftFilters] = useState<ComponentFilters>(() => ({
 		...filters,
@@ -140,7 +141,7 @@ export function ComponentFiltersModal({
 												</ThemedText>
 												<ThemedText variant="H3" colorName="blue2" numberOfLines={1}>
 													{selectedDate
-														? formatDate(selectedDate, "numeric")
+														? formatDate(selectedDate, false)
 														: t("prosthesisDetails.filters.chooseDate")}
 												</ThemedText>
 											</ThemedView>
