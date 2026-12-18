@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { useTheme } from "@/context/ThemeContext"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
-import { DatePickerModal } from "@/src/components/DatePicker"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
 import { ShareError } from "@/db/repositories/shareRepository"
 import IconCross from "@/assets/icons/x.svg"
@@ -59,7 +58,6 @@ export function SharePermissionsModal({
 		| "sharePermissions.revokeError"
 		| null
 	>(null)
-	const [dateStep, setDateStep] = useState<"start" | "end" | null>(null)
 	const [selectedIncidentIds, setSelectedIncidentIds] = useState<string[]>([
 		...initialPermissions.incidents,
 	])
