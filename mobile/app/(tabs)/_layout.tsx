@@ -21,6 +21,7 @@ export default function TabsLayout() {
 	const pathname = usePathname()
 	const segments = useSegments() as string[]
 	const isPasswordScreen = segments.some((segment) => segment === "change-password")
+	const currentTab = segments[1]?.replace(/^\(|\)$/g, "")
 
 	const ICONS = {
 		home: IconHome,
@@ -41,12 +42,8 @@ export default function TabsLayout() {
 
 	const provideRenderButton = (variant: "home" | "journal" | "profile" | "settings") => {
 		return function renderButton(props: BottomTabBarButtonProps) {
-			const isFocused =
-				variant === "home"
-					? pathname.startsWith("/home") ||
-						pathname.startsWith("/funding") ||
-						pathname.startsWith("/prosthesis")
-					: pathname.startsWith(`/${variant}`)
+			const isFocused = currentTab === variant
+
 			const Icon = ICONS[variant]
 			const label = LABELS[variant]
 

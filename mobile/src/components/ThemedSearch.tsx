@@ -12,6 +12,7 @@ interface ThemedSearchProps {
 	onDebouncedSearch?: (text: string) => void
 	debounceTimeMs?: number
 	placeholder?: string
+	accessibilityLabel?: string
 	disabled?: boolean
 	style?: StyleProp<ViewStyle>
 }
@@ -23,6 +24,7 @@ export default function ThemedSearch({
 	onDebouncedSearch,
 	debounceTimeMs = 300,
 	placeholder,
+	accessibilityLabel,
 	disabled = false,
 	style,
 }: ThemedSearchProps) {
@@ -75,6 +77,8 @@ export default function ThemedSearch({
 				placeholderTextColor={colors.blue1}
 				editable={!disabled}
 				style={[styles.input, { color: colors.graphite0 }]}
+				autoCorrect={false}
+				accessibilityLabel={accessibilityLabel}
 			/>
 		</ThemedView>
 	)

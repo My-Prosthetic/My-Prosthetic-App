@@ -19,7 +19,14 @@ export default function SignUpScreen() {
 	const { t } = useTranslation()
 	const { colors } = useTheme()
 	const { loginWithToken } = useAuth()
-	const { handleGoogleLogin, handleFacebookLogin, isOAuthLoading, oauthError } = useOAuthLogin()
+	const {
+		handleGoogleLogin,
+		handleFacebookLogin,
+		handleAppleLogin,
+		isAppleLoginAvailable,
+		isOAuthLoading,
+		oauthError,
+	} = useOAuthLogin()
 
 	const [firstName, setFirstName] = useState("")
 	const [lastName, setLastName] = useState("")
@@ -37,12 +44,13 @@ export default function SignUpScreen() {
 		const trimmedFirstName = firstName.trim()
 		const trimmedLastName = lastName.trim()
 		const trimmedEmail = email.trim()
+		const name = [trimmedFirstName, trimmedLastName].filter(Boolean).join(" ")
 
-		if (!trimmedFirstName || !trimmedLastName || !trimmedEmail || !password || !repeatPassword) {
+		if (!trimmedFirstName || !trimmedEmail || !password || !repeatPassword) {
 			return t("signup.validation.required")
 		}
 
-		if (`${trimmedFirstName} ${trimmedLastName}`.length > 255) {
+		if (name.length > 255) {
 			return t("signup.validation.nameTooLong")
 		}
 
@@ -72,7 +80,7 @@ export default function SignUpScreen() {
 		setErrorMessage("")
 		try {
 			const result = await authService.register({
-				name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+				name: [firstName.trim(), lastName.trim()].filter(Boolean).join(" "),
 				email,
 				password,
 				password_confirmation: repeatPassword,
@@ -125,7 +133,7 @@ export default function SignUpScreen() {
 
 					{/* Pole Nazwisko */}
 					<View style={styles.inputGroup}>
-						<ThemedText tx="signup.lastName" variant="H1" colorName="blue2" />
+						<ThemedText tx="signup.lastNameOptional" variant="H1" colorName="blue2" />
 						<ThemedInput
 							variant="regular"
 							value={lastName}
@@ -239,9 +247,7 @@ export default function SignUpScreen() {
 					<ThemedView
 						variant="narrow"
 						colorName="blue0"
-						onPress={() => {
-							handleGoogleLogin()
-						}}
+						onPress={handleGoogleLogin}
 						disabled={isSubmitting || isOAuthLoading}
 						accessibilityState={{
 							disabled: isSubmitting || isOAuthLoading,
@@ -264,6 +270,22 @@ export default function SignUpScreen() {
 					>
 						<ThemedText tx="login.continueFacebook" variant="H1" colorName="blue2" />
 					</ThemedView>
+
+					{/* Przycisk Kontynuuj z Apple */}
+					{isAppleLoginAvailable && (
+						<ThemedView
+							variant="narrow"
+							colorName="blue0"
+							onPress={handleAppleLogin}
+							disabled={isSubmitting || isOAuthLoading}
+							accessibilityState={{
+								disabled: isSubmitting || isOAuthLoading,
+								busy: isSubmitting || isOAuthLoading,
+							}}
+						>
+							<ThemedText tx="login.continueApple" variant="H1" colorName="blue2" />
+						</ThemedView>
+					)}
 
 					{/* Link powrotu do logowania */}
 					<View style={styles.inlineRow}>

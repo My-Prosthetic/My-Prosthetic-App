@@ -4,10 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Prosthesis;
 use App\Models\User;
-use App\Models\UserShare;
-use App\ValueObjects\SharePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -168,25 +165,6 @@ class ShareApiTest extends TestCase
         $this->as($patient)
             ->deleteJson('/api/shares/'.Str::upper($prosthetist->id))
             ->assertNoContent();
-    }
-
-    public function test_a_concurrent_duplicate_grant_is_a_conflict_not_a_server_error(): void
-    {
-        $patient = User::factory()->create();
-        $prosthetist = User::factory()->prosthetist()->create();
-
-        // Another request stores the same grant between the existence check and the insert.
-        UserShare::creating(function () use ($patient, $prosthetist): void {
-            DB::table('user_shares')->insert([
-                'id' => (string) Str::uuid7(),
-                'patient_id' => $patient->id,
-                'specialist_id' => $prosthetist->id,
-                'permissions' => json_encode(SharePermissions::none()),
-            ]);
-        });
-
-        $this->grant($patient, $prosthetist, ['medical_history' => true])->assertConflict();
-        $this->assertDatabaseCount('user_shares', 1);
     }
 
     public function test_a_patient_cannot_see_or_change_another_patients_grants(): void

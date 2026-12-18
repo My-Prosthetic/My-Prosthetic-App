@@ -316,28 +316,46 @@ php artisan test --filter=SpecialistNote
 ## Incident log persistence
 
 An `Incident` belongs to one of the patient's prostheses and may point to one of
-its components. `IncidentMedia` rows reference the incident's photos and voice notes.
+its components.
 
 | Relation | Returns |
 |---|---|
 | `User::incidents()` | The patient's incidents across all prostheses (`hasManyThrough`) |
 | `Prosthesis::incidents()` / `Component::incidents()` | Incidents of that equipment (`hasMany`) |
-| `Incident::media()` | Photos and voice notes (`hasMany`) |
+| `Incident::attachments()` | Files and Folders attached to the incident (`hasMany`) |
 
 `type`, `activity`, `intensity`, `description` and `pain_point` are encrypted
 with `APP_KEY`, so they cannot be filtered or sorted in SQL. Losing `APP_KEY`
 loses this data; rotate it only through `APP_PREVIOUS_KEYS`. `pain_point` is
 cast to the `App\ValueObjects\PainPoint` value object (`x` and `y` between 0 and
-1, and a socket `view`). A media `path` is relative to the private `local` disk.
+1, and a socket `view`).
 
 Incidents are soft-deleted and stay hidden while their prosthesis is
 soft-deleted. Permanently deleting a component sets `component_id` to `null`, and
-deleting the patient cascades to incidents and media. Foreign keys are not mass
-assignable. The model does not check that the component belongs to the same
-prosthesis, the intensity range or media limits; the API/sync layer must.
+deleting the patient cascades to incidents. Foreign keys are not mass
+assignable. The Sync checks that the component belongs to the same prosthesis
+and that the intensity is between 1 and 10.
 
 ```bash
 php artisan test --filter=IncidentTest
+```
+
+## Attachments persistence
+
+An `Attachment` is a file or a Folder (`kind`) of one patient, returned by
+`User::attachments()`. It sits in one of four places: the patient's own files,
+a prosthesis, a component of that prosthesis, or an incident of that prosthesis.
+`parent_id` points to the Folder that holds it. `user_id`, `prosthesis_id`,
+`component_id`, `incident_id` and `parent_id` are foreign keys: deleting the
+patient, or permanently deleting the prosthesis, component, incident or Folder,
+deletes its Attachments. On PostgreSQL the CHECK constraint `attachments_place`
+accepts only the four places.
+
+`name` is encrypted with `APP_KEY`. Attachments are soft-deleted, and
+soft-deleting a prosthesis, component or incident leaves its Attachments visible.
+
+```bash
+php artisan test --filter=AttachmentTest
 ```
 
 ## Measurement card persistence
@@ -367,6 +385,114 @@ levels each, for `prosthesis.patient@example.com`.
 
 ```bash
 php artisan test --filter=MeasurementTest
+```
+
+## Sync
+
+The mobile app keeps its own database and exchanges changes with the cloud
+through one endpoint.
+
+| Endpoint | Method | Payload/result |
+| --- | --- | --- |
+| `/api/sync` | `POST` | Saves the device's changes and returns what the device has not seen yet, with a new `cursor` |
+
+It requires `auth:sanctum` and is available to patients only; prosthetists and
+administrators receive `403`. A request carries the last `cursor` the device
+received and its changed records, grouped by collection:
+
+```json
+{
+	"cursor": 41,
+	"changes": {
+		"prostheses": [
+			{
+				"id": "<uuid>",
+				"name": "Running leg",
+				"side": "left",
+				"limb_type": "lower",
+				"amputation_level": "transtibial",
+				"created_at": "2026-11-30T08:00:00.300Z",
+				"updated_at": "2026-11-30T09:00:00.300Z",
+				"deleted_at": null
+			}
+		],
+		"components": [],
+		"incidents": [],
+		"attachments": [],
+		"medical_profile": null,
+		"conditions": [],
+		"medications": [],
+		"measurements": []
+	}
+}
+```
+
+The response has the same shape:
+
+```json
+{ "data": { "cursor": 42, "changes": { "prostheses": [], "components": [], "incidents": [], "attachments": [], "medical_profile": null, "conditions": [], "medications": [], "measurements": [] } } }
+```
+
+Every record has its UUID `id` and `updated_at`, and every record except a
+measurement has `created_at`. Moments are UTC with milliseconds
+(`YYYY-MM-DDTHH:MM:SS.mmmZ`), calendar dates are `YYYY-MM-DD`, and a deleted
+record is sent with `deleted_at` set. The medical profile is a single
+object or `null`, and is never deleted. A measurement carries its `levels`; a
+winning change replaces them. Field names and rules follow `SyncRequest`.
+
+**Conflicts (Last Write Wins).** A device's change is saved when its
+`updated_at` is strictly later than the cloud's. On an earlier time the cloud
+keeps its version and returns it in the response, so the device can overwrite
+its copy. On a tie the cloud keeps its version, which the device already has. A
+time later than the server's clock is stored as the server's current time and
+returned too.
+
+**Cursor.** Send the `cursor` from the last response; `null` returns every
+record of the patient, deleted ones included. Each Sync that saves something
+raises the patient's counter, and the response lists the records changed since
+the sent `cursor` by other Syncs.
+
+**Attachments.** Each record in `attachments` describes a file or a Folder:
+
+| Field | Value |
+| --- | --- |
+| `kind` | `file` or `folder` |
+| `name` | 1 to 120 characters |
+| `extension` | `.` and 1 to 12 letters or digits, or `null` |
+| `category` | `image`, `video`, `pdf`, `model`, `audio` or `document` for a file; `null` for a Folder |
+| `mime_type` | Up to 255 characters, or `null` |
+| `size` | Bytes, `0` or more, or `null` |
+| `prosthesis_id`, `component_id`, `incident_id` | The place, as below |
+| `parent_id` | The Folder that holds the record, or `null` |
+
+| Place | `prosthesis_id` | `component_id` | `incident_id` |
+| --- | --- | --- | --- |
+| The patient's own files | `null` | `null` | `null` |
+| A prosthesis | set | `null` | `null` |
+| A component | set | set | `null` |
+| An incident | set | `null` | set |
+
+The component or incident must belong to that prosthesis, and `parent_id` must
+name a Folder of the patient in the same place, deleted Folders included. A
+Folder comes before its contents in the list. A stored record keeps its `kind`.
+Records in one Folder may share a name.
+
+**Prosthesis image.** A prosthesis carries `image_ref`: `null`, `icon:<key>`
+for a built-in icon (lowercase letters, digits, `_` or `-`), or
+`attachment:<uuid>` for an Attachment. The reference is stored as sent, so the
+Attachment may arrive in a later Sync.
+
+The whole Sync runs in one transaction. An invalid record, or a reference to a
+record the patient does not own, returns `422` with the field's path (for
+example `changes.components.3.prosthesis_id`) and saves nothing. Syncs of one
+patient run one after another. A request carries at most `SYNC_MAX_RECORDS`
+records (1000 by default), and a patient may send `SYNC_RATE_LIMIT` requests per
+minute (30 by default).
+
+Run the focused sync tests from this directory:
+
+```bash
+php artisan test tests/Feature/SyncApiTest.php tests/Unit/LastWriteWinsTest.php
 ```
 
 ## About Laravel

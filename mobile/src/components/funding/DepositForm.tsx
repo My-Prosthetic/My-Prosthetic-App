@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react"
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native"
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native"
 import { router, useLocalSearchParams } from "expo-router"
 import { useTranslation } from "react-i18next"
 
@@ -29,6 +29,7 @@ import IconPlus from "@/assets/icons/plus.svg"
 import IconChevronDown from "@/assets/icons/chevron-down.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
 import { ThemedHeader } from "../ThemedHeader"
+import { KeyboardAwareScreen } from "../KeyboardAwareScreen"
 
 interface DepositFormProps {
 	mode: "create" | "edit"
@@ -43,19 +44,8 @@ export function DepositForm({ mode }: DepositFormProps) {
 	//TODO dynamic currency value from user settings
 	const currency = "PLN"
 
-	const goalId =
-		mode === "create"
-			? Number.isSafeInteger(Number(params.goalId)) && Number(params.goalId) > 0
-				? Number(params.goalId)
-				: null
-			: null
-
-	const depositId =
-		mode === "edit"
-			? Number.isSafeInteger(Number(params.depositId)) && Number(params.depositId) > 0
-				? Number(params.depositId)
-				: null
-			: null
+	const goalId = mode === "create" && params.goalId ? params.goalId : null
+	const depositId = mode === "edit" && params.depositId ? params.depositId : null
 
 	const [deposit, setDeposit] = useState<Deposit>()
 	const [amount, setAmount] = useState("")
@@ -188,7 +178,7 @@ export function DepositForm({ mode }: DepositFormProps) {
 	}
 
 	return (
-		<ScrollView>
+		<KeyboardAwareScreen>
 			<ThemedView colorName="bg_1" variant="background" style={styles.screen}>
 				<ThemedHeader tx={mode === "create" ? "funding.addFundsTitle" : "funding.editFundsTitle"} />
 				<View style={{ paddingBottom: 40 }}>
@@ -314,7 +304,7 @@ export function DepositForm({ mode }: DepositFormProps) {
 					onSave={setSelectedDate}
 				/>
 			</ThemedView>
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 

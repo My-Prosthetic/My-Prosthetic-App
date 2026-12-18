@@ -15,9 +15,9 @@ import { useJournalFilters } from "@/context/JournalFilterContext"
 import { getJournalEvents, type JournalEvent } from "@/db/repositories/journalRepository"
 import { getAllProstheses, type Prosthesis } from "@/db/repositories/prosthesisRepository"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
-import { ThemedInput } from "@/src/components/ThemedInput"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
+
 import Check from "@/assets/icons/check.svg"
 import Left from "@/assets/icons/chevron-left.svg"
 import Right from "@/assets/icons/chevron-right.svg"
@@ -25,7 +25,7 @@ import EventIcon from "@/assets/icons/incident-event-outline.svg"
 import FilterIcon from "@/assets/icons/filter-sliders.svg"
 import Pencil from "@/assets/icons/edit-outline-rounded.svg"
 import Plus from "@/assets/icons/plus.svg"
-import Search from "@/assets/icons/search.svg"
+import ThemedSearch from "@/src/components/ThemedSearch"
 
 const INCIDENT_TYPE_KEYS = {
 	pain: "newIncident.types.pain",
@@ -189,36 +189,26 @@ export default function JournalScreen() {
 		) : null
 
 	return (
-		<ThemedView colorName="bg_1" style={styles.screen}>
-			<ThemedHeader
-				tx="journal.title"
-				style={styles.header}
-				onBack={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/(home)/home"))}
-			/>
-			<ScrollView
-				contentContainerStyle={styles.scroll}
-				showsVerticalScrollIndicator={false}
-				keyboardShouldPersistTaps="handled"
-			>
+		<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+			<ThemedView colorName="bg_1" style={styles.screen}>
 				<ThemedView
 					colorName="bg_0"
 					shadow
 					style={[styles.filters, { shadowColor: colors.graphite0 }]}
 				>
-					<View style={styles.searchWrap}>
-						<ThemedInput
-							variant="search"
-							value={search}
-							onChangeText={setSearch}
-							placeholder={t("journal.search")}
-							placeholderTextColor={colors.blue1}
-							accessibilityLabel={t("journal.search")}
-							viewStyle={styles.searchInput}
-							textStyle={styles.searchText}
-							autoCorrect={false}
-						/>
-						<Search color={colors.blue1} width={21} height={21} style={styles.searchIcon} />
-					</View>
+					<ThemedHeader
+						tx="journal.title"
+						onBack={() =>
+							router.canGoBack() ? router.back() : router.replace("/(tabs)/(home)/home")
+						}
+					/>
+					<ThemedSearch
+						value={search}
+						onChangeText={setSearch}
+						placeholder={t("common.search")}
+						accessibilityLabel={t("common.search")}
+						style={{ backgroundColor: colors.bg_1 }}
+					/>
 					<View style={[styles.filterRow, width < 360 && styles.smallFilterRow]}>
 						<ThemedView
 							onPress={() => setShowIncidents(!showIncidents)}
@@ -283,7 +273,7 @@ export default function JournalScreen() {
 				</ThemedView>
 				<ThemedView
 					colorName="blue2"
-					onPress={() => router.push("/(tabs)/(home)/incident/new")}
+					onPress={() => router.push("/incident")}
 					style={styles.addButton}
 					accessibilityLabel={t("home.addIncident")}
 				>
@@ -433,7 +423,7 @@ export default function JournalScreen() {
 									onPress={() =>
 										event.kind === "incident"
 											? router.push({
-													pathname: "/(tabs)/(home)/incident/new",
+													pathname: "/incident",
 													params: { incidentId: event.id },
 												})
 											: router.push({
@@ -453,7 +443,7 @@ export default function JournalScreen() {
 						))
 					)}
 				</ThemedView>
-			</ScrollView>
+			</ThemedView>
 			<Modal
 				visible={filterOpen}
 				transparent
@@ -496,28 +486,21 @@ export default function JournalScreen() {
 					</ThemedView>
 				</View>
 			</Modal>
-		</ThemedView>
+		</ScrollView>
 	)
 }
 
 const styles = StyleSheet.create({
 	screen: { flex: 1, borderRadius: 0 },
-	header: { width: "100%", alignSelf: "stretch" },
-	scroll: { paddingBottom: 24 },
 	filters: {
 		borderTopLeftRadius: 0,
 		borderTopRightRadius: 0,
 		borderBottomLeftRadius: 16,
 		borderBottomRightRadius: 16,
 		paddingHorizontal: "8%",
-		paddingTop: 25,
 		paddingBottom: 18,
 		marginBottom: 22,
 	},
-	searchWrap: { position: "relative", justifyContent: "center" },
-	searchInput: { minHeight: 44, borderRadius: 15 },
-	searchText: { paddingLeft: 44 },
-	searchIcon: { position: "absolute", left: 15 },
 	filterRow: {
 		flexDirection: "row",
 		alignItems: "center",
@@ -597,10 +580,9 @@ const styles = StyleSheet.create({
 		borderBottomRightRadius: 0,
 		paddingHorizontal: "8%",
 		paddingTop: 24,
-		paddingBottom: 22,
 		minHeight: 115,
 	},
-	eventCard: { paddingBottom: 20, marginBottom: 14 },
+	eventCard: { paddingBottom: 10, marginBottom: 14 },
 	eventTitleRow: {
 		flexDirection: "row",
 		alignItems: "center",

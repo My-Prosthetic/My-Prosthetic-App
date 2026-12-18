@@ -36,6 +36,7 @@ export function useMeasurementForm(measureId?: string) {
 		getMeasurementLevelsFromHistory(null)
 	)
 	const [measurementDate, setMeasurementDate] = useState<Date>(() => new Date())
+	const [note, setNote] = useState("")
 	const [measurementTime, setMeasurementTime] = useState<FormatHourOptions>(() => {
 		const now = new Date()
 		return { hour: now.getHours(), minute: now.getMinutes() }
@@ -70,6 +71,7 @@ export function useMeasurementForm(measureId?: string) {
 					setLimbType(measure.limbType)
 					setMeasurementLevels(getMeasurementLevelsFromHistory(measure, { keepValues: true }))
 					setMeasurementDate(date)
+					setNote(measure.note ?? "")
 					setMeasurementTime(time)
 					return
 				}
@@ -283,11 +285,12 @@ export function useMeasurementForm(measureId?: string) {
 		setIsSubmitting(true)
 		try {
 			if (isEditing) {
-				await updateMeasure(measureId, { measuredAt, side, limbType, levels })
+				await updateMeasure(measureId, { measuredAt, note, side, limbType, levels })
 			} else {
 				const input: CreateMeasureInput = {
 					id: Crypto.randomUUID(),
 					measuredAt,
+					note,
 					side,
 					limbType,
 					levels,
@@ -348,14 +351,13 @@ export function useMeasurementForm(measureId?: string) {
 		])
 	}
 
-	const distanceDialogErrorMessage = t("measurements.invalidDistance")
-
 	return {
 		isEditing,
 		side,
 		limbType,
 		measurementLevels,
 		measurementDate,
+		note,
 		measurementTime,
 		isDateModalVisible,
 		isHourModalVisible,
@@ -365,7 +367,6 @@ export function useMeasurementForm(measureId?: string) {
 		isLoadingConfig,
 		distanceDialogInitialValue,
 		distanceDialogTitle,
-		distanceDialogErrorMessage,
 		validateDistance,
 		handleSideChange,
 		handleLimbTypeChange,
@@ -382,5 +383,6 @@ export function useMeasurementForm(measureId?: string) {
 		setIsDateModalVisible,
 		setIsHourModalVisible,
 		setDistanceDialogTarget,
+		setNote,
 	}
 }

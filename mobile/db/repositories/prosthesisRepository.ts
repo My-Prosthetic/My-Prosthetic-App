@@ -4,6 +4,7 @@ import { and, desc, eq, isNull } from "drizzle-orm"
 import { db } from "../client"
 import { components } from "@/db/schema/prostheses/components"
 import { prostheses } from "@/db/schema/prostheses/prostheses"
+import { toCalendarDate } from "@/src/utils/calendarDate"
 
 export type Prosthesis = typeof prostheses.$inferSelect
 
@@ -13,6 +14,7 @@ export type CreateProsthesisInput = {
 	limbType: "upper" | "lower"
 	amputationLevel: string
 	description?: string | null
+	imageRef?: string | null
 	startedAt?: string | null
 	replacementDate?: string | null
 }
@@ -20,7 +22,8 @@ export type CreateProsthesisInput = {
 export type UpdateProsthesisInput = Partial<CreateProsthesisInput>
 
 export async function createProsthesis(input: CreateProsthesisInput) {
-	const now = new Date().toISOString()
+	const createdAt = new Date()
+	const now = createdAt.toISOString()
 
 	const [prosthesis] = await db
 		.insert(prostheses)
@@ -28,7 +31,8 @@ export async function createProsthesis(input: CreateProsthesisInput) {
 			id: Crypto.randomUUID(),
 			...input,
 			description: input.description ?? null,
-			startedAt: input.startedAt ?? now,
+			imageRef: input.imageRef ?? null,
+			startedAt: input.startedAt ?? toCalendarDate(createdAt),
 			replacementDate: input.replacementDate ?? null,
 			createdAt: now,
 			updatedAt: now,

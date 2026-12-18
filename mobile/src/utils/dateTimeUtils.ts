@@ -8,6 +8,7 @@ export type DateFormatMode =
 	| "label" // weekday, day, month, year (+ "(today)")
 	| "dotted" // DD.MM.YYYY
 	| "dotted-without-year" // DD.MM
+	| "daysAgo"
 
 export interface FormattedDateBadge {
 	day: string
@@ -47,13 +48,28 @@ export const formatDate = (
 	referenceDate: Date = new Date(),
 	dateFormat?: DateFormat
 ): string => {
-	if (value === null || value === undefined) return ""
+	if (value === null || value === undefined) return "-"
 	const date = toDate(value)
 	const year = date.getFullYear()
 	const month = pad2(date.getMonth() + 1)
 	const day = pad2(date.getDate())
 
 	switch (mode) {
+		case "daysAgo": {
+			const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+			const startOfRef = new Date(
+				referenceDate.getFullYear(),
+				referenceDate.getMonth(),
+				referenceDate.getDate()
+			)
+			const diffDays = Math.round(
+				(startOfRef.getTime() - startOfDate.getTime()) / (1000 * 60 * 60 * 24)
+			)
+
+			if (diffDays === 0) return `${i18n.t("common.today")}, ${formatHour(date)}`
+			if (diffDays === 1) return `${i18n.t("time.yesterday")}, ${formatHour(date)}`
+			return `${diffDays} ${i18n.t("time.daysAgo")}`
+		}
 		case "dotted":
 			return `${day}.${month}.${year}`
 

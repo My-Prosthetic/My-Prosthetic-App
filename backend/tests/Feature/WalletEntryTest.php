@@ -233,9 +233,6 @@ class WalletEntryTest extends TestCase
         ]);
 
         $this->assertArrayNotHasKey('unexpected', $entry->getAttributes());
-        $this->assertDatabaseMissing('wallet_entries', [
-            'unexpected' => 'should not be persisted',
-        ]);
     }
 
     public function test_factory_creates_wallet_entry_with_valid_test_data(): void

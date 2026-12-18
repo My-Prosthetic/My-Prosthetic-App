@@ -6,6 +6,7 @@ import {
 	statusCodes,
 } from "@react-native-google-signin/google-signin"
 import { AccessToken, LoginManager } from "react-native-fbsdk-next"
+import * as AppleAuthentication from "expo-apple-authentication"
 import { useAuth } from "@/context/AuthContext"
 import { AuthApiError, authService, AuthenticatedUser } from "@/src/services/authService"
 import { createUser } from "@/db/repositories/userRepository"
@@ -22,6 +23,7 @@ export const useOAuthLogin = () => {
 
 	const [isOAuthLoading, setIsOAuthLoading] = useState(false)
 	const [oauthError, setOAuthError] = useState("")
+	const isAppleLoginAvailable = Platform.OS === "ios"
 
 	const completeOAuthLogin = async (token: string, user: AuthenticatedUser) => {
 		const loggedWithToken = await loginWithToken(token, user)
@@ -116,9 +118,51 @@ export const useOAuthLogin = () => {
 		}
 	}
 
+	const handleAppleLogin = async () => {
+		if (isOAuthLoading) return
+
+		setOAuthError("")
+		setIsOAuthLoading(true)
+
+		try {
+			const credential = await AppleAuthentication.signInAsync({
+				requestedScopes: [
+					AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+					AppleAuthentication.AppleAuthenticationScope.EMAIL,
+				],
+			})
+
+			if (!credential.identityToken) {
+				throw new Error("Apple did not return an identity token")
+			}
+
+			const name = [credential.fullName?.givenName, credential.fullName?.familyName]
+				.filter(Boolean)
+				.join(" ")
+
+			const result = await authService.oauthLogin({
+				provider: "apple",
+				id_token: credential.identityToken,
+				name: name || undefined,
+			})
+
+			await completeOAuthLogin(result.token, result.data)
+		} catch (error) {
+			if ((error as { code?: string }).code === "ERR_REQUEST_CANCELED") return
+
+			setOAuthError(
+				t(error instanceof AuthApiError ? error.translationKey : "auth.errors.unexpected")
+			)
+		} finally {
+			setIsOAuthLoading(false)
+		}
+	}
+
 	return {
 		handleGoogleLogin,
 		handleFacebookLogin,
+		handleAppleLogin,
+		isAppleLoginAvailable,
 		isOAuthLoading,
 		oauthError,
 	}

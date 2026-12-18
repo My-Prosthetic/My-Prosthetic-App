@@ -89,13 +89,14 @@ export function MedicationsSection({ medications, onAddPress, onDelete }: Medica
 				</ThemedView>
 			</View>
 
-			<ThemedView style={styles.actionTag} onPress={onAddPress} accessibilityRole="button">
-				<ThemedText
-					tx="profile.addMedication"
-					variant="H5"
-					colorName="blue1"
-					style={styles.tagText}
-				/>
+			<ThemedView
+				style={styles.actionTag}
+				variant="tag"
+				borderColor="blue1"
+				onPress={onAddPress}
+				accessibilityRole="button"
+			>
+				<ThemedText tx="profile.addMedication" variant="H5" colorName="blue1" />
 			</ThemedView>
 		</>
 	)
@@ -153,8 +154,7 @@ const styles = StyleSheet.create({
 	actionTag: {
 		alignSelf: "flex-end",
 		marginBottom: 12,
-	},
-	tagText: {
-		marginRight: 16,
+		paddingHorizontal: 10,
+		marginRight: 5,
 	},
 })
