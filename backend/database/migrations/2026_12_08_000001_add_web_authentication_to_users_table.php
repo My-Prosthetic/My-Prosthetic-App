@@ -9,8 +9,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table): void {
-            $table->string('first_name', 127)->nullable();
-            $table->string('last_name', 127)->nullable();
             $table->string('medical_specialization')->nullable();
             $table->string('nip', 10)->nullable();
         });
@@ -19,7 +17,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table): void {
-            $table->dropColumn(['first_name', 'last_name', 'medical_specialization', 'nip']);
+            $table->dropColumn(['medical_specialization', 'nip']);
         });
     }
 };

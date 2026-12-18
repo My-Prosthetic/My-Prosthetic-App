@@ -18,6 +18,7 @@ import {
 import { deleteProsthesisPhoto, saveProsthesisPhoto } from "@/src/services/prosthesisPhotoService"
 import type { AmputationLevel } from "@/src/components/prosthesis/AmputationLevelSelector"
 import type { PendingFileAttachmentsHandle } from "@/src/components/files/PendingFileAttachments"
+import { toCalendarDate } from "@/src/utils/calendarDate"
 
 export type FormMode = "Create" | "Edit"
 type Side = "left" | "right"
@@ -33,14 +34,6 @@ type FormValues = {
 }
 type DateField = "start" | "replacement"
 type LoadState = "loading" | "ready" | "notFound" | "error"
-
-const formatDateForStorage = (date: Date) => {
-	const year = date.getFullYear()
-	const month = String(date.getMonth() + 1).padStart(2, "0")
-	const day = String(date.getDate()).padStart(2, "0")
-
-	return `${year}-${month}-${day}`
-}
 
 const parseStoredDate = (value: string | null | undefined) => {
 	if (!value) return null
@@ -95,8 +88,8 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 					side: prosthesis.side,
 					limb: prosthesis.limbType,
 					amputationLevel: prosthesis.amputationLevel as AmputationLevel,
-					startedAt: startedAt ? formatDateForStorage(startedAt) : null,
-					replacementDate: replacementDate ? formatDateForStorage(replacementDate) : null,
+					startedAt: startedAt ? toCalendarDate(startedAt) : null,
+					replacementDate: replacementDate ? toCalendarDate(replacementDate) : null,
 					description: prosthesis.description ?? "",
 				}
 
@@ -126,8 +119,8 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 		side,
 		limb,
 		amputationLevel,
-		startedAt: startOfUsageDate ? formatDateForStorage(startOfUsageDate) : null,
-		replacementDate: replacementDate ? formatDateForStorage(replacementDate) : null,
+		startedAt: startOfUsageDate ? toCalendarDate(startOfUsageDate) : null,
+		replacementDate: replacementDate ? toCalendarDate(replacementDate) : null,
 		description: notes,
 	}
 	const hasUnsavedChanges =
@@ -209,9 +202,9 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 				limbType: limb,
 				amputationLevel,
 				description: notes,
-				imageRef: buildIconRef(selectedIcon ?? "leg"),
-				startedAt: startOfUsageDate ? formatDateForStorage(startOfUsageDate) : null,
-				replacementDate: replacementDate ? formatDateForStorage(replacementDate) : null,
+				imageRef: buildIconRef(selectedIcon ?? "icon1"),
+				startedAt: startOfUsageDate ? toCalendarDate(startOfUsageDate) : null,
+				replacementDate: replacementDate ? toCalendarDate(replacementDate) : null,
 			})
 
 			if (pendingPhotoUri) {
@@ -276,8 +269,8 @@ export function useProsthesisForm(formMode: FormMode, prosthesisId?: string) {
 					amputationLevel,
 					description: notes.trim() || null,
 					imageRef,
-					startedAt: startOfUsageDate ? formatDateForStorage(startOfUsageDate) : null,
-					replacementDate: replacementDate ? formatDateForStorage(replacementDate) : null,
+					startedAt: startOfUsageDate ? toCalendarDate(startOfUsageDate) : null,
+					replacementDate: replacementDate ? toCalendarDate(replacementDate) : null,
 				})
 				if (!prosthesis) throw new Error("Failed to update prosthesis")
 			} catch (error) {

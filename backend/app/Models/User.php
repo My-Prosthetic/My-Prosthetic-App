@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'role', 'first_name', 'last_name', 'medical_specialization', 'nip'])]
+#[Fillable(['name', 'email', 'password', 'role', 'medical_specialization', 'nip'])]
 #[Hidden(['password', 'remember_token'])]
 /**
  * @property string $id
@@ -30,6 +30,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $email_verified_at
  * @property UserRole $role
  * @property string|null $specialist_code
+ * @property int $sync_version
  */
 class User extends Authenticatable
 {
@@ -43,6 +44,7 @@ class User extends Authenticatable
      *     email_verified_at: 'datetime',
      *     password: 'hashed',
      *     role: 'App\\Enums\\UserRole',
+     *     sync_version: 'integer',
      * }
      */
     protected function casts(): array
@@ -51,6 +53,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'sync_version' => 'integer',
         ];
     }
 
@@ -127,6 +130,14 @@ class User extends Authenticatable
     public function measurements(): HasMany
     {
         return $this->hasMany(Measurement::class);
+    }
+
+    /**
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class);
     }
 
     /**

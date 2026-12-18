@@ -81,7 +81,7 @@ export default function AboutScreen() {
 							style={styles.docItem}
 							onPress={() =>
 								router.push({
-									pathname: "/settings/legal/[docId]",
+									pathname: "/(tabs)/(independent)/(settings)/legal/[docId]",
 									params: { docId: doc.id },
 								})
 							}

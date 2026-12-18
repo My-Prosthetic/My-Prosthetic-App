@@ -25,12 +25,7 @@ export function apiError(error) {
 		429: "auth.errors.tooManyRequests",
 	}
 	const fields = {
-		email:
-			status === 401
-				? "auth.errors.invalidCredentials"
-				: error.response?.data?.code === "account_exists"
-					? "auth.errors.emailTaken"
-					: "auth.errors.invalidEmail",
+		email: status === 401 ? "auth.errors.invalidCredentials" : "auth.errors.invalidEmail",
 		nip: "signup.validation.invalidNip",
 		password: "auth.errors.passwordInvalid",
 		password_confirmation: "signup.validation.passwordMismatch",

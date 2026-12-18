@@ -30,9 +30,7 @@ export function RegisterPage() {
 	const submitting = useRef(false)
 	const title = useRef(null)
 	const navigate = useNavigate()
-	const requirements = getPasswordRequirements(values.password, values.password_confirmation).sort(
-		(a, b) => Number(a.valid) - Number(b.valid)
-	)
+	const requirements = getPasswordRequirements(values.password, values.password_confirmation)
 	const validPassword = requirements.every((rule) => rule.valid)
 	const passwordsMatch = requirements.find((rule) => rule.id === "match").valid
 	const change = (event) => {
@@ -77,17 +75,10 @@ export function RegisterPage() {
 			await http.post("/api/web/register", values)
 			navigate("/login", {
 				replace: true,
-				state: { email: values.email.trim(), notice: "created" },
+				state: { email: values.email.trim(), notice: "registrationReceived" },
 			})
 		} catch (error) {
 			const result = apiError(error)
-			if (error.response?.data?.code === "account_exists") {
-				navigate("/login", {
-					replace: true,
-					state: { email: values.email.trim(), notice: "existing" },
-				})
-				return
-			}
 			setFailure(result)
 			if (fields.some(([name]) => result.fields[name])) goToStep(1)
 		} finally {

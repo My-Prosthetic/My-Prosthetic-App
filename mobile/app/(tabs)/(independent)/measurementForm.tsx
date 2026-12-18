@@ -1,5 +1,5 @@
 import React from "react"
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
+import { StyleSheet, useWindowDimensions, View } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useTheme } from "@/context/ThemeContext"
 import { useTranslation } from "react-i18next"
@@ -20,6 +20,7 @@ import { formatDate, formatHour } from "@/src/utils/dateTimeUtils"
 
 import IconPlus from "@/assets/icons/plus.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
+import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 
 export default function AddMeasurementScreen() {
 	const { id: measureIdParam } = useLocalSearchParams<{ id?: string | string[] }>()
@@ -31,16 +32,14 @@ export default function AddMeasurementScreen() {
 	const router = useRouter()
 
 	return (
-		<ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+		<KeyboardAwareScreen style={styles.scrollView}>
 			<ThemedView variant="background" colorName="bg_1" style={styles.scrollContent}>
 				<ThemedHeader
 					tx={form.isEditing ? "measurements.editTitle" : "measurements.title"}
 					onBack={form.isEditing ? router.back : form.handleForefitMeasurement}
 				/>
 				<View style={styles.selectorsSection}>
-					<View>
-						<ThemedText tx="measurements.selectLimb" variant="H1" colorName="blue2" />
-					</View>
+					<ThemedText tx="measurements.selectLimb" variant="H1" colorName="blue2" />
 
 					<View style={styles.switchesGroup}>
 						<ThemedSelectiveSwitch
@@ -221,14 +220,14 @@ export default function AddMeasurementScreen() {
 			<ThemedDialog
 				visible={form.distanceDialogTarget !== null}
 				title={form.distanceDialogTitle}
-				errorMessage={form.distanceDialogErrorMessage}
-				variant="float"
-				initialValue={form.distanceDialogInitialValue}
-				validate={form.validateDistance}
-				onSave={form.handleDistanceSave}
+				inputs={[{ variant: "float", initialValue: form.distanceDialogInitialValue }]}
+				validate={(values) =>
+					form.validateDistance(values[0] ?? "") ? null : "measurements.invalidDistance"
+				}
+				onSave={(values) => form.handleDistanceSave(values[0])}
 				onCancel={() => form.setDistanceDialogTarget(null)}
 			/>
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 
@@ -246,9 +245,10 @@ const styles = StyleSheet.create({
 		flexDirection: "row",
 		justifyContent: "space-between",
 		alignItems: "flex-start",
+		width: "100%",
 	},
 	switchesGroup: {
-		gap: 12,
+		gap: 16,
 		alignItems: "flex-end",
 	},
 	dateTimeSection: {
@@ -273,6 +273,7 @@ const styles = StyleSheet.create({
 		gap: 12,
 		marginTop: 8,
 		alignItems: "center",
+		width: "100%",
 	},
 	sectionTitle: {
 		paddingLeft: 4,

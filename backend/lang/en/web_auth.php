@@ -1,8 +1,7 @@
 <?php
 
 return [
-    'account_exists' => 'An account with this email already exists.',
-    'created' => 'Account created. Please sign in.',
+    'registration_received' => 'Registration request received. You can now try signing in.',
     'invalid_credentials' => 'The provided credentials are invalid.',
     'validation_failed' => 'Check the form details.',
     'validation' => [

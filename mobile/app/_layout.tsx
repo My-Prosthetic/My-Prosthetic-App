@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { Text, View } from "react-native"
 import { Stack, ThemeProvider as NavThemeProvider, DefaultTheme } from "expo-router"
 import { StyleSheet } from "react-native"
 import { useFonts } from "expo-font"
@@ -15,6 +14,7 @@ import { getDatabaseSession } from "@/db/client"
 import { SelectedProsthesisProvider } from "@/context/SelectedProsthesisContext"
 import { SettingsProvider, useSettings } from "@/context/SettingsContext"
 import { JournalFilterProvider } from "@/context/JournalFilterContext"
+import { KeyboardProvider } from "react-native-keyboard-controller"
 import { StartupScreen } from "@/src/components/startup/StartupScreen"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
@@ -148,7 +148,9 @@ export default function RootLayout() {
 		<ThemeProvider>
 			<SettingsProvider>
 				<AuthProvider>
-					<SessionNavigation fontsLoaded={loaded} fontsError={error} />
+					<KeyboardProvider>
+						<SessionNavigation fontsLoaded={loaded} fontsError={error} />
+					</KeyboardProvider>
 				</AuthProvider>
 			</SettingsProvider>
 		</ThemeProvider>

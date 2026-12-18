@@ -5,37 +5,35 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Http\Requests\WebRegisterRequest;
 use App\Models\User;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Hash;
 
 class WebRegistrationController extends Controller
 {
     public function __invoke(WebRegisterRequest $request): JsonResponse
     {
-        $data = $request->validated();
-        try {
-            User::create([
-                'name' => $data['first_name'].' '.$data['last_name'],
-                'first_name' => $data['first_name'],
-                'last_name' => $data['last_name'],
-                'email' => $data['email'],
-                'medical_specialization' => $data['medical_specialization'],
-                'nip' => $data['nip'],
-                'password' => $data['password'],
-                'role' => UserRole::PROSTHETIST,
-            ]);
-        } catch (UniqueConstraintViolationException $exception) {
-            if (! User::where('email', $data['email'])->exists()) {
-                throw $exception;
-            }
+        $this->createUserIfMissing($request->validated());
 
-            return response()->json([
-                'message' => __('web_auth.account_exists'),
-                'code' => 'account_exists',
-                'errors' => ['email' => [__('web_auth.account_exists')]],
-            ], 422);
+        return response()->json(['message' => __('web_auth.registration_received')], Response::HTTP_OK);
+    }
+
+    private function createUserIfMissing(array $data): void
+    {
+        $passwordHash = Hash::make($data['password']);
+        if (User::where('email', $data['email'])->exists()) {
+            return;
         }
 
-        return response()->json(['message' => __('web_auth.created')], 201);
+        $users = User::query();
+        $values = $users->fillForInsert([[
+            'name' => $data['first_name'].' '.$data['last_name'],
+            'email' => $data['email'],
+            'medical_specialization' => $data['medical_specialization'],
+            'nip' => $data['nip'],
+            'password' => $passwordHash,
+            'role' => UserRole::PROSTHETIST,
+        ]]);
+        $users->toBase()->insertOrIgnoreReturning($values, ['id'], uniqueBy: 'email');
     }
 }

@@ -1,14 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import {
-	KeyboardAvoidingView,
-	Modal,
-	Platform,
-	Pressable,
-	ScrollView,
-	StyleSheet,
-	View,
-} from "react-native"
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native"
+import { KeyboardAvoidingView, KeyboardProvider } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { ParseKeys } from "i18next"
 import { useTheme } from "@/context/ThemeContext"
@@ -45,37 +38,38 @@ export function FileSheet({
 				if (!busy) onClose()
 			}}
 		>
-			<View style={styles.root}>
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel={t("common.cancel")}
-					disabled={busy}
-					onPress={onClose}
-					style={[StyleSheet.absoluteFill, { backgroundColor: colors.graphite0, opacity: 0.6 }]}
-				/>
-				<KeyboardAvoidingView
-					pointerEvents="box-none"
-					behavior={Platform.OS === "ios" ? "padding" : "height"}
-					style={styles.keyboard}
-				>
-					<ThemedView
-						accessibilityViewIsModal
-						colorName="bg_1"
-						style={[styles.card, { paddingBottom: Math.max(insets.bottom, 20), maxHeight: "92%" }]}
-					>
-						<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-							<ThemedText
-								tx={title}
-								variant="H1"
-								colorName="blue2"
-								style={styles.title}
-								accessibilityRole="header"
-							/>
-							{children}
-						</ScrollView>
-					</ThemedView>
-				</KeyboardAvoidingView>
-			</View>
+			<KeyboardProvider>
+				<View style={styles.root}>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={t("common.cancel")}
+						disabled={busy}
+						onPress={onClose}
+						style={[StyleSheet.absoluteFill, { backgroundColor: colors.graphite0, opacity: 0.6 }]}
+					/>
+					<KeyboardAvoidingView pointerEvents="box-none" behavior="padding" style={styles.keyboard}>
+						<ThemedView
+							accessibilityViewIsModal
+							colorName="bg_1"
+							style={[styles.card, { paddingBottom: insets.bottom, maxHeight: "92%" }]}
+						>
+							<ScrollView
+								keyboardShouldPersistTaps="handled"
+								contentContainerStyle={styles.content}
+							>
+								<ThemedText
+									tx={title}
+									variant="H1"
+									colorName="blue2"
+									style={styles.title}
+									accessibilityRole="header"
+								/>
+								{children}
+							</ScrollView>
+						</ThemedView>
+					</KeyboardAvoidingView>
+				</View>
+			</KeyboardProvider>
 		</Modal>
 	)
 }

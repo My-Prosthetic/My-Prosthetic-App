@@ -105,62 +105,53 @@ describe("session routing", () => {
 })
 
 describe("registration", () => {
-	it.each(["created", "existing"])(
-		"keeps both steps, submits once and handles %s accounts",
-		async (notice) => {
-			guest()
-			const post = vi.spyOn(http, "post")
-			if (notice === "created") post.mockResolvedValue({ data: {} })
-			else
-				post.mockRejectedValue({
-					response: {
-						status: 422,
-						data: { code: "account_exists", errors: { email: ["Already registered."] } },
-					},
-				})
-			const user = userEvent.setup()
-			renderApp("/register")
-			await screen.findByLabelText("IMIĘ")
-			await user.click(screen.getByRole("button", { name: "DALEJ" }))
-			expect(screen.getByLabelText("IMIĘ")).toHaveAttribute("aria-invalid", "true")
-			expect(screen.queryByLabelText("HASŁO")).not.toBeInTheDocument()
-			for (const [label, value] of [
-				["IMIĘ", "Anna Maria"],
-				["NAZWISKO", "Żółć-Kowalska"],
-				["EMAIL", "anna@example.com"],
-				["SPECJALIZACJA MEDYCZNA", "Protetyka"],
-				["NUMER NIP", "1234567890"],
-			])
-				await user.type(screen.getByLabelText(label), value)
-			await user.click(screen.getByRole("button", { name: "DALEJ" }))
-			expect(screen.getByLabelText("NUMER NIP")).toHaveAttribute("aria-invalid", "true")
-			expect(screen.queryByLabelText("HASŁO")).not.toBeInTheDocument()
-			await user.clear(screen.getByLabelText("NUMER NIP"))
-			await user.type(screen.getByLabelText("NUMER NIP"), "5260250274")
-			await user.click(screen.getByRole("button", { name: "DALEJ" }))
-			expect(screen.getByRole("button", { name: "UTWÓRZ KONTO" })).toBeDisabled()
-			await user.type(screen.getByLabelText("HASŁO"), "Password123!")
-			await user.type(screen.getByLabelText("POWTÓRZ HASŁO"), "different")
-			expect(screen.getByLabelText("POWTÓRZ HASŁO")).toHaveAttribute("aria-invalid", "true")
-			expect(screen.getByRole("button", { name: "UTWÓRZ KONTO" })).toBeDisabled()
-			await user.clear(screen.getByLabelText("POWTÓRZ HASŁO"))
-			await user.type(screen.getByLabelText("POWTÓRZ HASŁO"), "Password123!")
-			expect(screen.getByRole("img", { name: "Hasła są takie same" })).toBeVisible()
-			await user.click(screen.getByRole("button", { name: "Wstecz" }))
-			expect(screen.getByLabelText("IMIĘ")).toHaveValue("Anna Maria")
-			await user.click(screen.getByRole("button", { name: "DALEJ" }))
-			expect(screen.getByLabelText("HASŁO")).toHaveValue("Password123!")
-			fireEvent.submit(screen.getByRole("button", { name: "UTWÓRZ KONTO" }).closest("form"))
-			fireEvent.submit(screen.getByRole("button", { name: "Przetwarzanie…" }).closest("form"))
-			await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
-			expect(await screen.findByRole("heading", { name: "ZALOGUJ" })).toBeVisible()
-			expect(screen.getByLabelText("EMAIL")).toHaveValue("anna@example.com")
-			expect(screen.getByLabelText("HASŁO")).toHaveValue("")
-			expect(screen.getByRole("status")).toHaveTextContent(
-				notice === "created" ? "Konto zostało utworzone" : "istnieje już"
-			)
-		}
-	)
+	it("keeps both steps and submits once with a neutral notice", async () => {
+		guest()
+		const post = vi.spyOn(http, "post").mockResolvedValue({ status: 200 })
+		const user = userEvent.setup()
+		renderApp("/register")
+		await screen.findByLabelText("IMIĘ")
+		await user.click(screen.getByRole("button", { name: "DALEJ" }))
+		expect(screen.getByLabelText("IMIĘ")).toHaveAttribute("aria-invalid", "true")
+		expect(screen.queryByLabelText("HASŁO")).not.toBeInTheDocument()
+		for (const [label, value] of [
+			["IMIĘ", "Anna Maria"],
+			["NAZWISKO", "Żółć-Kowalska"],
+			["EMAIL", "anna@example.com"],
+			["SPECJALIZACJA MEDYCZNA", "Protetyka"],
+			["NUMER NIP", "1234567890"],
+		])
+			fireEvent.change(screen.getByLabelText(label), { target: { value } })
+		await user.click(screen.getByRole("button", { name: "DALEJ" }))
+		expect(screen.getByLabelText("NUMER NIP")).toHaveAttribute("aria-invalid", "true")
+		expect(screen.queryByLabelText("HASŁO")).not.toBeInTheDocument()
+		fireEvent.change(screen.getByLabelText("NUMER NIP"), { target: { value: "5260250274" } })
+		await user.click(screen.getByRole("button", { name: "DALEJ" }))
+		expect(screen.getByRole("button", { name: "UTWÓRZ KONTO" })).toBeDisabled()
+		const requirements = screen.getAllByRole("listitem")
+		fireEvent.change(screen.getByLabelText("HASŁO"), { target: { value: "Password123!" } })
+		expect(screen.getAllByRole("listitem")).toEqual(requirements)
+		expect(requirements[0]).toHaveClass("requirement-valid")
+		expect(requirements[5]).toHaveClass("requirement-invalid")
+		fireEvent.change(screen.getByLabelText("POWTÓRZ HASŁO"), { target: { value: "different" } })
+		expect(screen.getByLabelText("POWTÓRZ HASŁO")).toHaveAttribute("aria-invalid", "true")
+		expect(screen.getByRole("button", { name: "UTWÓRZ KONTO" })).toBeDisabled()
+		fireEvent.change(screen.getByLabelText("POWTÓRZ HASŁO"), { target: { value: "Password123!" } })
+		expect(screen.getByRole("img", { name: "Hasła są takie same" })).toBeVisible()
+		await user.click(screen.getByRole("button", { name: "Wstecz" }))
+		expect(screen.getByLabelText("IMIĘ")).toHaveValue("Anna Maria")
+		await user.click(screen.getByRole("button", { name: "DALEJ" }))
+		expect(screen.getByLabelText("HASŁO")).toHaveValue("Password123!")
+		fireEvent.submit(screen.getByRole("button", { name: "UTWÓRZ KONTO" }).closest("form"))
+		fireEvent.submit(screen.getByRole("button", { name: "Przetwarzanie…" }).closest("form"))
+		await waitFor(() => expect(post).toHaveBeenCalledTimes(1))
+		expect(await screen.findByRole("heading", { name: "ZALOGUJ" })).toBeVisible()
+		expect(screen.getByLabelText("EMAIL")).toHaveValue("anna@example.com")
+		expect(screen.getByLabelText("HASŁO")).toHaveValue("")
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Przyjęliśmy zgłoszenie rejestracyjne. Możesz teraz spróbować się zalogować."
+		)
+	})
 })
 
 describe("language selection", () => {

@@ -11,7 +11,7 @@ class WebAuthLocale
     public function handle(Request $request, Closure $next): Response
     {
         $locale = app()->getLocale();
-        app()->setLocale($request->getPreferredLanguage(['pl', 'en']) ?? 'pl');
+        app()->setLocale($request->getPreferredLanguage(['pl', 'en']));
         try {
             return $next($request);
         } finally {

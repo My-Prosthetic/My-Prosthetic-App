@@ -40,9 +40,7 @@
 		"reset": "Resetuj",
 		"signUpLink": "Stwórz konto",
 		"resetUnavailable": "Resetowanie hasła jest dostępne w aplikacji mobilnej My Prosthetic. Widok resetowania w panelu webowym nie jest jeszcze dostępny.",
-		"created": "Konto zostało utworzone. Zaloguj się, aby przejść do panelu protetyka.",
-		"existing": "Do podanego adresu email istnieje już przypisane konto MyProsthetic.",
-		"existingAction": "Zaloguj się lub resetuj hasło.",
+		"registrationReceived": "Przyjęliśmy zgłoszenie rejestracyjne. Możesz teraz spróbować się zalogować.",
 		"expired": "Sesja wygasła. Zaloguj się ponownie.",
 		"validation": {
 			"passwordRequired": "Wpisz hasło."
@@ -84,7 +82,6 @@
 		"errors": {
 			"unauthorized": "Dane logowania są nieprawidłowe lub sesja wygasła. Zaloguj się ponownie.",
 			"invalidCredentials": "Adres email lub hasło są nieprawidłowe.",
-			"emailTaken": "Konto z tym adresem email już istnieje.",
 			"invalidEmail": "Podaj prawidłowy adres email.",
 			"passwordInvalid": "Hasło nie spełnia wymagań bezpieczeństwa.",
 			"forbidden": "Nie masz uprawnień do wykonania tej operacji.",

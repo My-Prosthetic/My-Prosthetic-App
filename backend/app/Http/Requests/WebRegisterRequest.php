@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Models\User;
 use App\Rules\PasswordRules;
 use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Validation\Rule;
+use Illuminate\Http\Response;
 
 class WebRegisterRequest extends FormRequest
 {
@@ -22,7 +21,7 @@ class WebRegisterRequest extends FormRequest
         $email = $this->input('email');
         $nip = $this->input('nip');
         $this->merge([
-            'email' => is_string($email) ? strtolower($email) : $email,
+            'email' => is_string($email) ? strtolower(trim($email)) : $email,
             'nip' => is_string($nip) ? preg_replace('/[\s-]+/u', '', $nip) : $nip,
         ]);
     }
@@ -32,7 +31,7 @@ class WebRegisterRequest extends FormRequest
         return [
             'first_name' => ['required', 'string', 'max:127'],
             'last_name' => ['required', 'string', 'max:127'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'medical_specialization' => ['required', 'string', 'max:255'],
             'nip' => ['bail', 'required', 'string', 'regex:/^[0-9]{10}$/', function (string $attribute, mixed $value, Closure $fail): void {
                 $sum = 0;
@@ -56,7 +55,6 @@ class WebRegisterRequest extends FormRequest
             'string' => __('web_auth.validation.string'),
             'max' => __('web_auth.validation.max'),
             'email.email' => __('web_auth.validation.email'),
-            'email.unique' => __('web_auth.account_exists'),
             'nip.regex' => __('web_auth.validation.nip_format'),
             'password.min' => __('web_auth.validation.password_min'),
             'password.mixed' => __('web_auth.validation.password_mixed'),
@@ -69,11 +67,9 @@ class WebRegisterRequest extends FormRequest
 
     protected function failedValidation(Validator $validator): void
     {
-        $accountExists = isset($validator->failed()['email']['Unique']);
         throw new HttpResponseException(response()->json([
-            'message' => __($accountExists ? 'web_auth.account_exists' : 'web_auth.validation_failed'),
-            ...($accountExists ? ['code' => 'account_exists'] : []),
+            'message' => __('web_auth.validation_failed'),
             'errors' => $validator->errors(),
-        ], 422));
+        ], Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 }

@@ -27,7 +27,7 @@ export function ProsthesisImage({
 	const photoUri = uri ?? (parsed.kind === "photo" ? resolvePhotoUri(parsed.path) : null)
 	const [failedUri, setFailedUri] = useState<string | null>(null)
 
-	const iconKey: ProsthesisIconKey = parsed.kind === "icon" ? parsed.key : "leg"
+	const iconKey: ProsthesisIconKey = parsed.kind === "icon" ? parsed.key : "icon1"
 	const Icon = prosthesisIcons[iconKey]
 
 	return (

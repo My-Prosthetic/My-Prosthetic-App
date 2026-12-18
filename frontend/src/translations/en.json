@@ -40,9 +40,7 @@
 		"reset": "Reset",
 		"signUpLink": "Sign up",
 		"resetUnavailable": "Password reset is available in the My Prosthetic mobile app. The web panel does not support password reset yet.",
-		"created": "Your account has been created. Log in to access the specialist panel.",
-		"existing": "A MyProsthetic account is already registered with this email address.",
-		"existingAction": "Log in or reset your password.",
+		"registrationReceived": "Registration request received. You can now try signing in.",
 		"expired": "Your session has expired. Please log in again.",
 		"validation": {
 			"passwordRequired": "Enter your password."
@@ -84,7 +82,6 @@
 		"errors": {
 			"unauthorized": "Your credentials are incorrect or your session has expired. Please log in again.",
 			"invalidCredentials": "The email or password is incorrect.",
-			"emailTaken": "An account with this email already exists.",
 			"invalidEmail": "Enter a valid email address.",
 			"passwordInvalid": "Password does not meet the security requirements.",
 			"forbidden": "You do not have permission to perform this action.",

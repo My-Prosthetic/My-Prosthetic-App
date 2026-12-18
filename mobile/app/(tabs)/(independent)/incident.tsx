@@ -38,6 +38,7 @@ import { IncidentBodyMap, type IncidentBodyView } from "@/src/components/inciden
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
 import IconChevronDown from "@/assets/icons/incident/chevron-down.svg"
 import IconSchemaArrow from "@/assets/icons/incident/schema-arrow.svg"
 import IconFile from "@/assets/icons/incident/file.svg"
@@ -47,6 +48,7 @@ import IconMic from "@/assets/icons/incident/mic.svg"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
+import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 
 type IncidentComponent = Awaited<ReturnType<typeof getComponentsByProsthesisId>>[number]
 
@@ -192,7 +194,6 @@ export default function NewIncidentScreen() {
 	const { colors } = useTheme()
 	const { width } = useWindowDimensions()
 	const styles = useMemo(() => getStyles(colors, width), [colors, width])
-	const scrollRef = useRef<ScrollView>(null)
 	const incidentIdRef = useRef(Crypto.randomUUID())
 	const savedRef = useRef(false)
 	const originalMediaRef = useRef<{ photos: string[]; audio?: string }>({ photos: [] })
@@ -613,8 +614,7 @@ export default function NewIncidentScreen() {
 	}
 
 	return (
-		<ScrollView
-			ref={scrollRef}
+		<KeyboardAwareScreen
 			style={styles.scroll}
 			showsVerticalScrollIndicator={false}
 			keyboardShouldPersistTaps="handled"
@@ -934,7 +934,7 @@ export default function NewIncidentScreen() {
 					cancelLabel={t("common.cancel")}
 				/>
 			)}
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 
@@ -986,6 +986,7 @@ function CustomValueInput({
 				value={value}
 				onChangeText={onChange}
 				placeholder={t("newIncident.customValuePlaceholder")}
+				maxLength={SHORT_TEXT_MAX_LENGTH}
 				viewStyle={localStyles.customValueInput}
 			/>
 			<ThemedView onPress={onAdd} colorName="blue2" style={localStyles.customValueButton}>

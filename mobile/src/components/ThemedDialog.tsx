@@ -3,38 +3,44 @@ import { Modal, Platform, Pressable, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { ParseKeys } from "i18next"
 
-import { useTheme } from "@/context/ThemeContext"
+import { useTheme, ThemeColors } from "@/context/ThemeContext"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
-import { ThemedInput, ThemedInputVariant } from "@/src/components/ThemedInput"
+import { ThemedInput, ThemedInputProps } from "@/src/components/ThemedInput"
 
 import IconX from "@/assets/icons/x.svg"
 import IconCheck from "@/assets/icons/check.svg"
+import { KeyboardAvoidingView, KeyboardProvider } from "react-native-keyboard-controller"
 
 export interface ThemedDialogProps {
 	visible: boolean
 	titleTx?: ParseKeys
 	title?: string
-	errorMessageTx?: ParseKeys
-	errorMessage?: string
-	variant: ThemedInputVariant
-	currency?: string
-	initialValue?: string
-	validate?: (value: string) => boolean
-	onSave: (value: string) => void
+	descriptionTx?: ParseKeys
+	description?: string
+	inputs: ThemedDialogInput[]
+	validate?: (values: string[]) => ParseKeys | null
+	onSave: (values: string[]) => void | ParseKeys | null | Promise<void | ParseKeys | null>
 	onCancel: () => void
+}
+
+export interface ThemedDialogInput extends Omit<
+	ThemedInputProps,
+	"value" | "onChangeText" | "viewStyle"
+> {
+	initialValue?: string
 }
 
 interface DialogCardProps {
 	titleTx?: ParseKeys
 	title?: string
-	errorMessageTx?: ParseKeys
-	errorMessage?: string
-	variant: ThemedInputVariant
-	currency?: string
-	inputValue: string
-	hasError: boolean
-	onChangeText: (text: string) => void
+	descriptionTx?: ParseKeys
+	description?: string
+	inputs: ThemedDialogInput[]
+	inputValues: string[]
+	errorTx: ParseKeys | null
+	isSubmitting: boolean
+	onChangeText: (index: number, text: string) => void
 	onCancel: () => void
 	onConfirm: () => void
 }
@@ -42,17 +48,18 @@ interface DialogCardProps {
 function DialogCard({
 	titleTx,
 	title,
-	errorMessageTx,
-	errorMessage,
-	variant,
-	currency = "PLN",
-	inputValue,
-	hasError,
+	descriptionTx,
+	description,
+	inputs,
+	inputValues,
+	errorTx,
+	isSubmitting,
 	onChangeText,
 	onCancel,
 	onConfirm,
 }: DialogCardProps) {
 	const { colors } = useTheme()
+	const styles = getStyles(colors)
 
 	return (
 		<ThemedView colorName="bg_1" borderColor="blue1" style={styles.card}>
@@ -60,20 +67,26 @@ function DialogCard({
 			<ThemedText tx={titleTx} variant="H0" colorName="blue2" style={styles.title}>
 				{title}
 			</ThemedText>
+			{(description || descriptionTx) && (
+				<ThemedText tx={descriptionTx} variant="H3" colorName="blue2" style={styles.description}>
+					{description}
+				</ThemedText>
+			)}
 
 			{/* Kontener pola input wraz z walidacją */}
 			<View style={styles.inputContainer}>
-				<ThemedInput
-					variant={variant}
-					currency={currency}
-					value={inputValue}
-					onChangeText={onChangeText}
-					viewStyle={styles.inputOverride}
-				/>
-				{hasError && (errorMessage || errorMessageTx) && (
-					<ThemedText tx={errorMessageTx} variant="H4" colorName="false" style={styles.errorText}>
-						{errorMessage}
-					</ThemedText>
+				{inputs.map(({ initialValue: _initialValue, ...inputProps }, index) => (
+					<ThemedInput
+						key={index}
+						{...inputProps}
+						currency={inputProps.currency ?? "PLN"}
+						value={inputValues[index] ?? ""}
+						onChangeText={(text) => onChangeText(index, text)}
+						viewStyle={styles.inputOverride}
+					/>
+				))}
+				{errorTx && (
+					<ThemedText tx={errorTx} variant="H4" colorName="false" style={styles.errorText} />
 				)}
 			</View>
 
@@ -82,8 +95,8 @@ function DialogCard({
 				<ThemedView
 					colorName="bg_0"
 					borderColor="blue2"
-					style={styles.actionButton}
-					onPress={onCancel}
+					style={[styles.actionButton, isSubmitting && styles.disabledButton]}
+					onPress={isSubmitting ? undefined : onCancel}
 				>
 					<View style={styles.buttonContent}>
 						<IconX color={colors.blue2} width={16} height={16} />
@@ -91,7 +104,11 @@ function DialogCard({
 					</View>
 				</ThemedView>
 
-				<ThemedView colorName="blue2" style={styles.actionButton} onPress={onConfirm}>
+				<ThemedView
+					colorName="blue2"
+					style={[styles.actionButton, isSubmitting && styles.disabledButton]}
+					onPress={isSubmitting ? undefined : onConfirm}
+				>
 					<View style={styles.buttonContent}>
 						<IconCheck color={colors.bg_0} width={16} height={16} />
 						<ThemedText tx="common.confirm" variant="H2" colorName="bg_0" />
@@ -106,41 +123,61 @@ export function ThemedDialog({
 	visible,
 	titleTx,
 	title,
-	errorMessageTx,
-	errorMessage,
-	variant,
-	currency,
-	initialValue = "",
+	descriptionTx,
+	description,
+	inputs,
 	validate,
 	onSave,
 	onCancel,
 }: ThemedDialogProps) {
 	const insets = useSafeAreaInsets()
-	const [inputValue, setInputValue] = useState<string>(initialValue)
-	const [hasError, setHasError] = useState<boolean>(false)
+	const [errorTx, setErrorTx] = useState<ParseKeys | null>(null)
+	const [isSubmitting, setIsSubmitting] = useState(false)
+	const [inputValues, setInputValues] = useState<string[]>(() =>
+		inputs.map((input) => input.initialValue ?? "")
+	)
+
+	const { colors } = useTheme()
+	const styles = getStyles(colors)
 
 	const handleOpen = () => {
-		setInputValue(initialValue)
-		setHasError(false)
+		setInputValues(inputs.map((input) => input.initialValue ?? ""))
+		setErrorTx(null)
+		setIsSubmitting(false)
 	}
 
-	const handleTextChange = (text: string) => {
-		setInputValue(text)
-		if (hasError) {
-			setHasError(false)
-		}
+	const handleTextChange = (index: number, text: string) => {
+		setInputValues((values) =>
+			values.map((value, valueIndex) => (valueIndex === index ? text : value))
+		)
+		setErrorTx(null)
 	}
 
-	const handleConfirm = () => {
-		if (validate && !validate(inputValue)) {
-			setHasError(true)
+	const handleConfirm = async () => {
+		if (isSubmitting) return
+
+		const validationError = validate?.(inputValues) ?? null
+		setErrorTx(validationError)
+		if (validationError !== null) {
 			return
 		}
 
-		onSave(inputValue)
+		try {
+			setIsSubmitting(true)
+			const saveError = (await onSave(inputValues)) ?? null
+			if (saveError !== null) {
+				setErrorTx(saveError)
+			}
+		} catch (error) {
+			console.error("Failed to save dialog values:", error)
+			setErrorTx("common.unexpectedError" as ParseKeys)
+		} finally {
+			setIsSubmitting(false)
+		}
 	}
 
 	const handleCancel = () => {
+		if (isSubmitting) return
 		onCancel()
 	}
 
@@ -154,92 +191,115 @@ export function ThemedDialog({
 			onRequestClose={handleCancel}
 			onShow={handleOpen}
 		>
-			<View
-				style={[
-					styles.overlay,
-					{
-						paddingTop: insets.top,
-						paddingBottom: insets.bottom,
-					},
-				]}
-			>
-				<Pressable style={styles.backdrop} onPress={handleCancel} />
-				<DialogCard
-					titleTx={titleTx}
-					title={title}
-					errorMessageTx={errorMessageTx}
-					errorMessage={errorMessage}
-					variant={variant}
-					currency={currency}
-					inputValue={inputValue}
-					hasError={hasError}
-					onChangeText={handleTextChange}
-					onCancel={handleCancel}
-					onConfirm={handleConfirm}
-				/>
-			</View>
+			<KeyboardProvider>
+				<View
+					style={[
+						styles.overlay,
+						{
+							paddingTop: insets.top,
+							paddingBottom: insets.bottom,
+						},
+					]}
+				>
+					<Pressable style={styles.backdrop} onPress={handleCancel} />
+					<KeyboardAvoidingView
+						behavior="padding"
+						style={styles.keyboard}
+						keyboardVerticalOffset={32}
+						pointerEvents="box-none"
+					>
+						<DialogCard
+							titleTx={titleTx}
+							title={title}
+							descriptionTx={descriptionTx}
+							description={description}
+							inputs={inputs}
+							inputValues={inputValues}
+							errorTx={errorTx}
+							isSubmitting={isSubmitting}
+							onChangeText={handleTextChange}
+							onCancel={handleCancel}
+							onConfirm={handleConfirm}
+						/>
+					</KeyboardAvoidingView>
+				</View>
+			</KeyboardProvider>
 		</Modal>
 	)
 }
 
-const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		justifyContent: "center",
-		alignItems: "center",
-		paddingHorizontal: 24,
-		backgroundColor: "rgba(0, 0, 0, 0.4)",
-	},
-	backdrop: {
-		position: "absolute",
-		top: 0,
-		right: 0,
-		bottom: 0,
-		left: 0,
-	},
-	card: {
-		width: "100%",
-		maxWidth: 340,
-		paddingHorizontal: 20,
-		paddingVertical: 24,
-		borderRadius: 24,
-		alignItems: "center",
-		gap: 20,
-	},
-	title: {
-		textAlign: "center",
-		fontSize: 18,
-		lineHeight: 22,
-	},
-	inputContainer: {
-		width: "100%",
-		gap: 6,
-	},
-	inputOverride: {
-		backgroundColor: "transparent",
-	},
-	errorText: {
-		paddingLeft: 4,
-	},
-	actionsContainer: {
-		width: "100%",
-		flexDirection: "row",
-		justifyContent: "space-between",
-		alignItems: "center",
-		gap: 12,
-	},
-	actionButton: {
-		flex: 1,
-		minHeight: 44,
-		alignItems: "center",
-		justifyContent: "center",
-		borderRadius: 22,
-		paddingHorizontal: 12,
-	},
-	buttonContent: {
-		flexDirection: "row",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-	},
-})
+const getStyles = (colors: ThemeColors) => {
+	const styles = StyleSheet.create({
+		overlay: {
+			flex: 1,
+			justifyContent: "center",
+			alignItems: "center",
+			paddingHorizontal: 24,
+			backgroundColor: "rgba(0, 0, 0, 0.4)",
+		},
+		backdrop: {
+			position: "absolute",
+			top: 0,
+			right: 0,
+			bottom: 0,
+			left: 0,
+		},
+		card: {
+			width: "100%",
+			maxWidth: 340,
+			paddingHorizontal: 20,
+			paddingVertical: 24,
+			borderRadius: 24,
+			alignItems: "center",
+			gap: 20,
+		},
+		title: {
+			textAlign: "center",
+			lineHeight: 28,
+		},
+		description: {
+			textAlign: "left",
+		},
+		inputContainer: {
+			width: "100%",
+			gap: 6,
+		},
+		inputOverride: {
+			backgroundColor: colors.bg_0,
+		},
+		errorText: {
+			paddingLeft: 4,
+		},
+		actionsContainer: {
+			width: "100%",
+			flexDirection: "row",
+			justifyContent: "space-between",
+			alignItems: "center",
+			gap: 12,
+		},
+		actionButton: {
+			flex: 1,
+			minHeight: 44,
+			alignItems: "center",
+			justifyContent: "center",
+			borderRadius: 22,
+			paddingHorizontal: 12,
+		},
+		disabledButton: {
+			opacity: 0.6,
+		},
+		buttonContent: {
+			flexDirection: "row",
+			alignItems: "center",
+			justifyContent: "center",
+			gap: 8,
+		},
+		keyboard: {
+			width: "100%",
+			flex: 1,
+			justifyContent: "center",
+			alignItems: "center",
+		},
+	})
+	return styles
+}

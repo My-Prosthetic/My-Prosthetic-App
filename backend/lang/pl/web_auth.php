@@ -1,8 +1,7 @@
 <?php
 
 return [
-    'account_exists' => 'Konto z tym adresem email już istnieje.',
-    'created' => 'Konto zostało utworzone. Zaloguj się.',
+    'registration_received' => 'Przyjęliśmy zgłoszenie rejestracyjne. Możesz teraz spróbować się zalogować.',
     'invalid_credentials' => 'Adres email lub hasło są nieprawidłowe.',
     'validation_failed' => 'Sprawdź dane w formularzu.',
     'validation' => [

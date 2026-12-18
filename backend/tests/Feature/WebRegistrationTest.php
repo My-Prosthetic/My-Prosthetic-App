@@ -29,7 +29,7 @@ class WebRegistrationTest extends TestCase
         $this->withCredentials()
             ->withCookie(config('session.cookie'), $csrf->getCookie(config('session.cookie'))->getValue())
             ->withHeader('X-XSRF-TOKEN', urldecode($csrf->getCookie('XSRF-TOKEN', decrypt: false)->getValue()))
-            ->postJson('/api/web/register', $this->registration())->assertCreated()->assertJsonMissingPath('token');
+            ->postJson('/api/web/register', $this->registration())->assertOk()->assertJsonMissingPath('token');
         $user = User::where('email', 'anna@example.com')->firstOrFail();
         $this->assertSame(UserRole::PROSTHETIST, $user->role);
         $this->assertSame('Anna Maria Żółć-Kowalska', $user->name);
@@ -46,9 +46,26 @@ class WebRegistrationTest extends TestCase
         $this->postJson('/api/web/register', [...$this->registration(), 'role' => 'admin'])->assertUnprocessable()->assertJsonValidationErrors('role');
         $this->postJson('/api/web/register', [...$this->registration(), 'first_name' => '   ', 'last_name' => '   ', 'email' => 'anna..maria@example.com', 'nip' => 'abc', 'medical_specialization' => '   '])->assertUnprocessable()->assertJsonValidationErrors(['first_name', 'last_name', 'email', 'nip', 'medical_specialization']);
         $this->postJson('/api/web/register', [...$this->registration(), 'nip' => '1234567890'])->assertUnprocessable()->assertJsonValidationErrors('nip');
-        $this->postJson('/api/web/register', $this->registration())->assertCreated();
-        $this->postJson('/api/web/register', [...$this->registration(), 'email' => 'other@example.com'])->assertCreated();
-        $this->postJson('/api/web/register', $this->registration())->assertUnprocessable()->assertJsonPath('code', 'account_exists')->assertJsonValidationErrors('email');
+        $this->postJson('/api/web/register', $this->registration())->assertOk();
+        $this->postJson('/api/web/register', [...$this->registration(), 'email' => 'other@example.com'])->assertOk();
+    }
+
+    public function test_new_and_existing_emails_receive_the_same_response_and_existing_accounts_are_preserved(): void
+    {
+        $patient = User::factory()->create(['email' => 'patient@example.com'])->refresh();
+        $original = $patient->getRawOriginal();
+        foreach (['pl', 'en'] as $locale) {
+            $this->withHeader('Accept-Language', $locale);
+            $expected = ['message' => __('web_auth.registration_received', [], $locale)];
+            $this->postJson('/api/web/register', [...$this->registration(), 'email' => $locale.'@example.com'])
+                ->assertOk()->assertExactJson($expected);
+            $this->postJson('/api/web/register', [...$this->registration(), 'email' => ' PATIENT@EXAMPLE.COM '])
+                ->assertOk()->assertExactJson($expected);
+            $this->assertGuest('web');
+        }
+        $this->assertSame($original, $patient->refresh()->getRawOriginal());
+        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 
     public function test_invalid_field_types_are_validation_errors(): void

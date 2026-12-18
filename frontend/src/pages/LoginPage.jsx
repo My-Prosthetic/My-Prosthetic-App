@@ -48,13 +48,9 @@ export function LoginPage() {
 			<h1>{t("login.logIn").toUpperCase()}</h1>
 			<form onSubmit={submit} noValidate className="auth-form">
 				{location.state?.notice === "expired" && <Notice>{t("login.expired")}</Notice>}
-				{location.state?.notice === "existing" && (
-					<Notice>
-						<p>{t("login.existing")}</p>
-						<p>{t("login.existingAction")}</p>
-					</Notice>
+				{location.state?.notice === "registrationReceived" && (
+					<Notice>{t("login.registrationReceived")}</Notice>
 				)}
-				{location.state?.notice === "created" && <Notice>{t("login.created")}</Notice>}
 				<div className="form-fields">
 					<FormField
 						label={t("login.email")}

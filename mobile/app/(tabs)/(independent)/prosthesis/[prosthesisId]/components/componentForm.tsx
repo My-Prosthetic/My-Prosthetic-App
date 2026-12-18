@@ -1,4 +1,4 @@
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native"
+import { ActivityIndicator, StyleSheet, View } from "react-native"
 import { useLocalSearchParams } from "expo-router"
 import { useTranslation } from "react-i18next"
 
@@ -8,6 +8,7 @@ import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedText } from "@/src/components/ThemedText"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
 import { DatePickerModal } from "@/src/components/DatePicker"
 import { ThemedDialog } from "@/src/components/ThemedDialog"
 import ThemedSelectiveSwitch from "@/src/components/ThemedSelectiveSwitch"
@@ -19,6 +20,7 @@ import { PendingFileAttachments } from "@/src/components/files/PendingFileAttach
 import IconFile from "@/assets/icons/file.svg"
 import IconPlus from "@/assets/icons/plus.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
+import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 
 export default function ComponentFormScreen() {
 	const { colors } = useTheme()
@@ -62,7 +64,6 @@ export default function ComponentFormScreen() {
 		modelsList,
 		isLoadingModels,
 		customOptionType,
-		isCreatingCustomOption,
 		openCustomOptionDialog,
 		closeCustomOptionDialog,
 		saveCustomOption,
@@ -116,7 +117,7 @@ export default function ComponentFormScreen() {
 	}
 
 	return (
-		<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+		<KeyboardAwareScreen>
 			<ThemedView variant="background" colorName="bg_1">
 				<ThemedHeader
 					tx={formMode === "Create" ? "newComponent.newComponent" : "newComponent.editComponent"}
@@ -142,7 +143,7 @@ export default function ComponentFormScreen() {
 						<View style={styles.toggleContainer}>
 							<ThemedSelectiveSwitch
 								key={`final-${formMode}-${isFinal}`}
-								leftLabelWidth={80}
+								leftLabelWidth={60}
 								rightLabelWidth={80}
 								leftTx="newComponent.switches.test"
 								rightTx="newComponent.switches.final"
@@ -230,7 +231,7 @@ export default function ComponentFormScreen() {
 					<ThemedText variant="H1" colorName="blue2" tx="newComponent.switches.componentType" />
 					<ThemedSelectiveSwitch
 						key={`historical-${formMode}-${isHistorical}`}
-						leftLabelWidth={80}
+						leftLabelWidth={60}
 						rightLabelWidth={80}
 						rightTx="newComponent.switches.historical"
 						leftTx="newComponent.switches.active"
@@ -260,6 +261,7 @@ export default function ComponentFormScreen() {
 						placeholder={t("newComponent.placeholders.description")}
 						value={description}
 						onChangeText={setDescription}
+						maxLength={LONG_TEXT_MAX_LENGTH}
 					/>
 				</View>
 
@@ -360,10 +362,11 @@ export default function ComponentFormScreen() {
 						? "newComponent.customBrand.title"
 						: "newComponent.customModel.title"
 				}
-				errorMessageTx="newComponent.validation.customOptionName"
-				variant="regular"
-				validate={(value) => value.trim().length > 0 && !isCreatingCustomOption}
-				onSave={(value) => void saveCustomOption(value)}
+				inputs={[{ variant: "regular", maxLength: SHORT_TEXT_MAX_LENGTH }]}
+				validate={(values) =>
+					(values[0] ?? "").trim().length > 0 ? null : "newComponent.validation.customOptionName"
+				}
+				onSave={(values) => saveCustomOption(values[0])}
 				onCancel={closeCustomOptionDialog}
 			/>
 
@@ -385,7 +388,7 @@ export default function ComponentFormScreen() {
 				onClose={() => setExpectedExchangeDateModalVisible(false)}
 				onSave={setExpectedExchangeDate}
 			/>
-		</ScrollView>
+		</KeyboardAwareScreen>
 	)
 }
 

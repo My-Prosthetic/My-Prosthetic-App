@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\AsEncryptedInteger;
 use App\Casts\AsPainPoint;
+use App\Models\Concerns\Syncable;
 use Database\Factories\IncidentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Incident extends Model
 {
     /** @use HasFactory<IncidentFactory> */
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUuids, SoftDeletes, Syncable;
 
     protected static function booted(): void
     {
@@ -51,13 +52,23 @@ class Incident extends Model
     }
 
     /**
-     * @return HasMany<IncidentMedia, $this>
+     * @return HasMany<Attachment, $this>
      */
-    public function media(): HasMany
+    public function attachments(): HasMany
     {
-        return $this->hasMany(IncidentMedia::class);
+        return $this->hasMany(Attachment::class);
     }
 
+    /**
+     * @return array{
+     *     type: 'encrypted',
+     *     activity: 'encrypted',
+     *     intensity: 'App\\Casts\\AsEncryptedInteger',
+     *     description: 'encrypted',
+     *     pain_point: 'App\\Casts\\AsPainPoint',
+     *     occurred_at: 'datetime',
+     * }
+     */
     protected function casts(): array
     {
         return [
