@@ -49,3 +49,6 @@ yarn-error.*
 
 # android studio
 .idea/
+
+# VSCode
+.vscode/
