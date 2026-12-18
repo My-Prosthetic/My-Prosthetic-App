@@ -1043,7 +1043,6 @@
 		"countLabel_few": "{{count}} specjalistom",
 		"countLabel_many": "{{count}} specjalistom",
 		"countLabel_other": "{{count}} specjalistom",
-		"profession": "Specjalista protetyk",
 		"addedOn": "Dodano: {{date}}",
 		"components": "komponenty",
 		"editPermissions": "edytuj dostęp"
@@ -1059,7 +1058,6 @@
 	"sharePermissions": {
 		"title": "Zakres danych do udostępnienia",
 		"prosthethistData": "Dane protetyka:",
-		"timetable": "Zakres czasu:",
 		"medicalHistory": "Mój profil medyczny:",
 		"prostheses": "Protezy i ich komponenty",
 		"noProstheses": "Brak protez do udostępnienia.",

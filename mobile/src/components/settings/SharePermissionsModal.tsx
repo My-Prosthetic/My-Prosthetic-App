@@ -6,7 +6,6 @@ import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import { DatePickerModal } from "@/src/components/DatePicker"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
-import { formatDate } from "@/src/utils/dateTimeUtils"
 import { ShareError } from "@/db/repositories/shareRepository"
 import IconCross from "@/assets/icons/x.svg"
 import IconPencil from "@/assets/icons/pencil.svg"
@@ -61,8 +60,6 @@ export function SharePermissionsModal({
 		| null
 	>(null)
 	const [dateStep, setDateStep] = useState<"start" | "end" | null>(null)
-	const [startDate, setStartDate] = useState(new Date())
-	const [endDate, setEndDate] = useState(new Date())
 	const [selectedIncidentIds, setSelectedIncidentIds] = useState<string[]>([
 		...initialPermissions.incidents,
 	])
@@ -180,26 +177,6 @@ export function SharePermissionsModal({
 							</ThemedText>
 						</View>
 
-						<View style={styles.optionRow}>
-							<ThemedText variant="H5" colorName="blue2" style={styles.optionLabel}>
-								{t("sharePermissions.timetable")}
-							</ThemedText>
-
-							{/* date-range */}
-							<ThemedView
-								borderColor="blue1"
-								style={styles.inputBox}
-								onPress={() => {
-									if (!isSaving) setDateStep("start")
-								}}
-							>
-								<ThemedText variant="H4" colorName="blue2">
-									{formatDate(startDate, "dotted-without-year")}
-									{" - "}
-									{formatDate(endDate, "dotted-without-year")}
-								</ThemedText>
-							</ThemedView>
-						</View>
 						{/* checkbox to allow profile sharing */}
 						<View style={styles.optionRow}>
 							<ThemedText variant="H5" colorName="blue2" style={styles.optionLabel}>
@@ -342,37 +319,6 @@ export function SharePermissionsModal({
 					</View>
 				</ThemedView>
 			</View>
-			{dateStep !== null && (
-				<DatePickerModal
-					key={dateStep}
-					visible
-					closeOnSave={false}
-					onClose={() => setDateStep(null)}
-					initialDate={dateStep === "start" ? startDate : endDate}
-					rangeStartDate={dateStep === "end" ? startDate : undefined}
-					onSave={(selectedDate) => {
-						if (dateStep === "start") {
-							setStartDate(selectedDate)
-
-							if (selectedDate > endDate) {
-								setEndDate(selectedDate)
-							}
-
-							setDateStep("end")
-						} else {
-							// Keep the range valid.
-							if (selectedDate < startDate) {
-								setStartDate(selectedDate)
-								setEndDate(startDate)
-							} else {
-								setEndDate(selectedDate)
-							}
-
-							setDateStep(null)
-						}
-					}}
-				/>
-			)}
 		</Modal>
 	)
 }
@@ -433,13 +379,6 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 		padding: 10,
-	},
-	inputBox: {
-		minHeight: 44,
-		borderRadius: 15,
-		justifyContent: "center",
-		alignItems: "center",
-		paddingHorizontal: 12,
 	},
 	prosthesisGroup: {
 		gap: 8,

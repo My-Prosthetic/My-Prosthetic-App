@@ -1040,7 +1040,6 @@
 		"loadError": "Could not load your prosthetists.",
 		"countLabel_one": "{{count}} specialist",
 		"countLabel_other": "{{count}} specialists",
-		"profession": "Prosthetist",
 		"addedOn": "Added: {{date}}",
 		"components": "components",
 		"editPermissions": "edit access"
@@ -1056,7 +1055,6 @@
 	"sharePermissions": {
 		"title": "Data access permissions",
 		"prosthethistData": "Prosthetist details:",
-		"timetable": "Date range:",
 		"medicalHistory": "My medical profile:",
 		"prostheses": "Prostheses and their components",
 		"noProstheses": "No prostheses available to share.",

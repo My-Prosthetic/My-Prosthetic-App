@@ -119,28 +119,6 @@ export default function SpecialistsSearchScreen() {
 								</ThemedView>
 							</ThemedView>
 
-							<ThemedView style={styles.infoColumn}>
-								<ThemedText variant="H3" colorName="blue2">
-									{specialist.name}
-								</ThemedText>
-								<ThemedText variant="H4" colorName="blue2">
-									Specjalista Protetyk
-								</ThemedText>
-								<ThemedText
-									variant="H4"
-									colorName="blue2"
-									style={{ textDecorationLine: "underline" }}
-								>
-									protetyk@mail.com
-								</ThemedText>
-								<ThemedText variant="H4" colorName="blue2">
-									{t("specialistsSearch.code")}{" "}
-									<ThemedText variant="H4" colorName="blue2" style={{ fontWeight: "700" }}>
-										KOD_PROTETYKA
-									</ThemedText>
-								</ThemedText>
-							</ThemedView>
-
 							<ThemedView style={styles.selectColumn}>
 								<ThemedView style={[styles.selectBadge, { backgroundColor: colors.blue2 }]}>
 									<ThemedText variant="H5" colorName="bg_0" style={styles.selectLabel}>
@@ -230,13 +208,6 @@ const styles = StyleSheet.create({
 	initialColumn: {
 		flex: 1.3,
 		alignItems: "flex-start",
-	},
-	infoColumn: {
-		flex: 4,
-		minWidth: 0,
-		paddingHorizontal: 4,
-		gap: 2,
-		justifyContent: "flex-start",
 	},
 	selectColumn: {
 		flex: 2,

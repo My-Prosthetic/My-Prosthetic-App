@@ -133,10 +133,6 @@ export default function SpecialistsScreen() {
 										</ThemedText>
 
 										<ThemedText variant="H4" colorName="blue2">
-											{t("specialists.profession")}
-										</ThemedText>
-
-										<ThemedText variant="H4" colorName="blue2">
 											{t("specialists.addedOn", {
 												date: new Date(share.created_at).toLocaleDateString(),
 											})}
