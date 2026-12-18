@@ -55,5 +55,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute((int) config('sync.rate_limit', 30))
                 ->by($request->user()?->getAuthIdentifier() ?? $request->ip());
         });
+        RateLimiter::for('attachments', function (Request $request): Limit {
+            return Limit::perMinute((int) config('attachments.rate_limit', 30))
+                ->by($request->user()?->getAuthIdentifier() ?? $request->ip());
+        });
     }
 }

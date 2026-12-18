@@ -475,7 +475,8 @@ the sent `cursor` by other Syncs.
 The component or incident must belong to that prosthesis, and `parent_id` must
 name a Folder of the patient in the same place, deleted Folders included. A
 Folder comes before its contents in the list. A stored record keeps its `kind`.
-Records in one Folder may share a name.
+Records in one Folder may share a name. A file's Content travels separately,
+through the endpoints in [Attachment Content](#attachment-content).
 
 **Prosthesis image.** A prosthesis carries `image_ref`: `null`, `icon:<key>`
 for a built-in icon (lowercase letters, digits, `_` or `-`), or
@@ -494,6 +495,74 @@ Run the focused sync tests from this directory:
 ```bash
 php artisan test tests/Feature/SyncApiTest.php tests/Unit/LastWriteWinsTest.php
 ```
+
+## Attachment Content
+
+The Content of a file travels outside the Sync. The app uploads it after the
+Sync that stored the file's record, and another device downloads it.
+
+| Endpoint | Method | Payload/result |
+| --- | --- | --- |
+| `/api/attachments/{attachment}/file` | `POST` | Multipart field `file`; queues the Content for encryption |
+| `/api/attachments/{attachment}/file` | `GET` | The decrypted Content as a download |
+
+Both require `auth:sanctum` and serve only the patient who owns the Attachment.
+Any other caller, and an id that does not exist, receives `403`.
+
+| Upload response | When |
+| --- | --- |
+| `202` | The Content is in a temporary folder and a queued job will encrypt it |
+| `409` | The record is a Folder or deleted, or its Content was already received |
+| `422` | `file` is missing or larger than `ATTACHMENT_MAX_SIZE_MB` (100 by default) |
+| `429` | The patient sent more than `ATTACHMENT_RATE_LIMIT` uploads in a minute (30 by default) |
+
+| Download response | When |
+| --- | --- |
+| `200` | The Content under the file's name and extension (`Content-Disposition: attachment`), with `Content-Type` from `mime_type` or `application/octet-stream`, and `X-Content-Type-Options: nosniff` |
+| `409` | The record is a Folder or deleted, or the job has not encrypted its Content yet |
+
+Content is stored on the private `local` disk under `attachments/<patient id>/`,
+named by the Attachment's id and encrypted in 64 KiB chunks (libsodium
+secretstream) with a key derived from `APP_KEY`. A download decrypts it while
+streaming, and Content encrypted under a key listed in `APP_PREVIOUS_KEYS` still
+opens. Losing `APP_KEY` loses every file: back it up and change it only through
+`APP_PREVIOUS_KEYS`.
+
+When a Sync deletes a file, a queued job deletes its Content after the Sync
+commits; the record then takes a new upload if a later Sync restores it.
+Deleting the account (`DELETE /api/account`) deletes the patient's Attachments
+and their Content.
+
+```bash
+php artisan test --filter='AttachmentContentTest|ProcessAttachmentContentTest'
+```
+
+## Background jobs
+
+Queued jobs encrypt uploaded Attachment Content and delete the Content of
+deleted files (`QUEUE_CONNECTION=database`). The scheduler starts a queue worker
+every minute; the worker stops when the queue is empty or after 50 seconds, and
+no second worker starts while one is running. A worker that is killed keeps its
+lock in the cache for up to 10 minutes.
+
+In production one cron line runs the scheduler:
+
+```cron
+* * * * * cd <path to backend> && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Locally the `scheduler` service of `docker-compose.yml` runs it; without Docker,
+run `php artisan schedule:work`.
+
+A processing job that fails three times marks its Attachment `failed` and keeps
+the upload. List failed jobs with `php artisan queue:failed`, fix the cause, then
+run `php artisan queue:retry all`.
+
+PHP on the server must accept the upload limit: `upload_max_filesize` equal to
+`ATTACHMENT_MAX_SIZE_MB` and `post_max_size` a little above it. The local Docker
+setup uses `100M` and `105M` (`docker/php/uploads.ini`) and nginx
+`client_max_body_size 105M`. A larger file gets `422` on `file`; a larger request
+body gets `413`.
 
 ## About Laravel
 

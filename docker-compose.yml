@@ -11,13 +11,14 @@ services:
     command: npm run dev -- --host 0.0.0.0
 
   app:
-    build:
+    build: &backend-build
       context: ./backend
       dockerfile: Dockerfile
     working_dir: /var/www/html
-    volumes:
+    volumes: &backend-volumes
       - ./backend:/var/www/html
-    environment:
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
+    environment: &backend-environment
       - DB_CONNECTION=pgsql
       - DB_HOST=db
       - DB_PORT=5432
@@ -36,7 +37,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "composer install --no-interaction --prefer-dist && [ -f .env ] || cp .env.example .env && php artisan key:generate --ansi --force && php-fpm"
+    command: sh -c "composer install --no-interaction --prefer-dist && ([ -f .env ] || cp .env.example .env) && (grep -q '^APP_KEY=.' .env || php artisan key:generate --ansi --force) && php-fpm"
+
+  scheduler:
+    build: *backend-build
+    working_dir: /var/www/html
+    volumes: *backend-volumes
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    restart: unless-stopped
+    command: php artisan schedule:work
 
   nginx:
     image: nginx:1.27-alpine

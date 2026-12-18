@@ -3,6 +3,7 @@
 namespace App\Sync\Collections;
 
 use App\Enums\AttachmentKind;
+use App\Jobs\DeleteAttachmentContent;
 use App\Models\Attachment;
 use App\Models\Component;
 use App\Models\Incident;
@@ -73,6 +74,16 @@ class AttachmentCollection extends SyncCollection
             'user_id' => $this->run->patient->id,
             ...Arr::only($record, self::FIELDS),
         ];
+    }
+
+    /**
+     * @param  Attachment  $model
+     */
+    protected function afterWrite(Model $model, array $record): void
+    {
+        if ($model->kind === AttachmentKind::FILE && $model->trashed()) {
+            DeleteAttachmentContent::dispatch($model);
+        }
     }
 
     /**
