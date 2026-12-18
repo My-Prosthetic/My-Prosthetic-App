@@ -8,7 +8,7 @@ import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedInput } from "../ThemedInput"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
 import { DatePickerModal } from "@/src/components/DatePicker"
-import { formatDate } from "@/src/utils/dateTimeUtils"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 import { useTheme, ThemeColors } from "@/context/ThemeContext"
 import {
 	FUNDING_SOURCE_IDS,
@@ -37,6 +37,7 @@ interface DepositFormProps {
 
 export function DepositForm({ mode }: DepositFormProps) {
 	const { colors } = useTheme()
+	const { formatDate } = useDateFormatter()
 	const styles = getStyles(colors)
 	const { t } = useTranslation()
 	const params = useLocalSearchParams<{ goalId?: string; depositId?: string }>()
@@ -227,7 +228,7 @@ export function DepositForm({ mode }: DepositFormProps) {
 							onPress={() => setDateModalVisible(true)}
 							leftChild={
 								<ThemedText variant="H3" colorName="graphite0">
-									{formatDate(selectedDate, "numeric")}
+									{formatDate(selectedDate)}
 								</ThemedText>
 							}
 							rightChild={<IconChevronDown color={colors.blue1} />}
