@@ -81,30 +81,20 @@
 	},
 	"private": true,
 	"overrides": {
-		"terser": "^5.51.3",
-		"css-what": "^8.1.0",
-		"ws": "^8.23.1",
 		"@expo/fingerprint": {
 			"minimatch": "^11.0.12"
 		},
+		"terser": "^5.51.3",
+		"css-what": "^8.1.0",
+		"ws": "^8.23.1",
 		"metro": {
 			"ws": "^7.5.14"
 		},
 		"react-native": {
-			"ws": "^7.5.14",
-			"semver": "^7.8.6"
-		},
-		"@typescript-eslint/typescript-estree": {
-			"semver": "^7.8.6"
-		},
-		"expo-build-properties": {
-			"semver": "^7.8.6"
+			"ws": "^7.5.14"
 		},
 		"@react-native/dev-middleware": {
 			"ws": "^7.5.14"
-		},
-		"is-bun-module": {
-			"semver": "^7.8.6"
 		},
 		"react-devtools-core": {
 			"ws": "^7.5.14"
