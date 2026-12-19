@@ -40,7 +40,6 @@ export const lightTheme: ThemeColors = {
 	magenta0: "#B74CC5",
 }
 
-// TODO: verify dark theme contrast, especially text readability
 export const darkTheme: ThemeColors = {
 	...brandColors,
 	warning: "#F5B041",
@@ -56,36 +55,34 @@ export const darkTheme: ThemeColors = {
 	magenta0: "#D177DD",
 }
 
-// TODO: verify high contrast theme, especially text readability
 export const highContrastTheme: ThemeColors = {
 	...brandColors,
 	warning: "#FF8C00",
 	false: "#B51932",
-	true: "#15A959",
+	true: "#149751",
 	bg_0: "#FAFCFF",
-	bg_1: "#F1F6FB",
+	bg_1: "#43F2C5",
 	bg_2: "#E0E6EE",
-	blue0: "#000080",
-	blue1: "#000080",
+	blue0: "#5A94F2",
+	blue1: "#6A51E7",
 	blue2: "#000080",
-	graphite0: "#121212",
-	magenta0: "#F2CA19",
+	graphite0: "#000000",
+	magenta0: "#216655",
 }
 
-// TODO: verify high contrast theme, especially text readability
 export const highContrastDarkTheme: ThemeColors = {
 	...brandColors,
 	warning: "#FFB000",
-	false: "#FF5C77",
+	false: "#c90021",
 	true: "#2EDB84",
 	bg_0: "#000000",
 	bg_1: "#080C14",
 	bg_2: "#121926",
 	blue0: "#00315A",
-	blue1: "#7FC3F0",
+	blue1: "#5E9BC2",
 	blue2: "#66D0FF",
 	graphite0: "#D5DEEC",
-	magenta0: "#F08CFF",
+	magenta0: "#7f398a",
 }
 
 type ColorMode = "light" | "dark"
