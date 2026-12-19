@@ -7,12 +7,14 @@ use App\Enums\ProsthesisSide;
 use App\Models\Concerns\Syncable;
 use Database\Factories\MeasurementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 #[Fillable([
     'side',
@@ -38,6 +40,32 @@ class Measurement extends Model
     public function levels(): HasMany
     {
         return $this->hasMany(MeasurementLevel::class)->orderBy('level');
+    }
+
+    /** @param Builder<Measurement> $query */
+    public function scopeVisibleTo(Builder $query, User $actor, User $patient): void
+    {
+        $query->where('user_id', $patient->getKey());
+
+        if ($actor->is($patient)) {
+            return;
+        }
+
+        if (! ($actor->receivedShareFrom($patient)?->permissions->medicalHistory ?? false)) {
+            $query->whereRaw('1 = 0');
+        }
+    }
+
+    /** @param Builder<Measurement> $query */
+    public function scopeMeasuredFrom(Builder $query, string $date): void
+    {
+        $query->where('measured_at', '>=', Carbon::createFromFormat('Y-m-d', $date, 'UTC')->startOfDay());
+    }
+
+    /** @param Builder<Measurement> $query */
+    public function scopeMeasuredTo(Builder $query, string $date): void
+    {
+        $query->where('measured_at', '<=', Carbon::createFromFormat('Y-m-d', $date, 'UTC')->endOfDay());
     }
 
     /**

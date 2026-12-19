@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 #[Fillable([
     'type',
@@ -57,6 +58,37 @@ class Incident extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class);
+    }
+
+    /** @param Builder<Incident> $query */
+    public function scopeVisibleTo(Builder $query, User $actor, User $patient): void
+    {
+        $query->whereHas(
+            'prosthesis',
+            /** @param Builder<Prosthesis> $q */
+            fn (Builder $q) => $q->where('user_id', $patient->getKey()),
+        );
+
+        if ($actor->is($patient)) {
+            return;
+        }
+
+        // Selections are independent of prostheses: only the incidents named in the grant.
+        $selected = $actor->receivedShareFrom($patient)?->permissions->incidents ?? [];
+
+        $query->whereKey($selected);
+    }
+
+    /** @param Builder<Incident> $query */
+    public function scopeOccurredFrom(Builder $query, string $date): void
+    {
+        $query->where('occurred_at', '>=', Carbon::createFromFormat('Y-m-d', $date, 'UTC')->startOfDay());
+    }
+
+    /** @param Builder<Incident> $query */
+    public function scopeOccurredTo(Builder $query, string $date): void
+    {
+        $query->where('occurred_at', '<=', Carbon::createFromFormat('Y-m-d', $date, 'UTC')->endOfDay());
     }
 
     /**
