@@ -19,6 +19,9 @@ initial:
 start:
 	npx expo start --clear
 
+android:
+	npx expo run:android
+
 # Self-explanatory
 lint:
 	npm run lint
