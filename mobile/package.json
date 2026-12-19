@@ -85,16 +85,26 @@
 		"terser": "^5.51.3",
 		"css-what": "^8.1.0",
 		"ws": "^8.23.1",
-		"@react-native/dev-middleware": {
-			"ws": "^7.5.14"
-		},
 		"metro": {
 			"ws": "^7.5.14"
 		},
-		"react-devtools-core": {
+		"react-native": {
+			"ws": "^7.5.14",
+			"semver": "^7.8.6"
+		},
+		"@typescript-eslint/typescript-estree": {
+			"semver": "^7.8.6"
+		},
+		"expo-build-properties": {
+			"semver": "^7.8.6"
+		},
+		"@react-native/dev-middleware": {
 			"ws": "^7.5.14"
 		},
-		"react-native": {
+		"is-bun-module": {
+			"semver": "^7.8.6"
+		},
+		"react-devtools-core": {
 			"ws": "^7.5.14"
 		},
 		"query-string": {
