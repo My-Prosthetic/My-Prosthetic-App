@@ -64,7 +64,6 @@
 		"eslint-config-expo": "~57.0.1",
 		"eslint-config-prettier": "^10.1.8",
 		"eslint-plugin-react-native": "^5.0.0",
-		"minimatch": "^11.0.12",
 		"prettier": "^3.9.9",
 		"react-native-svg-transformer": "^1.5.3",
 		"typescript": "~6.0.3"
@@ -85,6 +84,9 @@
 		"terser": "^5.51.3",
 		"css-what": "^8.1.0",
 		"ws": "^8.23.1",
+		"@expo/fingerprint": {
+			"minimatch": "^11.0.12"
+		},
 		"metro": {
 			"ws": "^7.5.14"
 		},
