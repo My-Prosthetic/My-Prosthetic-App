@@ -53,10 +53,8 @@ const startOfGrid = (month: Date) => {
 
 export default function JournalScreen() {
 	const router = useRouter()
-	const { colors, highContrast, colorMode } = useTheme()
+	const { colors } = useTheme()
 	const { formatDate } = useDateFormatter()
-	const incidentColorName = highContrast && colorMode === "light" ? "false" : "magenta0"
-	const incidentColor = colors[incidentColorName]
 	const { width } = useWindowDimensions()
 	const { t, i18n } = useTranslation()
 	const today = useMemo(() => new Date(), [])
@@ -223,8 +221,8 @@ export default function JournalScreen() {
 								style={[
 									styles.checkBox,
 									{
-										borderColor: incidentColor,
-										backgroundColor: showIncidents ? incidentColor : colors.bg_0,
+										borderColor: colors["false"],
+										backgroundColor: showIncidents ? colors["false"] : colors.bg_0,
 									},
 								]}
 							>
@@ -233,7 +231,7 @@ export default function JournalScreen() {
 							<ThemedText
 								tx="journal.incidents"
 								variant="H2"
-								colorName={incidentColorName}
+								colorName={"false"}
 								style={styles.checkLabel}
 							/>
 						</ThemedView>
@@ -339,11 +337,11 @@ export default function JournalScreen() {
 											style={[
 												styles.dayCircle,
 												{
-													borderColor: mark?.incident ? incidentColor : colors.blue2,
+													borderColor: mark?.incident ? colors["false"] : colors.blue2,
 													borderWidth: mark?.incident || mark?.component ? 2 : 0,
 													backgroundColor:
 														selected && mark?.incident
-															? incidentColor
+															? colors["false"]
 															: selected && !mark?.incident && !mark?.component
 																? colors.bg_2
 																: colors.bg_1,
@@ -393,8 +391,8 @@ export default function JournalScreen() {
 								]}
 							>
 								<View style={styles.eventTitleRow}>
-									<ThemedView borderColor={incidentColorName} style={styles.datePill}>
-										<ThemedText variant="H1" colorName={incidentColorName}>
+									<ThemedView borderColor={"false"} style={styles.datePill}>
+										<ThemedText variant="H1" colorName={"false"}>
 											{formatDate(event.dateKey)}
 										</ThemedText>
 									</ThemedView>
