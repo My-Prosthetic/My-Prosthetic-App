@@ -163,7 +163,7 @@ export default function AccumulatedFundsScreen() {
 
 				<ThemedView variant="tag" colorName="blue0" style={{ maxWidth: "68%" }}>
 					<ThemedText
-						variant="H4"
+						variant="H5"
 						colorName="blue2"
 						style={{ paddingHorizontal: 10 }}
 						numberOfLines={1}

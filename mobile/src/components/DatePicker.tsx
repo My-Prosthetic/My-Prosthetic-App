@@ -3,6 +3,7 @@ import { Modal, Platform, Pressable, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { useTheme } from "@/context/ThemeContext"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 import i18n from "@/translations/i18n"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
@@ -19,6 +20,9 @@ interface CalendarViewProps {
 	month: Date
 	selectedDate: Date
 	locale: string
+	minimumDate?: Date
+	maximumDate?: Date
+	rangeStartDate?: Date
 	onMonthChange: (month: Date) => void
 	onSelect: (date: Date) => void
 	onCancel: () => void
@@ -78,17 +82,17 @@ function isSameCalendarDay(left: Date, right: Date): boolean {
 }
 
 function CalendarView({
+	rangeStartDate,
 	month,
 	selectedDate,
 	locale,
-	minimumDate,
-	maximumDate,
 	onMonthChange,
 	onSelect,
 	onCancel,
 	onApply,
 }: CalendarViewProps) {
 	const { colors } = useTheme()
+	const { formatDate } = useDateFormatter()
 	const weeks = useMemo(() => getCalendarWeeks(month), [month])
 	const weekdayLabels = useMemo(() => {
 		const formatter = new Intl.DateTimeFormat(locale, { weekday: "short" })
@@ -100,9 +104,7 @@ function CalendarView({
 		})
 	}, [locale])
 	const monthLabel = new Intl.DateTimeFormat(locale, { month: "long" }).format(month)
-	const selectedDateLabel = `${String(selectedDate.getDate()).padStart(2, "0")}.${String(
-		selectedDate.getMonth() + 1
-	).padStart(2, "0")}.${selectedDate.getFullYear()}`
+	const selectedDateLabel = formatDate(selectedDate, false)
 
 	const renderNavigationButton = (
 		icon: "chevron-back" | "chevron-forward",
@@ -153,6 +155,8 @@ function CalendarView({
 				<View key={week.days[0].toISOString()} style={styles.weekRow}>
 					{week.days.map((day) => {
 						const isSelected = isSameCalendarDay(day, selectedDate)
+						const isRangeStart =
+							rangeStartDate !== undefined && isSameCalendarDay(day, rangeStartDate)
 						const isCurrentMonth = day.getMonth() === month.getMonth()
 
 						return (
@@ -166,6 +170,10 @@ function CalendarView({
 								<View
 									style={[
 										styles.dayButton,
+										isRangeStart && {
+											borderWidth: 2,
+											borderColor: colors.blue2,
+										},
 										isSelected && {
 											backgroundColor: colors.blue2,
 										},
@@ -214,15 +222,19 @@ export interface DatePickerModalProps {
 	initialDate?: Date
 	minimumDate?: Date
 	maximumDate?: Date
+	closeOnSave?: boolean
+	rangeStartDate?: Date
 }
 
 export function DatePickerModal({
+	rangeStartDate,
 	visible,
 	onClose,
 	onSave,
 	initialDate,
 	minimumDate,
 	maximumDate,
+	closeOnSave = true,
 }: DatePickerModalProps) {
 	const insets = useSafeAreaInsets()
 	const [calendarSelectedDate, setCalendarSelectedDate] = useState<Date>(
@@ -259,6 +271,7 @@ export function DatePickerModal({
 			>
 				<Pressable style={styles.backdrop} onPress={onClose} />
 				<CalendarView
+					rangeStartDate={rangeStartDate}
 					month={calendarMonth}
 					selectedDate={calendarSelectedDate}
 					locale={i18n.language}
@@ -269,7 +282,9 @@ export function DatePickerModal({
 					onCancel={onClose}
 					onApply={() => {
 						onSave(calendarSelectedDate)
-						onClose()
+						if (closeOnSave) {
+							onClose()
+						}
 					}}
 				/>
 			</View>

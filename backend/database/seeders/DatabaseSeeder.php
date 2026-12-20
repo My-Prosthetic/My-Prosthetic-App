@@ -34,5 +34,6 @@ class DatabaseSeeder extends Seeder
         $this->call(WalletEntrySeeder::class);
         $this->call(MedicalProfileSeeder::class);
         $this->call(SpecialistNoteSeeder::class);
+        $this->call(ProsthetistsSeeder::class);
     }
 }

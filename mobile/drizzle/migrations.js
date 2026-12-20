@@ -14,11 +14,12 @@ import m0009 from "./0009_wet_mentor.sql"
 import m0010 from "./0010_outstanding_hedge_knight.sql"
 import m0011 from "./0011_file_entries.sql"
 import m0012 from "./0012_blue_obadiah_stane.sql"
-import m0013 from "./0013_free_blacklash.sql"
-import m0014 from "./0014_superb_randall.sql"
-import m0015 from "./0015_add_prosthesis_image_ref.sql"
-import m0016 from "./0016_funding_uuid_ids.sql"
-import m0017 from "./0017_prosthesis_start_calendar_date.sql"
+import m0013 from "./0013_bizarre_blazing_skull.sql"
+import m0014 from "./0014_free_blacklash.sql"
+import m0015 from "./0015_superb_randall.sql"
+import m0016 from "./0016_add_prosthesis_image_ref.sql"
+import m0017 from "./0017_funding_uuid_ids.sql"
+import m0018 from "./0018_prosthesis_start_calendar_date.sql"
 
 export default {
 	journal,
@@ -41,5 +42,6 @@ export default {
 		m0015,
 		m0016,
 		m0017,
+		m0018,
 	},
 }

@@ -3,9 +3,7 @@ import type { ComponentType } from "react"
 import type { SvgProps } from "react-native-svg"
 import { useTranslation } from "react-i18next"
 import { useTheme } from "@/context/ThemeContext"
-import { useSettings } from "@/context/SettingsContext"
 import type { FileEntry } from "@/db/schema/fileEntries"
-import { formatFileDate } from "@/src/utils/fileDate"
 import { formatFileSize, type FileCategory } from "@/src/utils/fileMetadata"
 import { ThemedText } from "../ThemedText"
 import { ThemedView } from "../ThemedView"
@@ -17,6 +15,7 @@ import IconCube from "@/assets/icons/cube.svg"
 import IconPdf from "@/assets/icons/pdf.svg"
 import IconAudio from "@/assets/icons/incident/mic.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 export const FILE_ICONS: Record<FileCategory | "folder", ComponentType<SvgProps>> = {
 	document: IconFile,
@@ -40,7 +39,7 @@ export function FileRow({
 	disabled: boolean
 }) {
 	const { colors, highContrast } = useTheme()
-	const { dateFormat } = useSettings()
+	const { formatDate } = useDateFormatter()
 	const { t, i18n } = useTranslation()
 	const category = entry.kind === "folder" ? "folder" : (entry.category ?? "document")
 	const Icon = FILE_ICONS[category]
@@ -68,7 +67,7 @@ export function FileRow({
 						{entry.name}
 					</ThemedText>
 					<ThemedText variant="H4" colorName="blue2" style={styles.metadata}>
-						{t(`files.types.${category}`)} · {formatFileDate(entry.createdAt, dateFormat)}
+						{t(`files.types.${category}`)} · {formatDate(entry.createdAt, false)}
 					</ThemedText>
 				</View>
 			</ThemedView>
