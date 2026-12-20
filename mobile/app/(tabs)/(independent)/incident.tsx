@@ -37,6 +37,7 @@ import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
 import { HourPickerModal } from "@/src/components/HourPicker"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { ThemedDialog } from "@/src/components/ThemedDialog"
 import { SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
 import IconChevronDown from "@/assets/icons/incident/chevron-down.svg"
 import IconSchemaArrow from "@/assets/icons/incident/schema-arrow.svg"
@@ -77,7 +78,6 @@ const WEEKDAY_KEYS = [
 const BODY_VIEWS: IncidentBodyView[] = ["side", "top_inside", "front_back"]
 const MAX_PHOTOS = 3
 const DESCRIPTION_MAX_LENGTH = 500
-const CUSTOM_VALUE = "__custom__"
 const INCIDENTS_DIRECTORY = "incidents"
 
 function parseCoordinates(
@@ -215,10 +215,7 @@ export default function NewIncidentScreen() {
 	const [isSaving, setIsSaving] = useState(false)
 	const [customTypes, setCustomTypes] = useState<string[]>([])
 	const [customActivities, setCustomActivities] = useState<string[]>([])
-	const [customTypeMode, setCustomTypeMode] = useState(false)
-	const [customActivityMode, setCustomActivityMode] = useState(false)
-	const [customTypeDraft, setCustomTypeDraft] = useState("")
-	const [customActivityDraft, setCustomActivityDraft] = useState("")
+	const [customOptionType, setCustomOptionType] = useState<"type" | "activity" | null>(null)
 	const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
 	const recorderState = useAudioRecorderState(audioRecorder, 250)
 	const dates = useMemo(() => {
@@ -340,7 +337,6 @@ export default function NewIncidentScreen() {
 			...customTypes
 				.filter((value) => !builtInValues.has(value))
 				.map((value) => ({ label: value, value })),
-			{ label: t("newIncident.customValuePlaceholder"), value: CUSTOM_VALUE },
 		]
 	}, [customTypes, t])
 	const activityOptions = useMemo<SelectOption[]>(() => {
@@ -358,7 +354,6 @@ export default function NewIncidentScreen() {
 			...customActivities
 				.filter((value) => !builtInValues.has(value))
 				.map((value) => ({ label: value, value })),
-			{ label: t("newIncident.customValuePlaceholder"), value: CUSTOM_VALUE },
 		]
 	}, [customActivities, t])
 	const getComponentLabel = (component: IncidentComponent) => {
@@ -532,81 +527,38 @@ export default function NewIncidentScreen() {
 		}
 	}
 	const selectIncidentType = (value: string) => {
-		if (value === CUSTOM_VALUE) {
-			setCustomTypeMode(true)
-			setIncidentType("")
-			return
-		}
-		setCustomTypeMode(false)
 		setIncidentType(value)
 		if (value === "phantom_pain" || value === "mechanical_failure") {
 			setCoordinates(undefined)
 		}
 	}
-	const selectActivity = (value: string) => {
-		if (value === CUSTOM_VALUE) {
-			setCustomActivityMode(true)
-			setActivity("")
-			return
-		}
-		setCustomActivityMode(false)
-		setActivity(value)
-	}
-	const addCustomType = () => {
-		const value = customTypeDraft.trim()
-		if (!value) return
+	const selectActivity = (value: string) => setActivity(value)
+	const openCustomOptionDialog = (type: "type" | "activity") => setCustomOptionType(type)
+	const closeCustomOptionDialog = () => setCustomOptionType(null)
+	const saveCustomOption = (values: string[]) => {
+		if (!customOptionType) return
 
-		const existingValues = [
-			...INCIDENT_TYPES,
-			t("newIncident.types.pain"),
-			t("newIncident.types.abrasion"),
-			t("newIncident.types.poorFit"),
-			t("newIncident.types.phantomPain"),
-			t("newIncident.types.mechanicalFailure"),
-			...customTypes,
-		]
-		const normalizedValue = normalizeCustomValue(value)
-		const alreadyExists = existingValues.some(
-			(existingValue) => normalizeCustomValue(existingValue) === normalizedValue
-		)
+		const value = (values[0] ?? "").trim()
+		const options = customOptionType === "type" ? typeOptions : activityOptions
+		const existingValues = options.flatMap(({ label, value }) => (value ? [value, label] : []))
 
-		if (alreadyExists) {
+		if (
+			existingValues.some(
+				(existingValue) => normalizeCustomValue(existingValue) === normalizeCustomValue(value)
+			)
+		) {
 			Alert.alert(t("common.error"), t("newIncident.duplicateValue"))
 			return
 		}
 
-		setCustomTypes((current) => [...current, value])
-		setIncidentType(value)
-		setCustomTypeDraft("")
-		setCustomTypeMode(false)
-	}
-	const addCustomActivity = () => {
-		const value = customActivityDraft.trim()
-		if (!value) return
-
-		const existingValues = [
-			...ACTIVITY_VALUES.filter(Boolean),
-			t("newIncident.activities.walking"),
-			t("newIncident.activities.running"),
-			t("newIncident.activities.sitting"),
-			t("newIncident.activities.standing"),
-			t("newIncident.activities.sport"),
-			...customActivities,
-		]
-		const normalizedValue = normalizeCustomValue(value)
-		const alreadyExists = existingValues.some(
-			(existingValue) => normalizeCustomValue(existingValue) === normalizedValue
-		)
-
-		if (alreadyExists) {
-			Alert.alert(t("common.error"), t("newIncident.duplicateValue"))
-			return
+		if (customOptionType === "type") {
+			setCustomTypes((current) => [...current, value])
+			setIncidentType(value)
+		} else {
+			setCustomActivities((current) => [...current, value])
+			setActivity(value)
 		}
-
-		setCustomActivities((current) => [...current, value])
-		setActivity(value)
-		setCustomActivityDraft("")
-		setCustomActivityMode(false)
+		closeCustomOptionDialog()
 	}
 
 	return (
@@ -672,41 +624,27 @@ export default function NewIncidentScreen() {
 
 				<FieldLabel text={t("newIncident.type")} />
 				<DropdownSelect
-					options={typeOptions.filter((option) => option.value !== CUSTOM_VALUE)}
+					options={typeOptions}
 					value={incidentType || undefined}
 					placeholder={t("newIncident.selectType")}
 					onChange={selectIncidentType}
 					customLast={{
 						tx: "newIncident.customValuePlaceholder",
-						onPress: () => selectIncidentType(CUSTOM_VALUE),
+						onPress: () => openCustomOptionDialog("type"),
 					}}
 				/>
-				{customTypeMode && (
-					<CustomValueInput
-						value={customTypeDraft}
-						onChange={setCustomTypeDraft}
-						onAdd={addCustomType}
-					/>
-				)}
 
 				<FieldLabel text={t("newIncident.circumstances")} />
 				<DropdownSelect
-					options={activityOptions.filter((option) => option.value !== CUSTOM_VALUE)}
-					value={activity}
-					placeholder={t("newIncident.none")}
+					options={activityOptions}
+					value={activity || undefined}
+					placeholder={t("newIncident.selectCircumstances")}
 					onChange={selectActivity}
 					customLast={{
 						tx: "newIncident.customValuePlaceholder",
-						onPress: () => selectActivity(CUSTOM_VALUE),
+						onPress: () => openCustomOptionDialog("activity"),
 					}}
 				/>
-				{customActivityMode && (
-					<CustomValueInput
-						value={customActivityDraft}
-						onChange={setCustomActivityDraft}
-						onAdd={addCustomActivity}
-					/>
-				)}
 
 				<FieldLabel text={t("newIncident.description")} />
 				<ThemedInput
@@ -915,6 +853,21 @@ export default function NewIncidentScreen() {
 				</ThemedView>
 			</ThemedView>
 
+			<ThemedDialog
+				visible={customOptionType !== null}
+				title={
+					customOptionType === "type"
+						? t("newIncident.customTypeTitle")
+						: t("newIncident.customActivityTitle")
+				}
+				inputs={[{ variant: "regular", maxLength: SHORT_TEXT_MAX_LENGTH }]}
+				validate={(values) =>
+					(values[0] ?? "").trim().length > 0 ? null : "newComponent.validation.customOptionName"
+				}
+				onSave={saveCustomOption}
+				onCancel={closeCustomOptionDialog}
+			/>
+
 			<HourPickerModal
 				visible={timePickerOpen}
 				initialHour={Number(timeText.split(":")[0])}
@@ -959,49 +912,12 @@ function FieldLabel({ text, style }: { text: string; style?: StyleProp<TextStyle
 	)
 }
 
-function CustomValueInput({
-	value,
-	onChange,
-	onAdd,
-}: {
-	value: string
-	onChange: (value: string) => void
-	onAdd: () => void
-}) {
-	const { t } = useTranslation()
-	const { colors } = useTheme()
-	return (
-		<View style={localStyles.customValueRow}>
-			<ThemedInput
-				variant="regular"
-				value={value}
-				onChangeText={onChange}
-				placeholder={t("newIncident.customValuePlaceholder")}
-				maxLength={SHORT_TEXT_MAX_LENGTH}
-				viewStyle={localStyles.customValueInput}
-			/>
-			<ThemedView onPress={onAdd} colorName="blue2" style={localStyles.customValueButton}>
-				<IconPlus color={colors.bg_0} width={20} height={20} />
-			</ThemedView>
-		</View>
-	)
-}
-
 const localStyles = StyleSheet.create({
 	fieldLabel: {
 		marginTop: 16,
 		marginBottom: 9,
 		textAlign: "left",
 		textTransform: "uppercase",
-	},
-	customValueRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 },
-	customValueInput: { flex: 1, width: "auto" },
-	customValueButton: {
-		width: 48,
-		height: 48,
-		borderRadius: 15,
-		alignItems: "center",
-		justifyContent: "center",
 	},
 })
 
