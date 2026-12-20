@@ -18,7 +18,11 @@
         </include>
     </source>
     <php>
-        <env name="APP_ENV" value="testing"/>
+        <env name="APP_ENV" value="testing" force="true"/>
+        <server name="APP_ENV" value="testing" force="true"/>
+        <server name="DB_CONNECTION" value="pgsql" force="true"/>
+        <server name="DB_DATABASE" value="app_test" force="true"/>
+        <server name="DB_URL" value="" force="true"/>
         <env name="APP_KEY" value="base64:ZZ/xgUJDx6gndZZQgLwLNuIiOb1IC1p92oibu4ji6eg="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
