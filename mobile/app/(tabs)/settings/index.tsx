@@ -41,6 +41,7 @@ export default function SettingsScreen() {
 	const [userName, setUserName] = useState("")
 
 	const isGuest = status === "GUEST"
+	const isAuthenticated = status === "AUTHENTICATED"
 
 	useEffect(() => {
 		if (status !== "AUTHENTICATED") {
@@ -67,6 +68,8 @@ export default function SettingsScreen() {
 			cancelled = true
 		}
 	}, [status])
+
+	if (!isGuest && !isAuthenticated) return null
 
 	return (
 		<ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -145,6 +148,8 @@ export default function SettingsScreen() {
 							style={styles.sectionTitle}
 						/>
 
+						{isAuthenticated && <SettingsRow tx="settings.rows.specialists" />}
+
 						<SettingsRow
 							tx="settings.rows.export"
 							onPress={() => router.push("/(tabs)/(independent)/(settings)/export")}
@@ -158,6 +163,13 @@ export default function SettingsScreen() {
 							colorName="blue2"
 							style={styles.sectionTitle}
 						/>
+
+						{isAuthenticated && (
+							<SettingsRow
+								tx="settings.rows.accountSync"
+								onPress={() => router.push("/(tabs)/(independent)/(settings)/account")}
+							/>
+						)}
 
 						<SettingsRow
 							tx="settings.rows.appearanceLanguage"
