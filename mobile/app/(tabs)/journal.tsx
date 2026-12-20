@@ -26,6 +26,7 @@ import FilterIcon from "@/assets/icons/filter-sliders.svg"
 import Pencil from "@/assets/icons/edit-outline-rounded.svg"
 import Plus from "@/assets/icons/plus.svg"
 import ThemedSearch from "@/src/components/ThemedSearch"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 const INCIDENT_TYPE_KEYS = {
 	pain: "newIncident.types.pain",
@@ -53,6 +54,7 @@ const startOfGrid = (month: Date) => {
 export default function JournalScreen() {
 	const router = useRouter()
 	const { colors } = useTheme()
+	const { formatDate } = useDateFormatter()
 	const { width } = useWindowDimensions()
 	const { t, i18n } = useTranslation()
 	const today = useMemo(() => new Date(), [])
@@ -391,7 +393,7 @@ export default function JournalScreen() {
 								<View style={styles.eventTitleRow}>
 									<ThemedView borderColor={"false"} style={styles.datePill}>
 										<ThemedText variant="H1" colorName={"false"}>
-											{event.dateKey.split("-").reverse().join(".")}
+											{formatDate(event.dateKey)}
 										</ThemedText>
 									</ThemedView>
 									<ThemedText variant="H1" colorName="blue2" style={styles.eventTitle}>

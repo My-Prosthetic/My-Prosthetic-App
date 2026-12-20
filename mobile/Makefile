@@ -1,4 +1,4 @@
-.PHONY: initial start ci lint format format-check typecheck help
+.PHONY: initial start ci lint format format-check typecheck help android
  
 # Manual
 help:
@@ -15,6 +15,11 @@ help:
 initial:
 	npm install --legacy-peer-deps
  
+# Builds and installs the native Android application, including native dependencies.
+# Run after adding native dependencies or changing native Android configuration.
+android:
+	npx expo run:android
+
 # Launches Expo with cache cleaning
 start:
 	npx expo start --clear

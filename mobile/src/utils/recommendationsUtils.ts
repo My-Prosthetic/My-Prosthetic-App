@@ -1,5 +1,4 @@
-import { formatDate, formatHour, type DateInput } from "@/src/utils/dateTimeUtils"
-
+import { formatHour, formatDate, type DateInput, type DateFormat } from "@/src/utils/dateTimeUtils"
 function toValidDate(value: DateInput, context: string): Date | null {
 	const date = toDate(value)
 
@@ -49,7 +48,8 @@ export function formatMessageDay(
 	value: DateInput,
 	todayLabel: string,
 	yesterdayLabel: string,
-	referenceDate: Date = new Date()
+	referenceDate: Date = new Date(),
+	dateFormat: DateFormat
 ): string {
 	const date = toValidDate(value, "formatMessageDay")
 	if (!date) return ""
@@ -57,16 +57,17 @@ export function formatMessageDay(
 
 	const yesterday = new Date(referenceDate)
 	yesterday.setDate(yesterday.getDate() - 1)
-	return isSameLocalDay(date, yesterday) ? yesterdayLabel : formatDate(date)
+	return isSameLocalDay(date, yesterday) ? yesterdayLabel : formatDate(date, dateFormat)
 }
 
 export function formatLastMessageTime(
 	value: DateInput,
 	yesterdayLabel: string,
+	dateFormat: DateFormat,
 	referenceDate: Date = new Date()
 ): string {
 	const date = toValidDate(value, "formatLastMessageTime")
 	if (!date) return ""
 	if (isSameLocalDay(date, referenceDate)) return formatHour(date)
-	return formatMessageDay(date, "", yesterdayLabel, referenceDate)
+	return formatMessageDay(date, "", yesterdayLabel, referenceDate, dateFormat)
 }

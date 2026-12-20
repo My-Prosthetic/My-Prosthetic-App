@@ -22,6 +22,7 @@ import { ThemedText } from "@/src/components/ThemedText"
 
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconPersonGear from "@/assets/icons/person-gear.svg"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 //TODO
 const handleEditSpecialists = () => {}
@@ -145,6 +146,7 @@ interface SpecialistRowProps {
 
 const SpecialistRow = ({ specialist, onPress, yesterdayLabel }: SpecialistRowProps) => {
 	const styles = useMemo(() => getStyles(), [])
+	const { dateFormat } = useDateFormatter()
 
 	const displayName = getSpecialistDisplayName(specialist)
 	const initials = getSpecialistInitials(displayName)
@@ -186,7 +188,7 @@ const SpecialistRow = ({ specialist, onPress, yesterdayLabel }: SpecialistRowPro
 						)}
 						{lastMessage && (
 							<ThemedText variant="H5" colorName="blue2">
-								{formatLastMessageTime(lastMessage.createdAt, yesterdayLabel)}
+								{formatLastMessageTime(lastMessage.createdAt, yesterdayLabel, dateFormat)}
 							</ThemedText>
 						)}
 					</View>
