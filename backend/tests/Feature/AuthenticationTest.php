@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -234,18 +235,21 @@ class AuthenticationTest extends TestCase
             'password' => 'Password123!',
         ]);
 
-        $this->postJson('/api/web/login', [
-            'email' => $patient->email,
-            'password' => 'Password123!',
-        ])
-            ->assertUnauthorized()
-            ->assertJsonPath('message', 'The provided credentials are invalid.')
-            ->assertJsonStructure(['errors']);
+        foreach (['pl' => 'Adres email lub hasło są nieprawidłowe.', 'en' => 'The provided credentials are invalid.'] as $locale => $message) {
+            $this->withHeader('Accept-Language', $locale)->postJson('/api/web/login', [
+                'email' => $patient->email,
+                'password' => 'Password123!',
+            ])
+                ->assertUnauthorized()
+                ->assertJsonPath('message', $message)
+                ->assertJsonStructure(['errors']);
+        }
     }
 
     public function test_stateful_web_login_requires_a_csrf_token(): void
     {
         config(['sanctum.middleware.validate_csrf_token' => EnforcedCsrfToken::class]);
+        $this->app->bind(PreventRequestForgery::class, EnforcedCsrfToken::class);
 
         $specialist = User::factory()->prosthetist()->create([
             'email' => 'csrf-specialist@example.com',

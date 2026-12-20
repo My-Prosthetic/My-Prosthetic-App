@@ -8,7 +8,8 @@ import { ThemedHeader } from "@/src/components/ThemedHeader"
 import ThemedSelectiveSwitch from "@/src/components/ThemedSelectiveSwitch"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
 import { useTheme } from "@/context/ThemeContext"
-import { formatDate, formatHour } from "@/src/utils/dateTimeUtils"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
+import { formatHour } from "@/src/utils/dateTimeUtils"
 import {
 	getMeasuresPage,
 	type MeasuresPage,
@@ -121,6 +122,7 @@ function MeasurementsTable({
 	isLoading,
 	onRowPress,
 }: MeasurementsTableProps) {
+	const { formatDate } = useDateFormatter()
 	const { colors } = useTheme()
 
 	return (
@@ -162,7 +164,7 @@ function MeasurementsTable({
 					<>
 						<View style={tableStyles.colData}>
 							<ThemedText variant="H5" colorName="blue2" numberOfLines={1}>
-								{formatDate(measure.measuredAt, "dotted")}
+								{formatDate(measure.measuredAt, false)}
 							</ThemedText>
 							<ThemedText variant="H4" colorName="blue2">
 								{formatHour(measure.measuredAt)}

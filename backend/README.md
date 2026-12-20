@@ -15,12 +15,13 @@ The backend uses Laravel Sanctum for two explicit authentication flows:
 | --- | --- | --- |
 | `POST /api/register` | Mobile application | Creates a `patient` account and returns a long-lived Bearer token |
 | `POST /api/login` | Mobile application | Verifies a `patient` account and returns a long-lived Bearer token |
-| `POST /api/web/login` | Specialist SPA | Creates a cookie-based session for a `prosthetist`; no token is returned |
+| `POST /api/web/register` | Specialist SPA | Accepts a registration request and keeps the caller signed out |
+| `POST /api/web/login` | Specialist SPA | Authenticates a prosthetist using a session cookie |
 | `GET /api/profile` | Mobile or SPA | Requires `auth:sanctum` and returns the authenticated user |
 | `POST /api/logout` | Mobile application | Revokes only the current Personal Access Token |
 | `POST /api/web/logout` | Specialist SPA | Invalidates the current session and rotates its CSRF token |
 
-Public registration always creates a `patient`. The `role` field is rejected in the
+Mobile registration at `/api/register` always creates a `patient`. The `role` field is rejected in the
 request and cannot be used to create a specialist or administrator account.
 
 ### Mobile client
@@ -40,38 +41,29 @@ logout revokes the token used for that request.
 
 ### Specialist SPA
 
-The browser must use the API origin `http://localhost:8080` and the frontend origin
-`http://localhost:5173` in the local Docker setup. The SPA flow is:
+Use `http://localhost:5173` for the frontend and `http://localhost:8080` for the API.
+Axios must enable `withCredentials` and `withXSRFToken`. Request
+`GET /sanctum/csrf-cookie` before login, registration or logout; send the session
+cookies and `X-XSRF-TOKEN` header with every mutation.
 
-1. Request `GET /sanctum/csrf-cookie` with credentials enabled.
-2. Submit `POST /api/web/login` with the session cookies and the decoded `X-XSRF-TOKEN`
-	header.
-3. Send the session cookie and `credentials: 'include'` with `GET /api/profile` and other
-	stateful requests.
-4. Submit `POST /api/web/logout` with the session cookies and CSRF header when the
-	 specialist signs out.
+| Endpoint | JSON request | Success response |
+| --- | --- | --- |
+| `POST /api/web/register` | `first_name`, `last_name`, `email`, `medical_specialization`, `nip`, `password`, `password_confirmation` | `200 {"message":"Registration request received. You can now try signing in."}` (English) |
+| `POST /api/web/login` | `email`, `password` | `200 {"data":{"id":"...","name":"...","email":"...","role":"prosthetist",...}}` |
+| `GET /api/profile` | Session cookie | Same user resource, or `401` when unauthenticated |
+| `POST /api/web/logout` | Authenticated session and CSRF header | `204` |
 
-For example, a browser client using `fetch` must enable credentials on each request:
+For a new email, registration creates a prosthetist and stores both names together in `name`.
+A valid submission for an existing email returns the same response and preserves the account.
+The caller stays signed out in both cases. Names
+are limited to 127 characters, email and specialization to 255. NIP is ten digits
+after removing spaces and hyphens; it is not unique or professionally verified.
+Passwords require twelve characters, ASCII upper and lower case, a digit, Unicode
+punctuation/symbol and confirmation. `role` is prohibited.
 
-```js
-await fetch('http://localhost:8080/sanctum/csrf-cookie', {
-	credentials: 'include',
-});
-
-await fetch('http://localhost:8080/api/web/login', {
-	method: 'POST',
-	credentials: 'include',
-	headers: {
-		'Accept': 'application/json',
-		'Content-Type': 'application/json',
-		'X-XSRF-TOKEN': decodedXsrfCookieValue,
-	},
-	body: JSON.stringify({
-		email: 'prosthetist@example.com',
-		password: 'password',
-	}),
-});
-```
+Validation returns `422 {"message":"...","errors":{"field":["..."]}}`. Other relevant statuses are `401` for invalid
+credentials or an expired session, `419` for CSRF and `429` with `Retry-After` for
+throttling. Restore the browser session through `/api/profile` after a page reload.
 
 ### Environment
 
@@ -105,9 +97,19 @@ Authentication failures use this JSON shape and return HTTP `401`:
 }
 ```
 
-The specialist session flow currently establishes the Sanctum session foundation.
-TOTP/2FA is intentionally a separate ticket, but it is required before the
-specialist panel can be exposed in production under NFR-02.01 and FR-01.14.
+### Local development and tests
+
+Start the stack with `docker compose up -d`, run
+`docker compose exec app php artisan migrate`, then open `http://localhost:5173`.
+Frontend `VITE_API_URL` defaults to `http://localhost:8080`. Startup keeps the existing
+`APP_KEY`; preserve it across restarts.
+
+Create `app_test` once on PostgreSQL (`CREATE DATABASE app_test OWNER app;`). PHPUnit
+forces this database and the testing environment. Before refreshing schema, the test
+bootstrap checks configuration and `SELECT current_database()`; any other database,
+including `app`, is rejected. Run backend checks with `docker compose exec app make ci`
+and frontend checks with `make ci` in `frontend/`. Tests rebuild **only app_test**.
+Never run schema reset commands against `app`.
 
 ## Wallet entries
 

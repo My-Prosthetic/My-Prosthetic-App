@@ -1,14 +1,9 @@
 import i18n from "@/translations/i18n"
-import type { DateFormat } from "@/context/SettingsContext"
 
 export type DateInput = Date | string
 
-export type DateFormatMode =
-	| "numeric" // DD-MM-YYYY (+ "(today)")
-	| "label" // weekday, day, month, year (+ "(today)")
-	| "dotted" // DD.MM.YYYY
-	| "dotted-without-year" // DD.MM
-	| "daysAgo"
+export type DateFormat =
+	"YYYY-MM-DD" | "DD-MM-YYYY" | "MM-DD-YYYY" | "YYYY.MM.DD" | "DD.MM.YYYY" | "MM.DD.YYYY"
 
 export interface FormattedDateBadge {
 	day: string
@@ -25,6 +20,14 @@ const pad2 = (value: number) => String(value).padStart(2, "0")
 
 const toDate = (value: DateInput) => (value instanceof Date ? value : new Date(value))
 
+const resolveDate = (value: DateInput | null | undefined): Date | null => {
+	if (value === null || value === undefined) return null
+	const date = toDate(value)
+	return Number.isNaN(date.getTime()) ? null : date
+}
+
+const getStartOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
+
 const toTimeOfDay = (value: DateInput | FormatHourOptions): FormatHourOptions => {
 	if (typeof value === "object" && "hour" in value) return value
 
@@ -32,72 +35,54 @@ const toTimeOfDay = (value: DateInput | FormatHourOptions): FormatHourOptions =>
 	return { hour: date.getHours(), minute: date.getMinutes() }
 }
 
-const markIfToday = (text: string, date: Date, referenceDate: Date) =>
-	date.toDateString() === referenceDate.toDateString()
-		? `${text} (${i18n.t("common.today")})`
-		: text
+const markIfToday = (text: string, date: Date) =>
+	date.toDateString() === new Date().toDateString() ? `${text} (${i18n.t("common.today")})` : text
 
 export const formatHour = (value: DateInput | FormatHourOptions = new Date()): string => {
 	const { hour, minute } = toTimeOfDay(value)
 	return `${pad2(hour)}:${pad2(minute)}`
 }
 
+export const formatDaysAgo = (
+	value: DateInput | null | undefined,
+	referenceDate: Date = new Date()
+): string => {
+	const date = resolveDate(value)
+	if (!date) return "-"
+
+	const diffDays = Math.round(
+		(getStartOfDay(referenceDate).getTime() - getStartOfDay(date).getTime()) / (1000 * 60 * 60 * 24)
+	)
+
+	if (diffDays === 0) return `${i18n.t("common.today")}, ${formatHour(date)}`
+	if (diffDays === 1) return `${i18n.t("time.yesterday")}, ${formatHour(date)}`
+	return `${diffDays} ${i18n.t("time.daysAgo")}`
+}
+
+//TODO - rozróżnić 2 formaty danych do wyświetlenia 1. WallTime - przedstawiany zawsze tak jak zapisano oraz 2. UTC - biorący poprawkę na strefy czasowe, liczący wartość w EPOCH
+// Dodać funkcję standaryzującą daty do zapisu w db według tych 2 formatów i dostosować backend, by rozróżniał te 2 formaty.
 export const formatDate = (
 	value: DateInput | null | undefined,
-	mode: DateFormatMode = "numeric",
-	referenceDate: Date = new Date(),
-	dateFormat?: DateFormat
+	format: DateFormat = "YYYY-MM-DD",
+	markToday: boolean = true
 ): string => {
-	if (value === null || value === undefined) return "-"
-	const date = toDate(value)
-	const year = date.getFullYear()
-	const month = pad2(date.getMonth() + 1)
-	const day = pad2(date.getDate())
+	const date = resolveDate(value)
+	if (!date) return "-"
 
-	switch (mode) {
-		case "daysAgo": {
-			const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-			const startOfRef = new Date(
-				referenceDate.getFullYear(),
-				referenceDate.getMonth(),
-				referenceDate.getDate()
-			)
-			const diffDays = Math.round(
-				(startOfRef.getTime() - startOfDate.getTime()) / (1000 * 60 * 60 * 24)
-			)
+	const y = date.getFullYear()
+	const m = pad2(date.getMonth() + 1)
+	const d = pad2(date.getDate())
 
-			if (diffDays === 0) return `${i18n.t("common.today")}, ${formatHour(date)}`
-			if (diffDays === 1) return `${i18n.t("time.yesterday")}, ${formatHour(date)}`
-			return `${diffDays} ${i18n.t("time.daysAgo")}`
-		}
-		case "dotted":
-			return `${day}.${month}.${year}`
-
-		case "dotted-without-year":
-			return `${day}.${month}`
-
-		case "numeric":
-			return markIfToday(
-				dateFormat === "YYYY-MM-DD"
-					? `${year}-${month}-${day}`
-					: dateFormat === "MM-DD-YYYY"
-						? `${month}-${day}-${year}`
-						: `${day}-${month}-${year}`,
-				date,
-				referenceDate
-			)
-
-		case "label": {
-			const label = new Intl.DateTimeFormat(i18n.language, {
-				weekday: "short",
-				day: "numeric",
-				month: "short",
-				year: "numeric",
-			}).format(date)
-
-			return markIfToday(label, date, referenceDate)
-		}
+	const formatters: Record<DateFormat, string> = {
+		"YYYY-MM-DD": `${y}-${m}-${d}`,
+		"DD-MM-YYYY": `${d}-${m}-${y}`,
+		"MM-DD-YYYY": `${m}-${d}-${y}`,
+		"YYYY.MM.DD": `${y}.${m}.${d}`,
+		"DD.MM.YYYY": `${d}.${m}.${y}`,
+		"MM.DD.YYYY": `${m}.${d}.${y}`,
 	}
+
+	return markToday ? markIfToday(formatters[format], date) : formatters[format]
 }
 
 export const formatDateBadge = (
@@ -105,9 +90,7 @@ export const formatDateBadge = (
 	locale: string = "pl"
 ): FormattedDateBadge => {
 	const day = date.toLocaleDateString(locale, { day: "2-digit" })
-
 	const month = date.toLocaleDateString(locale, { month: "short" }).replace(".", "").toUpperCase()
-
 	const accessibilityLabel = date.toLocaleDateString(locale, {
 		dateStyle: "full",
 	})

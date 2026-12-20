@@ -15,8 +15,9 @@ import { ThemedView } from "@/src/components/ThemedView"
 import { MeasurementCardItem } from "@/src/components/measure/MeasurementCard"
 import { MeasurementDiagram } from "@/src/components/measure/MeasurementDiagram"
 import { useMeasurementForm } from "@/src/hooks/useMeasurementForm"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 import { isValidMeasurementValue, MAX_MEASUREMENT_LEVELS } from "@/src/utils/measurementUtils"
-import { formatDate, formatHour } from "@/src/utils/dateTimeUtils"
+import { formatHour } from "@/src/utils/dateTimeUtils"
 
 import IconPlus from "@/assets/icons/plus.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
@@ -30,6 +31,7 @@ export default function AddMeasurementScreen() {
 	const { t } = useTranslation()
 	const { width: windowWidth } = useWindowDimensions()
 	const router = useRouter()
+	const { formatDate } = useDateFormatter()
 
 	return (
 		<KeyboardAwareScreen style={styles.scrollView}>
@@ -76,7 +78,7 @@ export default function AddMeasurementScreen() {
 							onPress={() => form.setIsDateModalVisible(true)}
 						>
 							<ThemedText variant="H3" colorName="blue2">
-								{formatDate(form.measurementDate, "numeric")}
+								{formatDate(form.measurementDate)}
 							</ThemedText>
 						</ThemedView>
 					</View>

@@ -52,3 +52,6 @@ yarn-error.*
 
 # VSCode
 .vscode/
+
+# used to add path for Android SDK
+local.properties

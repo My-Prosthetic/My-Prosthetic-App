@@ -91,6 +91,7 @@ export default function TabsLayout() {
 						borderTopRightRadius: 15,
 						backgroundColor: colors.bg_0,
 						display: isPasswordScreen ? "none" : "flex",
+						borderTopWidth: 0,
 					},
 					tabBarItemStyle: { flex: 1 },
 				}}

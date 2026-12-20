@@ -1,0 +1,100 @@
+{
+	"app": {
+		"title": "My Prosthetic — panel protetyka"
+	},
+	"common": {
+		"busy": "Przetwarzanie…",
+		"retry": "Spróbuj ponownie",
+		"back": "Wstecz",
+		"next": "DALEJ",
+		"showPassword": "Pokaż {{field}}",
+		"hidePassword": "Ukryj {{field}}"
+	},
+	"display": {
+		"language": {
+			"label": "Język",
+			"polish": "Polski",
+			"english": "Angielski"
+		}
+	},
+	"branding": {
+		"home": "My Prosthetic — strona główna",
+		"specialist": "Wersja dla lekarza specjalisty.",
+		"mobile": "Wersja dla użytkownika jest dostępna w formie<br/> aplikacji mobilnej możliwej do pobrania w:",
+		"stores": "Sklep Play oraz Apple Store"
+	},
+	"landing": {
+		"label": "Panel protetyka",
+		"about": "O NAS",
+		"aboutUnavailable": "Informacje o projekcie nie zostały jeszcze udostępnione."
+	},
+	"login": {
+		"logIn": "Zaloguj",
+		"logIn2": "Zaloguj się",
+		"createAccount": "Utwórz konto",
+		"alreadyHaveAccount": "Masz już konto?",
+		"noAccount": "Nie masz konta?",
+		"email": "Email",
+		"password": "Hasło",
+		"forgotPassword": "Nie pamiętasz hasła?",
+		"reset": "Resetuj",
+		"signUpLink": "Stwórz konto",
+		"resetUnavailable": "Resetowanie hasła jest dostępne w aplikacji mobilnej My Prosthetic. Widok resetowania w panelu webowym nie jest jeszcze dostępny.",
+		"registrationReceived": "Przyjęliśmy zgłoszenie rejestracyjne. Możesz teraz spróbować się zalogować.",
+		"expired": "Sesja wygasła. Zaloguj się ponownie.",
+		"validation": {
+			"passwordRequired": "Wpisz hasło."
+		}
+	},
+	"signup": {
+		"firstName": "Imię",
+		"lastName": "Nazwisko",
+		"emailPlaceholder": "adresmailowy@email.com",
+		"specialization": "Specjalizacja medyczna",
+		"specializationPlaceholder": "Specjalista Protetyk",
+		"nip": "Numer NIP",
+		"nipPlaceholder": "0000000000",
+		"repeatPassword": "Powtórz hasło",
+		"passwordRequirements": "Wymagania hasła",
+		"step": "Krok {{step}} z 2",
+		"fulfilled": "Spełnione: ",
+		"unfulfilled": "Niespełnione: ",
+		"passwordRules": {
+			"minLength": "Min. 12 znaków",
+			"uppercase": "Co najmniej 1 wielka litera",
+			"lowercase": "Co najmniej 1 mała litera",
+			"number": "Co najmniej 1 cyfra",
+			"symbol": "Co najmniej 1 znak specjalny",
+			"match": "Hasła są takie same"
+		},
+		"validation": {
+			"passwordMismatch": "Hasła muszą być takie same.",
+			"invalidNip": "Podaj NIP z 10 cyframi i prawidłową sumą kontrolną."
+		}
+	},
+	"validation": {
+		"required": "Uzupełnij to pole.",
+		"tooLong": "Wartość jest za długa.",
+		"invalid": "Sprawdź wartość tego pola."
+	},
+	"auth": {
+		"loading": "Sprawdzanie sesji…",
+		"errors": {
+			"unauthorized": "Dane logowania są nieprawidłowe lub sesja wygasła. Zaloguj się ponownie.",
+			"invalidCredentials": "Adres email lub hasło są nieprawidłowe.",
+			"invalidEmail": "Podaj prawidłowy adres email.",
+			"passwordInvalid": "Hasło nie spełnia wymagań bezpieczeństwa.",
+			"forbidden": "Nie masz uprawnień do wykonania tej operacji.",
+			"csrfExpired": "Sesja formularza wygasła. Odśwież stronę i spróbuj ponownie.",
+			"validationFailed": "Sprawdź dane w formularzu.",
+			"tooManyRequests": "Zbyt wiele prób. Spróbuj ponownie później.",
+			"requestFailed": "Nie udało się wykonać operacji. Spróbuj ponownie.",
+			"network": "Nie udało się połączyć z serwerem. Sprawdź połączenie."
+		}
+	},
+	"dashboard": {
+		"title": "PANEL PROTETYKA",
+		"welcome": "Witaj, {{name}}.",
+		"logout": "WYLOGUJ"
+	}
+}

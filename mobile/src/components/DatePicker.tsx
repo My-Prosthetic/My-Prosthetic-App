@@ -3,6 +3,7 @@ import { Modal, Platform, Pressable, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { useTheme } from "@/context/ThemeContext"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 import i18n from "@/translations/i18n"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
@@ -85,14 +86,13 @@ function CalendarView({
 	month,
 	selectedDate,
 	locale,
-	minimumDate,
-	maximumDate,
 	onMonthChange,
 	onSelect,
 	onCancel,
 	onApply,
 }: CalendarViewProps) {
 	const { colors } = useTheme()
+	const { formatDate } = useDateFormatter()
 	const weeks = useMemo(() => getCalendarWeeks(month), [month])
 	const weekdayLabels = useMemo(() => {
 		const formatter = new Intl.DateTimeFormat(locale, { weekday: "short" })
@@ -104,9 +104,7 @@ function CalendarView({
 		})
 	}, [locale])
 	const monthLabel = new Intl.DateTimeFormat(locale, { month: "long" }).format(month)
-	const selectedDateLabel = `${String(selectedDate.getDate()).padStart(2, "0")}.${String(
-		selectedDate.getMonth() + 1
-	).padStart(2, "0")}.${selectedDate.getFullYear()}`
+	const selectedDateLabel = formatDate(selectedDate, false)
 
 	const renderNavigationButton = (
 		icon: "chevron-back" | "chevron-forward",
