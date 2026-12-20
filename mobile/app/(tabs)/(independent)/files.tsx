@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 import type { ParseKeys } from "i18next"
 import { useAuth } from "@/context/AuthContext"
 import { useTheme } from "@/context/ThemeContext"
-import { useSettings } from "@/context/SettingsContext"
 import { createUser, getLatestUser } from "@/db/repositories/userRepository"
 import { getComponentsByProsthesisId } from "@/db/repositories/componentRepository"
 import {
@@ -36,7 +35,6 @@ import {
 	type FileContextType,
 	type PickedFile,
 } from "@/src/utils/fileMetadata"
-import { formatFileDate } from "@/src/utils/fileDate"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { ThemedInput } from "@/src/components/ThemedInput"
 import { ThemedText } from "@/src/components/ThemedText"
@@ -52,6 +50,7 @@ import IconCamera from "@/assets/icons/camera.svg"
 import IconImage from "@/assets/icons/image.svg"
 import IconBack from "@/assets/icons/chevron-left.svg"
 import ThemedSearch from "@/src/components/ThemedSearch"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 type Sheet = "source" | "rename" | "folder" | "filter" | "target" | "delete" | null
 type Filter = { type: FileContextType; prosthesisId: string | null; resourceId: string | null }
@@ -78,7 +77,7 @@ export default function FilesRoute() {
 
 function FilesScreen({ initial }: { initial: Filter }) {
 	const { colors, highContrast } = useTheme()
-	const { dateFormat } = useSettings()
+	const { formatDate } = useDateFormatter()
 	const { status } = useAuth()
 	const { t, i18n } = useTranslation()
 	const { pickFile, onSourceDismiss } = useFilePicker()
@@ -105,6 +104,14 @@ function FilesScreen({ initial }: { initial: Filter }) {
 	const [deleting, setDeleting] = useState<FileEntry | null>(null)
 	const mounted = useRef(true)
 	const operation = useRef(false)
+
+	const formatSafeFileDate = useCallback(
+		(value: string | Date | null | undefined) => {
+			const formatted = formatDate(value, false)
+			return formatted === "-" ? t("files.unknownDate") : formatted
+		},
+		[t, formatDate]
+	)
 
 	useEffect(() => {
 		mounted.current = true
@@ -168,7 +175,7 @@ function FilesScreen({ initial }: { initial: Filter }) {
 								label:
 									item.description ||
 									t("files.incidentLabel", {
-										date: formatFileDate(item.occurredAt, dateFormat),
+										date: formatSafeFileDate(item.occurredAt),
 									}),
 							}))
 				if (active) setResources(options)
@@ -183,7 +190,7 @@ function FilesScreen({ initial }: { initial: Filter }) {
 		return () => {
 			active = false
 		}
-	}, [sheet, draft.type, draft.prosthesisId, t, dateFormat])
+	}, [sheet, draft.type, draft.prosthesisId, t, formatSafeFileDate])
 
 	const currentFolder = entries.find((entry) => entry.id === folderId)
 	const activeFilter = useMemo<Filter>(
@@ -245,7 +252,7 @@ function FilesScreen({ initial }: { initial: Filter }) {
 						(item.description?.trim() ||
 							item.fallbackName ||
 							(item.occurredAt
-								? t("files.incidentLabel", { date: formatFileDate(item.occurredAt, dateFormat) })
+								? t("files.incidentLabel", { date: formatSafeFileDate(item.occurredAt) })
 								: item.id)) + (item.deletedAt ? ` (${t("files.archived")})` : ""),
 				}))
 				.filter((item) => item.name.toLocaleLowerCase(i18n.language).includes(search))
@@ -262,7 +269,7 @@ function FilesScreen({ initial }: { initial: Filter }) {
 		query,
 		i18n.language,
 		t,
-		dateFormat,
+		formatSafeFileDate,
 	])
 
 	const goBack = useCallback(() => {
@@ -637,8 +644,7 @@ function FilesScreen({ initial }: { initial: Filter }) {
 						{sheet === "rename" && picked && (
 							<View style={styles.pickedMeta}>
 								<ThemedText variant="H4" colorName="blue2" style={styles.metaLeft}>
-									{t(`files.types.${picked.category}`)} ·{" "}
-									{formatFileDate(picked.createdAt, dateFormat)}
+									{t(`files.types.${picked.category}`)} · {formatSafeFileDate(picked.createdAt)}
 								</ThemedText>
 								<ThemedText variant="H4" colorName="blue2">
 									{formatFileSize(picked.size, i18n.language) ?? t("files.unknownSize")}

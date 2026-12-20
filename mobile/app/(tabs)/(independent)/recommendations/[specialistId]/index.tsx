@@ -8,7 +8,8 @@ import {
 	markSpecialistMessagesAsRead,
 } from "@/db/repositories/specialistRepository"
 import { Initials } from "@/src/components/SpecialistAvatar"
-import { formatHour } from "@/src/utils/dateTimeUtils"
+import { formatHour, type DateFormat } from "@/src/utils/dateTimeUtils"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 import {
 	formatMessageDay,
 	getSpecialistDisplayName,
@@ -31,7 +32,8 @@ function buildRecommendationItems(
 	messages: SpecialistWithMessages["messages"],
 	todayLabel: string,
 	yesterdayLabel: string,
-	newMessagesLabel: string
+	newMessagesLabel: string,
+	dateFormat: DateFormat
 ): RecommendationItem[] {
 	const orderedMessages = [...messages].sort((first, second) => {
 		const difference = Date.parse(first.createdAt) - Date.parse(second.createdAt)
@@ -59,7 +61,7 @@ function buildRecommendationItems(
 			items.push({
 				id: `day-${dayKey}`,
 				type: "divider",
-				text: formatMessageDay(date, todayLabel, yesterdayLabel, referenceDate),
+				text: formatMessageDay(date, todayLabel, yesterdayLabel, referenceDate, dateFormat),
 			})
 		}
 
@@ -161,6 +163,7 @@ export default function RecommendationsScreen() {
 	const [specialist, setSpecialist] = useState<SpecialistWithMessages | null>(null)
 	const [isLoading, setIsLoading] = useState(true)
 	const [loadError, setLoadError] = useState(false)
+	const { dateFormat } = useDateFormatter()
 
 	useEffect(() => {
 		let isCancelled = false
@@ -207,9 +210,10 @@ export default function RecommendationsScreen() {
 				specialist?.messages ?? [],
 				t("common.today"),
 				t("time.yesterday"),
-				t("recommendations.newMessages")
+				t("recommendations.newMessages"),
+				dateFormat
 			),
-		[specialist, t]
+		[specialist, t, dateFormat]
 	)
 
 	return (

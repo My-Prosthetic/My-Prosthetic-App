@@ -49,6 +49,7 @@ import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
 import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
+import { formatHour } from "@/src/utils/dateTimeUtils"
 
 type IncidentComponent = Awaited<ReturnType<typeof getComponentsByProsthesisId>>[number]
 
@@ -157,10 +158,6 @@ function toDateKey(date: Date) {
 	return `${year}-${month}-${day}`
 }
 
-function toTimeText(date: Date) {
-	return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
-}
-
 function buildOccurredAt(date: Date, timeText: string) {
 	const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeText)
 	if (!match) {
@@ -201,7 +198,7 @@ export default function NewIncidentScreen() {
 	const dateScrollRef = useRef<ScrollView>(null)
 	const now = useMemo(() => new Date(), [])
 	const [selectedDate, setSelectedDate] = useState(now)
-	const [timeText, setTimeText] = useState(toTimeText(now))
+	const [timeText, setTimeText] = useState(formatHour(now))
 	const [timePickerOpen, setTimePickerOpen] = useState(false)
 	const [incidentType, setIncidentType] = useState("")
 	const [isSharingWithProsthetist, setIsSharingWithProsthetist] = useState(false)
@@ -253,7 +250,7 @@ export default function NewIncidentScreen() {
 					originalMediaRef.current = { photos, audio: existing.audioUri ?? undefined }
 					setEditRecord(existing)
 					setSelectedDate(occurred)
-					setTimeText(toTimeText(occurred))
+					setTimeText(formatHour(occurred))
 					setIncidentType(existing.type)
 					setActivity(existing.activity ?? "")
 					setDescription(existing.description ?? "")
@@ -924,7 +921,7 @@ export default function NewIncidentScreen() {
 					visible
 					timeText={timeText}
 					maxTimeText={
-						toDateKey(selectedDate) === toDateKey(new Date()) ? toTimeText(new Date()) : undefined
+						toDateKey(selectedDate) === toDateKey(new Date()) ? formatHour(new Date()) : undefined
 					}
 					onClose={() => setTimePickerOpen(false)}
 					onConfirm={(time) => {

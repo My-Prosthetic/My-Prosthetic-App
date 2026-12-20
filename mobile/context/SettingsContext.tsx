@@ -2,7 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 import React, { createContext, ReactNode, useContext, useEffect, useState } from "react"
 import i18n from "@/translations/i18n"
 
-export type DateFormat = "YYYY-MM-DD" | "DD-MM-YYYY" | "MM-DD-YYYY"
+export type DateFormat =
+	"YYYY-MM-DD" | "DD-MM-YYYY" | "MM-DD-YYYY" | "YYYY.MM.DD" | "DD.MM.YYYY" | "MM.DD.YYYY"
 export type Language = "pl" | "en"
 
 interface SettingsContextType {
@@ -44,7 +45,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 				if (
 					savedDateFormat === "YYYY-MM-DD" ||
 					savedDateFormat === "DD-MM-YYYY" ||
-					savedDateFormat === "MM-DD-YYYY"
+					savedDateFormat === "MM-DD-YYYY" ||
+					savedDateFormat === "YYYY.MM.DD" ||
+					savedDateFormat === "DD.MM.YYYY" ||
+					savedDateFormat === "MM.DD.YYYY"
 				) {
 					setDateFormatState(savedDateFormat)
 				}

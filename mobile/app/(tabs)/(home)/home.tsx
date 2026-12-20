@@ -9,7 +9,7 @@ import { ThemedView } from "@/src/components/ThemedView"
 import { useAuth } from "@/context/AuthContext"
 import { Carousel } from "@/src/components/Carousel"
 import { ProsthesisImage } from "@/src/components/prosthesis/ProsthesisImage"
-import { formatDate, formatDateBadge } from "@/src/utils/dateTimeUtils"
+import { formatDateBadge, formatDaysAgo } from "@/src/utils/dateTimeUtils"
 
 import IconPlus from "@/assets/icons/plus.svg"
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
@@ -208,7 +208,7 @@ export default function HomeScreen() {
 					}
 					rightChild={
 						<ThemedText variant="H2" colorName="blue2">
-							{formatDate(activity.when, "daysAgo")}
+							{formatDaysAgo(activity.when)}
 						</ThemedText>
 					}
 				/>

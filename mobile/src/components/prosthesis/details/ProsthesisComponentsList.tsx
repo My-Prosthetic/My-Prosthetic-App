@@ -14,7 +14,7 @@ import ThemedSearch from "@/src/components/ThemedSearch"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import { filterComponents } from "@/src/utils/filterComponents"
-import { formatDate } from "@/src/utils/dateTimeUtils"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 import IconGear from "@/assets/icons/gear.svg"
 import IconPlus from "@/assets/icons/plus.svg"
@@ -193,6 +193,7 @@ function ComponentCard({
 	onOpen: () => void
 }) {
 	const { colors } = useTheme()
+	const { formatDate } = useDateFormatter()
 	const { t } = useTranslation()
 
 	return (

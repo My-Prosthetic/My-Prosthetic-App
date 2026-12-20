@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { Alert, ScrollView, StyleSheet, View } from "react-native"
 import { useTranslation } from "react-i18next"
 import type { ParseKeys } from "i18next"
@@ -30,6 +30,7 @@ import {
 	serializeCalendarDate,
 	type ProsthesisExportPreference,
 } from "@/src/services/exportPreferences"
+import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 
 interface RadioOptionProps {
 	selected: boolean
@@ -121,6 +122,7 @@ function endOfDayIso(date: Date) {
 export default function ExportDataScreen() {
 	const { t, i18n } = useTranslation()
 	const { sessionKey } = useAuth()
+	const { formatDate } = useDateFormatter()
 
 	const [format, setFormat] = useState<ExportFileFormat | null>(null)
 	const [medicalProfile, setMedicalProfile] = useState(false)
@@ -137,17 +139,6 @@ export default function ExportDataScreen() {
 	const [generatedFile, setGeneratedFile] = useState<GeneratedExportFile | null>(null)
 
 	const locale = i18n.language.startsWith("pl") ? "pl-PL" : "en-US"
-
-	const dateFormatter = useMemo(
-		() =>
-			new Intl.DateTimeFormat(locale, {
-				weekday: "short",
-				day: "2-digit",
-				month: "2-digit",
-				year: "numeric",
-			}),
-		[locale]
-	)
 
 	const today = new Date()
 	const defaultFromDate = new Date(today)
@@ -440,7 +431,7 @@ export default function ExportDataScreen() {
 												minimumFontScale={0.75}
 												style={styles.dateButtonText}
 											>
-												{date ? dateFormatter.format(date) : "—"}
+												{formatDate(date)}
 											</ThemedText>
 										</ThemedView>
 									)
