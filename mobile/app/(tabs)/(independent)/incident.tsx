@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
 	Alert,
-	Modal,
-	Pressable,
 	ScrollView,
 	StyleProp,
 	StyleSheet,
@@ -37,6 +35,7 @@ import { getAllProstheses, type Prosthesis } from "@/db/repositories/prosthesisR
 import { IncidentBodyMap, type IncidentBodyView } from "@/src/components/incidents/IncidentBodyMap"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
+import { HourPickerModal } from "@/src/components/HourPicker"
 import { ThemedInput } from "@/src/components/ThemedInput"
 import { SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
 import IconChevronDown from "@/assets/icons/incident/chevron-down.svg"
@@ -916,21 +915,16 @@ export default function NewIncidentScreen() {
 				</ThemedView>
 			</ThemedView>
 
-			{timePickerOpen && (
-				<IncidentTimePicker
-					visible
-					timeText={timeText}
-					maxTimeText={
-						toDateKey(selectedDate) === toDateKey(new Date()) ? formatHour(new Date()) : undefined
-					}
-					onClose={() => setTimePickerOpen(false)}
-					onConfirm={(time) => {
-						setTimeText(time)
-						setTimePickerOpen(false)
-					}}
-					cancelLabel={t("common.cancel")}
-				/>
-			)}
+			<HourPickerModal
+				visible={timePickerOpen}
+				initialHour={Number(timeText.split(":")[0])}
+				initialMinute={Number(timeText.split(":")[1])}
+				onClose={() => setTimePickerOpen(false)}
+				onSave={(hour, minute) => {
+					setTimeText(`${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`)
+					setTimePickerOpen(false)
+				}}
+			/>
 		</KeyboardAwareScreen>
 	)
 }
@@ -993,155 +987,6 @@ function CustomValueInput({
 	)
 }
 
-const WHEEL_ROW_HEIGHT = 60
-
-function TimeWheel({
-	value,
-	max,
-	onChange,
-}: {
-	value: number
-	max: number
-	onChange: (value: number) => void
-}) {
-	const ref = useRef<ScrollView>(null)
-	const values = useMemo(() => Array.from({ length: max + 1 }, (_, index) => index), [max])
-	const updateFromScroll = (offset: number) => {
-		onChange(Math.max(0, Math.min(max, Math.round(offset / WHEEL_ROW_HEIGHT))))
-	}
-	useEffect(() => {
-		ref.current?.scrollTo({ y: value * WHEEL_ROW_HEIGHT, animated: false })
-	}, [value])
-	return (
-		<ScrollView
-			ref={ref}
-			style={localStyles.wheel}
-			contentContainerStyle={localStyles.wheelContent}
-			showsVerticalScrollIndicator={false}
-			nestedScrollEnabled
-			snapToInterval={WHEEL_ROW_HEIGHT}
-			decelerationRate="fast"
-			onContentSizeChange={() =>
-				ref.current?.scrollTo({ y: value * WHEEL_ROW_HEIGHT, animated: false })
-			}
-			onMomentumScrollEnd={(event) => updateFromScroll(event.nativeEvent.contentOffset.y)}
-			onScrollEndDrag={(event) => updateFromScroll(event.nativeEvent.contentOffset.y)}
-		>
-			{values.map((option) => (
-				<ThemedView
-					key={option}
-					onPress={() => {
-						ref.current?.scrollTo({ y: option * WHEEL_ROW_HEIGHT, animated: true })
-						onChange(option)
-					}}
-					style={localStyles.wheelItem}
-				>
-					<ThemedText
-						variant="H0"
-						colorName={option === value ? "blue2" : "blue1"}
-						style={option === value ? localStyles.wheelSelectedText : localStyles.wheelText}
-					>
-						{String(option).padStart(2, "0")}
-					</ThemedText>
-				</ThemedView>
-			))}
-		</ScrollView>
-	)
-}
-
-//TODO use HourPicker
-function IncidentTimePicker({
-	visible,
-	timeText,
-	maxTimeText,
-	onConfirm,
-	onClose,
-	cancelLabel,
-}: {
-	visible: boolean
-	timeText: string
-	maxTimeText?: string
-	onConfirm: (time: string) => void
-	onClose: () => void
-	cancelLabel: string
-}) {
-	const { t } = useTranslation()
-	const { colors } = useTheme()
-	const [parsedHours, parsedMinutes] = timeText.split(":").map(Number)
-	const [maxHours, maxMinutes] = maxTimeText?.split(":").map(Number) ?? [23, 59]
-	const initialHours = Math.min(parsedHours || 0, maxHours)
-	const initialMinutes =
-		initialHours === maxHours ? Math.min(parsedMinutes || 0, maxMinutes) : parsedMinutes || 0
-	const [hours, setHours] = useState(initialHours)
-	const [minutes, setMinutes] = useState(initialMinutes)
-	const minuteMax = hours === maxHours ? maxMinutes : 59
-
-	const handleHoursChange = (value: number) => {
-		setHours(value)
-		if (value === maxHours && minutes > maxMinutes) {
-			setMinutes(maxMinutes)
-		}
-	}
-
-	const formatted = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`
-	return (
-		<Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-			<View style={localStyles.modalRoot}>
-				<Pressable
-					onPress={onClose}
-					style={[StyleSheet.absoluteFill, { backgroundColor: colors.graphite0, opacity: 0.35 }]}
-				/>
-				<ThemedView colorName="bg_1" borderColor="blue1" style={localStyles.modalCard}>
-					<ThemedText variant="H3" colorName="blue2" style={localStyles.modalTitle}>
-						{t("newIncident.chooseTime")}
-					</ThemedText>
-					<View style={localStyles.wheelsContainer}>
-						<ThemedView
-							colorName="blue0"
-							style={localStyles.selectedWheelRow}
-							pointerEvents="none"
-						/>
-						<TimeWheel value={hours} max={maxHours} onChange={handleHoursChange} />
-						<ThemedText variant="H0" colorName="blue2" style={localStyles.wheelColon}>
-							:
-						</ThemedText>
-						<TimeWheel value={minutes} max={minuteMax} onChange={setMinutes} />
-					</View>
-					<View style={localStyles.modalActions}>
-						<ThemedView
-							colorName="bg_0"
-							borderColor="graphite0"
-							onPress={onClose}
-							style={localStyles.cancelTimeButton}
-						>
-							<IconClose color={colors.graphite0} width={19} height={19} />
-							<ThemedText variant="H2" colorName="graphite0">
-								{cancelLabel}
-							</ThemedText>
-						</ThemedView>
-						<ThemedView
-							colorName="blue2"
-							onPress={() => onConfirm(formatted)}
-							style={localStyles.confirmTimeButton}
-						>
-							<ThemedText
-								variant="H2"
-								colorName="bg_0"
-								style={localStyles.confirmTimeText}
-								numberOfLines={1}
-								adjustsFontSizeToFit
-								minimumFontScale={0.75}
-							>
-								{t("newIncident.confirmTime")} {formatted}
-							</ThemedText>
-						</ThemedView>
-					</View>
-				</ThemedView>
-			</View>
-		</Modal>
-	)
-}
-
 const localStyles = StyleSheet.create({
 	fieldLabel: {
 		marginTop: 16,
@@ -1158,58 +1003,6 @@ const localStyles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	modalRoot: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 16 },
-	modalCard: {
-		width: "100%",
-		maxWidth: 420,
-		paddingTop: 24,
-		paddingHorizontal: 22,
-		paddingBottom: 20,
-		borderRadius: 22,
-	},
-	modalTitle: { textAlign: "center", fontSize: 23, lineHeight: 30 },
-	wheelsContainer: {
-		position: "relative",
-		flexDirection: "row",
-		justifyContent: "center",
-		alignItems: "center",
-		height: 190,
-		marginTop: 22,
-		marginBottom: 22,
-	},
-	selectedWheelRow: {
-		position: "absolute",
-		height: WHEEL_ROW_HEIGHT,
-		left: 28,
-		right: 28,
-		top: 65,
-		borderRadius: 18,
-	},
-	wheel: { flexGrow: 0, width: 95, height: 180 },
-	wheelContent: { paddingVertical: WHEEL_ROW_HEIGHT },
-	wheelItem: { height: WHEEL_ROW_HEIGHT, alignItems: "center", justifyContent: "center" },
-	wheelText: { fontSize: 28, lineHeight: 36 },
-	wheelSelectedText: { fontSize: 30, lineHeight: 38 },
-	wheelColon: { width: 28, textAlign: "center", fontSize: 30, zIndex: 1 },
-	modalActions: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
-	cancelTimeButton: {
-		flexDirection: "row",
-		justifyContent: "center",
-		alignItems: "center",
-		gap: 9,
-		minWidth: 115,
-		height: 48,
-		paddingHorizontal: 11,
-		borderRadius: 17,
-	},
-	confirmTimeButton: {
-		flex: 1,
-		justifyContent: "center",
-		alignItems: "center",
-		minHeight: 48,
-		borderRadius: 17,
-	},
-	confirmTimeText: { fontSize: 15 },
 })
 
 const getStyles = (colors: ThemeColors, width: number) => {
