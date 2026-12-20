@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountSettingsController;
+use App\Http\Controllers\AttachmentContentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\OAuthController;
@@ -66,6 +67,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/sync', SyncController::class)
         ->middleware('throttle:sync')
         ->name('sync');
+    Route::prefix('/attachments/{attachment}')
+        ->whereUuid('attachment')
+        ->missing(fn () => throw new AuthorizationException)
+        ->name('attachments.content.')
+        ->group(function (): void {
+            Route::post('/file', [AttachmentContentController::class, 'store'])
+                ->withTrashed()
+                ->can('upload', 'attachment')
+                ->middleware('throttle:attachments')
+                ->name('store');
+            Route::get('/file', [AttachmentContentController::class, 'show'])
+                ->withTrashed()
+                ->can('view', 'attachment')
+                ->name('show');
+        });
     Route::get('/shares', [ShareController::class, 'index'])->name('shares.index');
     Route::post('/shares', [ShareController::class, 'store'])->name('shares.store');
     Route::put('/shares/{specialist}', [ShareController::class, 'update'])
