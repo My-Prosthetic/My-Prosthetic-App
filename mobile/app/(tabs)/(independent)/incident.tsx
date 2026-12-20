@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { memo, useEffect, useMemo, useRef, useState } from "react"
 import {
 	Alert,
-	ScrollView,
+	FlatList,
 	StyleProp,
 	StyleSheet,
 	TextStyle,
@@ -78,6 +78,7 @@ const WEEKDAY_KEYS = [
 const BODY_VIEWS: IncidentBodyView[] = ["side", "top_inside", "front_back"]
 const MAX_PHOTOS = 3
 const DESCRIPTION_MAX_LENGTH = 500
+const DATE_PAGE_SIZE = 14
 const INCIDENTS_DIRECTORY = "incidents"
 
 function parseCoordinates(
@@ -194,10 +195,17 @@ export default function NewIncidentScreen() {
 	const savedRef = useRef(false)
 	const originalMediaRef = useRef<{ photos: string[]; audio?: string }>({ photos: [] })
 	const [editRecord, setEditRecord] = useState<Incident | null>(null)
-	const dateScrollRef = useRef<ScrollView>(null)
 	const now = useMemo(() => new Date(), [])
 	const [selectedDate, setSelectedDate] = useState(now)
 	const [timeText, setTimeText] = useState(formatHour(now))
+	const [dates, setDates] = useState<Date[]>(() =>
+		Array.from({ length: DATE_PAGE_SIZE }, (_, index) => {
+			const date = new Date(now)
+			date.setHours(0, 0, 0, 0)
+			date.setDate(date.getDate() - index)
+			return date
+		})
+	)
 	const [timePickerOpen, setTimePickerOpen] = useState(false)
 	const [incidentType, setIncidentType] = useState("")
 	const [isSharingWithProsthetist, setIsSharingWithProsthetist] = useState(false)
@@ -218,14 +226,18 @@ export default function NewIncidentScreen() {
 	const [customOptionType, setCustomOptionType] = useState<"type" | "activity" | null>(null)
 	const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
 	const recorderState = useAudioRecorderState(audioRecorder, 250)
-	const dates = useMemo(() => {
-		return Array.from({ length: 365 }, (_, index) => {
-			const date = new Date(now)
-			date.setHours(0, 0, 0, 0)
-			date.setDate(date.getDate() - (364 - index))
-			return date
+	const loadOlderDates = () => {
+		setDates((currentDates) => {
+			const oldestDate = currentDates[currentDates.length - 1]
+			if (!oldestDate) return currentDates
+			const olderDates = Array.from({ length: DATE_PAGE_SIZE }, (_, index) => {
+				const date = new Date(oldestDate)
+				date.setDate(date.getDate() - index - 1)
+				return date
+			})
+			return [...currentDates, ...olderDates]
 		})
-	}, [now])
+	}
 	useEffect(() => {
 		let mounted = true
 		const load = async () => {
@@ -319,6 +331,7 @@ export default function NewIncidentScreen() {
 		}
 	}, [])
 	const selectedComponent = components.find((component) => component.id === selectedComponentId)
+	const selectedDateKey = toDateKey(selectedDate)
 	const hideIntensity = incidentType === "mechanical_failure"
 	const hideMapForType = incidentType === "phantom_pain" || incidentType === "mechanical_failure"
 	const showMap = selectedComponent?.model.type === "socket" && !hideMapForType
@@ -341,7 +354,6 @@ export default function NewIncidentScreen() {
 	}, [customTypes, t])
 	const activityOptions = useMemo<SelectOption[]>(() => {
 		const builtIn: SelectOption[] = [
-			{ label: t("newIncident.none"), value: "" },
 			{ label: t("newIncident.activities.walking"), value: "walking" },
 			{ label: t("newIncident.activities.running"), value: "running" },
 			{ label: t("newIncident.activities.sitting"), value: "sitting" },
@@ -573,38 +585,27 @@ export default function NewIncidentScreen() {
 						tx={editId ? "newIncident.editTitle" : "newIncident.title"}
 						style={{ width: "100%" }}
 					/>
-					<ScrollView
+					<FlatList
 						horizontal
-						ref={dateScrollRef}
+						inverted
+						data={dates}
+						keyExtractor={(date) => toDateKey(date)}
+						renderItem={({ item }) => (
+							<IncidentDateItem
+								date={item}
+								selected={toDateKey(item) === selectedDateKey}
+								weekday={t(WEEKDAY_KEYS[item.getDay()])}
+								onSelectDate={setSelectedDate}
+								styles={styles}
+							/>
+						)}
+						extraData={selectedDateKey}
 						contentContainerStyle={styles.dateStrip}
 						showsHorizontalScrollIndicator={false}
-						onContentSizeChange={() => dateScrollRef.current?.scrollToEnd({ animated: false })}
-					>
-						{dates.map((date) => {
-							const selected = toDateKey(date) === toDateKey(selectedDate)
-							const weekday = t(WEEKDAY_KEYS[date.getDay()])
-							return (
-								<ThemedView
-									key={toDateKey(date)}
-									onPress={() => setSelectedDate(date)}
-									style={styles.dateItem}
-								>
-									<ThemedText variant="H1" colorName="blue1" style={styles.dateWeekday}>
-										{weekday}
-									</ThemedText>
-									<ThemedView colorName={selected ? "blue2" : "bg_0"} style={styles.dateDayBox}>
-										<ThemedText
-											variant="H3"
-											colorName={selected ? "bg_0" : "blue2"}
-											style={styles.dateDay}
-										>
-											{date.getDate()}
-										</ThemedText>
-									</ThemedView>
-								</ThemedView>
-							)
-						})}
-					</ScrollView>
+						nestedScrollEnabled
+						onEndReached={loadOlderDates}
+						onEndReachedThreshold={0.1}
+					/>
 				</ThemedView>
 
 				<View style={styles.timeRow}>
@@ -1094,3 +1095,30 @@ const getStyles = (colors: ThemeColors, width: number) => {
 		return styles
 	}
 }
+
+const IncidentDateItem = memo(function IncidentDateItem({
+	date,
+	selected,
+	weekday,
+	onSelectDate,
+	styles,
+}: {
+	date: Date
+	selected: boolean
+	weekday: string
+	onSelectDate: (date: Date) => void
+	styles: ReturnType<typeof getStyles>
+}) {
+	return (
+		<ThemedView onPress={() => onSelectDate(date)} style={styles.dateItem}>
+			<ThemedText variant="H1" colorName="blue1" style={styles.dateWeekday}>
+				{weekday}
+			</ThemedText>
+			<ThemedView colorName={selected ? "blue2" : "bg_0"} style={styles.dateDayBox}>
+				<ThemedText variant="H3" colorName={selected ? "bg_0" : "blue2"} style={styles.dateDay}>
+					{date.getDate()}
+				</ThemedText>
+			</ThemedView>
+		</ThemedView>
+	)
+})
