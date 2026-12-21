@@ -148,17 +148,17 @@ export default function SettingsScreen() {
 							style={styles.sectionTitle}
 						/>
 
-						{isAuthenticated && <SettingsRow tx="settings.rows.specialists" />}
-
 						<SettingsRow
 							tx="settings.rows.export"
 							onPress={() => router.push("/(tabs)/(independent)/(settings)/export")}
 						/>
 
-						<SettingsRow
-							tx="settings.rows.specialists"
-							onPress={() => router.push("/settings/specialists")}
-						/>
+						{isAuthenticated && (
+							<SettingsRow
+								tx="settings.rows.specialists"
+								onPress={() => router.push("/settings/specialists")}
+							/>
+						)}
 					</View>
 
 					<View style={styles.section}>
