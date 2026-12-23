@@ -3,13 +3,13 @@
 use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\MeasurementController;
+use App\Http\Controllers\MedicalProfileController;
 use App\Http\Controllers\OAuthController;
 use App\Http\Controllers\PasswordResetOtpController;
-use App\Http\Controllers\MedicalProfileController;
 use App\Http\Controllers\PatientProsthesisController;
 use App\Http\Controllers\ShareController;
-use App\Http\Controllers\MeasurementController;
-use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\SpecialistNoteController;
 use App\Http\Controllers\SpecialistSearchController;
 use App\Http\Controllers\SyncController;
@@ -98,11 +98,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/medical-profile', [MedicalProfileController::class, 'show'])
                 ->can('viewMedicalProfile', 'patient')
                 ->name('medical-profile.show');
-            Route::get('/incident', [IncidentController::class, 'show'])
-                ->can('viewIncident', 'patient')
-                ->name('incident.show');
-            Route::get('/medical-profile', [MeasurementController::class, 'show'])
-                ->can('viewMeasurementProfile', 'patient')
-                ->name('measurement.show');
+            Route::get('/incidents', [IncidentController::class, 'show'])
+                ->can('viewIncidents', 'patient')
+                ->name('incident.index');
+            Route::get('/measurements', [MeasurementController::class, 'show'])
+                ->can('viewMeasurements', 'patient')
+                ->name('measurements.index');
         });
 });
