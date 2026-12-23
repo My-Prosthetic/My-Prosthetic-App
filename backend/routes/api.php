@@ -98,10 +98,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/medical-profile', [MedicalProfileController::class, 'show'])
                 ->can('viewMedicalProfile', 'patient')
                 ->name('medical-profile.show');
-            Route::get('/incidents', [IncidentController::class, 'show'])
+            Route::get('/incidents', [IncidentController::class, 'index'])
                 ->can('viewIncidents', 'patient')
-                ->name('incident.index');
-            Route::get('/measurements', [MeasurementController::class, 'show'])
+                ->name('incidents.index');
+            Route::get('/measurements', [MeasurementController::class, 'index'])
                 ->can('viewMeasurements', 'patient')
                 ->name('measurements.index');
         });
