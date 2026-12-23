@@ -21,14 +21,37 @@ class UserPolicy
             || ($actor->role === UserRole::PROSTHETIST && $actor->receivedShareFrom($patient) !== null);
     }
 
-    // policy for checking whether prosthetist can acces patient's data
-    public function viewMedicalProfile(User $actor, User $patient): bool
+    private function hasMedicalHistoryAccess(User $actor, User $patient): bool
     {
-        if (! $this->viewRecords($actor, $patient)) {
+        if ($patient->role !== UserRole::PATIENT) {
             return false;
         }
 
         return $actor->is($patient)
-            || $actor->receivedShareFrom($patient)?->permissions?->medicalHistory === true;
+            || ($actor->role === UserRole::PROSTHETIST
+                && $actor->receivedShareFrom($patient)?->permissions->medicalHistory === true);
+    }
+
+    public function viewMedicalProfile(User $actor, User $patient): bool
+    {
+        return $this->hasMedicalHistoryAccess($actor, $patient);
+    }
+
+    public function viewMeasurements(User $actor, User $patient): bool
+    {
+        return $this->hasMedicalHistoryAccess($actor, $patient);
+    }
+
+    public function viewIncidents(User $actor, User $patient): bool
+    {
+        if ($patient->role !== UserRole::PATIENT) {
+            return false;
+        }
+        if ($actor->is($patient)) {
+            return true;
+        }
+
+        return $actor->role === UserRole::PROSTHETIST
+            && ($actor->receivedShareFrom($patient)?->permissions->incidents ?? []) !== [];
     }
 }

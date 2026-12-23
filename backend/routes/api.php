@@ -3,9 +3,11 @@
 use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\MeasurementController;
+use App\Http\Controllers\MedicalProfileController;
 use App\Http\Controllers\OAuthController;
 use App\Http\Controllers\PasswordResetOtpController;
-use App\Http\Controllers\PatientMedicalProfileController;
 use App\Http\Controllers\PatientProsthesisController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SpecialistNoteController;
@@ -93,8 +95,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::put('/notes/{specialistNote}', [SpecialistNoteController::class, 'update'])
                 ->can('update', 'specialistNote')
                 ->name('notes.update');
-            Route::get('/medical-profile', [PatientMedicalProfileController::class, 'show'])
+            Route::get('/medical-profile', [MedicalProfileController::class, 'show'])
                 ->can('viewMedicalProfile', 'patient')
                 ->name('medical-profile.show');
+            Route::get('/incidents', [IncidentController::class, 'index'])
+                ->can('viewIncidents', 'patient')
+                ->name('incidents.index');
+            Route::get('/measurements', [MeasurementController::class, 'index'])
+                ->can('viewMeasurements', 'patient')
+                ->name('measurements.index');
         });
 });

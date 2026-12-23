@@ -9,7 +9,7 @@ use App\Models\User;
  * A patient's medical profile as seen by a specialist. Access is decided by the
  * route's `viewMedicalProfile` check, so this only loads and shapes the data.
  */
-class PatientMedicalProfileController extends Controller
+class MedicalProfileController extends Controller
 {
     public function show(User $patient): MedicalProfileResource
     {
