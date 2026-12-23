@@ -5,7 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\OAuthController;
 use App\Http\Controllers\PasswordResetOtpController;
-use App\Http\Controllers\PatientMedicalProfileController;
+use App\Http\Controllers\MedicalProfileController;
 use App\Http\Controllers\PatientProsthesisController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SpecialistNoteController;
