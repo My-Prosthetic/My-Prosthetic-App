@@ -93,7 +93,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::put('/notes/{specialistNote}', [SpecialistNoteController::class, 'update'])
                 ->can('update', 'specialistNote')
                 ->name('notes.update');
-            Route::get('/medical-profile', [PatientMedicalProfileController::class, 'show'])
+            Route::get('/medical-profile', [MedicalProfileController::class, 'show'])
                 ->can('viewMedicalProfile', 'patient')
                 ->name('medical-profile.show');
         });
