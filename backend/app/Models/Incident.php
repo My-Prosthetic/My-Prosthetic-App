@@ -92,6 +92,22 @@ class Incident extends Model
     }
 
     /**
+     * The type is encrypted, so SQL cannot compare it: the incidents matched so far
+     * are decrypted and compared here. Apply this after the scopes that narrow the query.
+     *
+     * @param  Builder<Incident>  $query
+     */
+    public function scopeOfType(Builder $query, string $type): void
+    {
+        $matching = $query->clone()
+            ->pluck('type', 'id')
+            ->filter(fn (string $candidate): bool => $candidate === $type)
+            ->keys();
+
+        $query->whereKey($matching);
+    }
+
+    /**
      * @return array{
      *     type: 'encrypted',
      *     activity: 'encrypted',

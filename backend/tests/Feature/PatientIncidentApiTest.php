@@ -165,21 +165,67 @@ class PatientIncidentApiTest extends TestCase
         yield 'a single day' => ['?from=2026-10-02&to=2026-10-02', [1]];
     }
 
-    #[DataProvider('invalidRanges')]
-    public function test_an_invalid_date_range_is_rejected(string $query, string $field): void
+    #[DataProvider('invalidFilters')]
+    public function test_an_invalid_filter_is_rejected(string $query, string $field): void
     {
         Sanctum::actingAs($this->patient);
 
         $this->getJson($this->url.$query)->assertUnprocessable()->assertJsonValidationErrors($field);
     }
 
-    public static function invalidRanges(): iterable
+    public static function invalidFilters(): iterable
     {
         yield 'malformed from' => ['?from=01.10.2026', 'from'];
         yield 'impossible to' => ['?to=2026-02-30', 'to'];
         yield 'empty from' => ['?from=', 'from'];
         yield 'list instead of a date' => ['?from[]=2026-10-01', 'from'];
+        yield 'empty type' => ['?type=', 'type'];
+        yield 'list instead of a type' => ['?type[]=pain', 'type'];
+        yield 'too long type' => ['?type='.str_repeat('a', 256), 'type'];
         yield 'to before from' => ['?from=2026-10-02&to=2026-10-01', 'to'];
+    }
+
+    public function test_the_type_filter_combines_with_the_date_range(): void
+    {
+        $this->incident('2026-10-01 08:00:00', 'pain');
+        $match = $this->incident('2026-10-02 08:00:00', 'pain');
+        $this->incident('2026-10-02 09:00:00', 'phantom_pain');
+        Sanctum::actingAs($this->patient);
+
+        $this->getJson($this->url.'?type=pain&from=2026-10-02')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$match->id]);
+        $this->getJson($this->url.'?type=unknown')->assertOk()->assertJsonPath('data', []);
+    }
+
+    public function test_the_type_filter_does_not_reveal_unselected_incidents(): void
+    {
+        $selected = $this->incident('2026-10-01 08:00:00', 'pain');
+        $this->incident('2026-10-02 08:00:00', 'pain');
+        $this->incident('2026-10-03 08:00:00', 'abrasion');
+        $this->share([$selected->id]);
+        Sanctum::actingAs($this->prosthetist);
+
+        $this->getJson($this->url.'?type=pain')->assertOk()->assertJsonPath('data.*.id', [$selected->id]);
+        $this->getJson($this->url.'?type=abrasion')->assertOk()->assertJsonPath('data', []);
+    }
+
+    public function test_the_type_filter_is_kept_across_pages(): void
+    {
+        Incident::factory()->for($this->prosthesis)->count(21)->create(['type' => 'pain']);
+        Incident::factory()->for($this->prosthesis)->count(3)->create(['type' => 'abrasion']);
+        Sanctum::actingAs($this->patient);
+
+        $first = $this->getJson($this->url.'?type=pain')->assertOk()->assertJsonCount(20, 'data');
+        $second = $this->getJson($first->json('links.next'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('links.next', null);
+
+        $this->assertSame(['pain'], array_values(array_unique([
+            ...$first->json('data.*.type'),
+            ...$second->json('data.*.type'),
+        ])));
     }
 
     public function test_the_list_is_paginated_and_keeps_the_filter(): void
@@ -197,9 +243,9 @@ class PatientIncidentApiTest extends TestCase
         $this->assertNotContains($second->json('data.0.id'), $first->json('data.*.id'));
     }
 
-    private function incident(string $occurredAt): Incident
+    private function incident(string $occurredAt, string $type = 'pain'): Incident
     {
-        return Incident::factory()->for($this->prosthesis)->create(['occurred_at' => $occurredAt]);
+        return Incident::factory()->for($this->prosthesis)->create(['occurred_at' => $occurredAt, 'type' => $type]);
     }
 
     /**

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\DateRangeRequest;
+use App\Http\Requests\ListIncidentsRequest;
 use App\Http\Resources\IncidentResource;
 use App\Models\Incident;
 use App\Models\User;
@@ -17,12 +17,13 @@ use Illuminate\Http\Response;
  */
 class IncidentController extends Controller
 {
-    public function index(DateRangeRequest $request, User $patient): AnonymousResourceCollection
+    public function index(ListIncidentsRequest $request, User $patient): AnonymousResourceCollection
     {
         $incidents = Incident::query()
             ->visibleTo($this->actor($request), $patient)
             ->when($request->validated('from'), fn (Builder $query, string $date) => $query->occurredFrom($date))
             ->when($request->validated('to'), fn (Builder $query, string $date) => $query->occurredTo($date))
+            ->when($request->validated('type'), fn (Builder $query, string $type) => $query->ofType($type))
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
             ->cursorPaginate(20)
