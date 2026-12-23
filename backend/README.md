@@ -315,6 +315,32 @@ Run the focused tests from this directory:
 php artisan test --filter=SpecialistNote
 ```
 
+## Patient incidents and measurements
+
+| Endpoint | Method | Payload/result |
+| --- | --- | --- |
+| `/api/patients/{patient}/incidents` | `GET` | Lists the incidents the caller may see, newest first, 20 per page; optional `from`, `to` and `type` filters |
+| `/api/patients/{patient}/measurements` | `GET` | Lists the measurements with their levels, newest first, 20 per page; optional `from` and `to` filters |
+
+The patient reads all of their own records. A prosthetist reads only the
+incidents selected in the grant, and measurements when the grant covers the
+medical history; otherwise the response is `403`. The sharing API does not
+accept incidents yet, so for now only patients can read incidents.
+
+`from` and `to` are inclusive UTC calendar dates (`YYYY-MM-DD`) and can be used
+separately; a malformed date or a `to` before `from` returns `422`. Both lists
+are cursor-paginated: follow `links.next` until it is `null`.
+
+The incident `type` must match exactly, e.g. `pain`, `abrasion`, `poor_fit`,
+`phantom_pain` or `mechanical_failure`; an unknown type returns an empty list. It
+is encrypted, so it is compared in PHP after access and dates narrow the query.
+
+Run the focused tests from this directory:
+
+```bash
+php artisan test --filter='PatientIncidentApiTest|PatientMeasurementApiTest|PatientRecordScopesTest'
+```
+
 ## Incident log persistence
 
 An `Incident` belongs to one of the patient's prostheses and may point to one of
