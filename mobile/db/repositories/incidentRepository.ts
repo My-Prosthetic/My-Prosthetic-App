@@ -1,7 +1,8 @@
 import * as Crypto from "expo-crypto"
 import { and, eq, isNull } from "drizzle-orm"
 
-import { db } from "../client"
+import { db, getDatabaseSession } from "../client"
+import { getLocalShares, updateLocalShare } from "./shareRepository"
 import { incidents } from "../schema/incidents"
 import { components } from "../schema/prostheses/components"
 import { prostheses } from "../schema/prostheses/prostheses"
@@ -29,7 +30,10 @@ export type CreateIncidentInput = {
 	isSharingWithProsthetist?: boolean
 }
 
-export async function createIncident(input: CreateIncidentInput) {
+export async function createIncident(
+	input: CreateIncidentInput,
+	sharing?: { accountKey: string; recipientIds: string[] }
+) {
 	const now = new Date().toISOString()
 
 	const [prosthesis] = await db
@@ -58,32 +62,56 @@ export async function createIncident(input: CreateIncidentInput) {
 		}
 	}
 
-	const [incident] = await db
-		.insert(incidents)
-		.values({
-			id: input.id ?? Crypto.randomUUID(),
-			prosthesisId: input.prosthesisId,
-			componentId: input.componentId ?? null,
-			type: input.type,
-			coordinatesJson: input.coordinates ? JSON.stringify(input.coordinates) : null,
-			intensity: input.intensity ?? null,
-			activity: input.activity || null,
-			description: input.description?.trim() || null,
-			occurredAt: input.occurredAt,
-			photoUrisJson: JSON.stringify(input.photoUris ?? []),
-			audioUri: input.audioUri ?? null,
-			createdAt: now,
-			updatedAt: now,
-			isSharingWithProsthetist: input.isSharingWithProsthetist ?? false,
-			isDirty: true,
-		})
-		.returning()
-
-	if (!incident) {
-		throw new Error("Failed to create incident")
+	if (sharing && getDatabaseSession()?.key !== sharing.accountKey) {
+		throw new Error("The active account has changed")
 	}
+	return db.transaction((tx) => {
+		const incident = tx
+			.insert(incidents)
+			.values({
+				id: input.id ?? Crypto.randomUUID(),
+				prosthesisId: input.prosthesisId,
+				componentId: input.componentId ?? null,
+				type: input.type,
+				coordinatesJson: input.coordinates ? JSON.stringify(input.coordinates) : null,
+				intensity: input.intensity ?? null,
+				activity: input.activity || null,
+				description: input.description?.trim() || null,
+				occurredAt: input.occurredAt,
+				photoUrisJson: JSON.stringify(input.photoUris ?? []),
+				audioUri: input.audioUri ?? null,
+				createdAt: now,
+				updatedAt: now,
+				isSharingWithProsthetist: input.isSharingWithProsthetist ?? false,
+				isDirty: true,
+			})
+			.returning()
+			.get()
 
-	return incident
+		if (!incident) {
+			throw new Error("Failed to create incident")
+		}
+
+		if (sharing) {
+			for (const share of getLocalShares(sharing.accountKey)) {
+				if (
+					!sharing.recipientIds.includes(share.specialistId) ||
+					!share.permissions.prostheses.includes(incident.prosthesisId)
+				)
+					continue
+				updateLocalShare(
+					sharing.accountKey,
+					share.specialistId,
+					{
+						...share.permissions,
+						incidents: [...new Set([...share.permissions.incidents, incident.id])],
+					},
+					tx
+				)
+			}
+		}
+		return incident
+	})
 }
 
 export async function getIncidentCustomValues() {

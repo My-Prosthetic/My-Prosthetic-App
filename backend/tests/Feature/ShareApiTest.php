@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Incident;
 use App\Models\Prosthesis;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -275,18 +276,56 @@ class ShareApiTest extends TestCase
             },
             'permissions.prostheses',
         ];
-        yield 'incidents selected' => [$scope(['incidents' => ['22222222-2222-4222-8222-222222222222']]), 'permissions.incidents'];
+        yield 'nonexistent incident' => [$scope(['incidents' => ['22222222-2222-4222-8222-222222222222']]), 'permissions.incidents'];
+        yield 'foreign incident' => [
+            fn (): array => ['permissions' => ['incidents' => [Incident::factory()->create()->id]]],
+            'permissions.incidents',
+        ];
         yield 'incidents as a string' => [$scope(['incidents' => 'all']), 'permissions.incidents'];
     }
 
-    public function test_selecting_incidents_explains_they_are_not_supported_yet(): void
+    public function test_patient_can_share_an_owned_incident(): void
     {
         $patient = User::factory()->create();
         $prosthetist = User::factory()->prosthetist()->create();
 
-        $this->grant($patient, $prosthetist, ['incidents' => ['22222222-2222-4222-8222-222222222222']])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['permissions.incidents' => 'Incident sharing is not supported yet.']);
+        $prosthesis = Prosthesis::factory()->for($patient)->create();
+        $incident = Incident::factory()->for($prosthesis)->create();
+        $this->grant($patient, $prosthetist, ['incidents' => [$incident->id]])
+            ->assertCreated()
+            ->assertJsonPath('data.permissions.incidents', [$incident->id]);
+    }
+
+    public function test_dashboard_only_flags_the_later_incident_shared_with_that_specialist(): void
+    {
+        $patient = User::factory()->create();
+        $specialist = User::factory()->prosthetist()->create();
+        $otherSpecialist = User::factory()->prosthetist()->create();
+        $prosthesis = Prosthesis::factory()->for($patient)->create();
+        $permissions = ['prostheses' => [$prosthesis->id]];
+        $this->grant($patient, $specialist, $permissions)->assertCreated();
+
+        Incident::factory()->for($prosthesis)->create();
+        $sharedIncident = Incident::factory()->for($prosthesis)->create();
+
+        $this->as($specialist)->getJson('/api/shared-patients')
+            ->assertOk()
+            ->assertJsonPath('data.0.has_new_incident', false);
+
+        $this->as($patient)->putJson('/api/shares/'.$specialist->id, [
+            'permissions' => [...$permissions, 'incidents' => [$sharedIncident->id]],
+        ])->assertOk();
+
+        $this->as($specialist)->getJson('/api/shared-patients')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $patient->id)
+            ->assertJsonPath('data.0.prostheses.0.name', $prosthesis->name)
+            ->assertJsonPath('data.0.has_new_incident', true)
+            ->assertJsonPath('data.0.unread_incident_ids', [$sharedIncident->id]);
+
+        $this->as($otherSpecialist)->getJson('/api/shared-patients')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 
     public function test_prosthesis_ids_are_normalized(): void
