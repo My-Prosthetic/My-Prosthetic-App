@@ -18,17 +18,16 @@ class UpdateShareRequest extends PatientRequest
     public function rules(): array
     {
         return [
-            'permissions' => ['present', 'array:medical_history,prostheses,incidents'],
+            'permissions' => ['present', 'array:medical_history,prostheses,incidents,incident_log'],
             'permissions.medical_history' => ['sometimes', 'boolean:strict'],
+            'permissions.incident_log' => ['sometimes', 'boolean:strict'],
             'permissions.prostheses' => ['sometimes', 'bail', 'list', $this->ownedProstheses(...)],
             'permissions.prostheses.*' => ['uuid'],
             'permissions.incidents' => ['sometimes', 'bail', 'list', 'max:0'],
         ];
     }
 
-    /**
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     public function messages(): array
     {
         return [

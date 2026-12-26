@@ -6,6 +6,7 @@ import { LandingPage } from "./pages/LandingPage.jsx"
 import { LoginPage } from "./pages/LoginPage.jsx"
 import { RegisterPage } from "./pages/RegisterPage.jsx"
 import { DashboardPage } from "./pages/DashboardPage.jsx"
+import { PatientCardPage } from "./pages/PatientCardPage.jsx"
 
 export function AppRoutes() {
 	return (
@@ -16,10 +17,11 @@ export function AppRoutes() {
 					<Route path="/login" element={<LoginPage />} />
 					<Route path="/register" element={<RegisterPage />} />
 				</Route>
-				<Route element={<AuthRoute stage="authenticated" />}>
-					<Route path="/dashboard" element={<DashboardPage />} />
-				</Route>
 				<Route path="*" element={<Navigate to="/" replace />} />
+			</Route>
+			<Route element={<AuthRoute stage="authenticated" />}>
+				<Route path="/dashboard" element={<DashboardPage />} />
+				<Route path="/patients/:id" element={<PatientCardPage />} />
 			</Route>
 		</Routes>
 	)

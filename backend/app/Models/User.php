@@ -191,6 +191,8 @@ class User extends Authenticatable
 
     /**
      * Get the patients sharing data with this specialist; the grant is available as `share`.
+     *
+     * @return BelongsToMany<User, $this, UserShare, 'share'>
      */
     public function sharedPatients(): BelongsToMany
     {
