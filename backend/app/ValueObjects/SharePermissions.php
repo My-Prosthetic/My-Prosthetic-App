@@ -17,7 +17,7 @@ use JsonSerializable;
  */
 final readonly class SharePermissions implements Arrayable, JsonSerializable
 {
-    private const KEYS = ['medical_history', 'prostheses', 'incidents'];
+    private const KEYS = ['medical_history', 'prostheses', 'incidents', 'incident_log'];
 
     /** @var list<string> */
     public array $prostheses;
@@ -33,6 +33,7 @@ final readonly class SharePermissions implements Arrayable, JsonSerializable
         public bool $medicalHistory = false,
         array $prostheses = [],
         array $incidents = [],
+        public bool $incidentLog = false,
     ) {
         $this->prostheses = self::normalizeIds($prostheses, 'prostheses');
         $this->incidents = self::normalizeIds($incidents, 'incidents');
@@ -63,10 +64,16 @@ final readonly class SharePermissions implements Arrayable, JsonSerializable
             throw new InvalidArgumentException('Share permission [medical_history] must be a boolean.');
         }
 
+        $incidentLog = $data['incident_log'] ?? false;
+        if (! is_bool($incidentLog)) {
+            throw new InvalidArgumentException('Share permission [incident_log] must be a boolean.');
+        }
+
         return new self(
             $medicalHistory,
             self::list($data['prostheses'] ?? [], 'prostheses'),
             self::list($data['incidents'] ?? [], 'incidents'),
+            $incidentLog,
         );
     }
 
@@ -81,7 +88,7 @@ final readonly class SharePermissions implements Arrayable, JsonSerializable
     }
 
     /**
-     * @return array{medical_history: bool, prostheses: list<string>, incidents: list<string>}
+     * @return array{medical_history: bool, prostheses: list<string>, incidents: list<string>, incident_log?: true}
      */
     public function toArray(): array
     {
@@ -89,11 +96,12 @@ final readonly class SharePermissions implements Arrayable, JsonSerializable
             'medical_history' => $this->medicalHistory,
             'prostheses' => $this->prostheses,
             'incidents' => $this->incidents,
+            ...($this->incidentLog ? ['incident_log' => true] : []),
         ];
     }
 
     /**
-     * @return array{medical_history: bool, prostheses: list<string>, incidents: list<string>}
+     * @return array{medical_history: bool, prostheses: list<string>, incidents: list<string>, incident_log?: true}
      */
     public function jsonSerialize(): array
     {

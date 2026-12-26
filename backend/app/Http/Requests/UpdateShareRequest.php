@@ -18,21 +18,13 @@ class UpdateShareRequest extends PatientRequest
     public function rules(): array
     {
         return [
-            'permissions' => ['present', 'array:medical_history,prostheses,incidents'],
+            'permissions' => ['present', 'array:medical_history,prostheses,incidents,incident_log'],
             'permissions.medical_history' => ['sometimes', 'boolean:strict'],
+            'permissions.incident_log' => ['sometimes', 'boolean:strict'],
             'permissions.prostheses' => ['sometimes', 'bail', 'list', $this->ownedProstheses(...)],
             'permissions.prostheses.*' => ['uuid'],
-            'permissions.incidents' => ['sometimes', 'bail', 'list', 'max:0'],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'permissions.incidents.max' => 'Incident sharing is not supported yet.',
+            'permissions.incidents' => ['sometimes', 'bail', 'list', $this->ownedIncidents(...)],
+            'permissions.incidents.*' => ['uuid'],
         ];
     }
 
@@ -61,6 +53,19 @@ class UpdateShareRequest extends PatientRequest
 
         if ($owned !== $ids->count()) {
             $fail('The selected prostheses must be existing prostheses you own.');
+        }
+    }
+
+    /** @param list<mixed> $value */
+    private function ownedIncidents(string $attribute, array $value, Closure $fail): void
+    {
+        $ids = collect($value)
+            ->filter(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))
+            ->map(fn (string $id): string => Str::lower($id))
+            ->unique();
+
+        if ($this->patient()->incidents()->whereIn('incidents.id', $ids)->count() !== $ids->count()) {
+            $fail('The selected incidents must be existing incidents you own.');
         }
     }
 }

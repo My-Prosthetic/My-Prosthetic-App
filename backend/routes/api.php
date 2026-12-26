@@ -8,6 +8,7 @@ use App\Http\Controllers\PasswordResetOtpController;
 use App\Http\Controllers\PatientMedicalProfileController;
 use App\Http\Controllers\PatientProsthesisController;
 use App\Http\Controllers\ShareController;
+use App\Http\Controllers\SharedPatientController;
 use App\Http\Controllers\SpecialistNoteController;
 use App\Http\Controllers\SpecialistSearchController;
 use App\Http\Controllers\SyncController;
@@ -63,6 +64,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->middleware('throttle:sync')
         ->name('sync');
     Route::get('/shares', [ShareController::class, 'index'])->name('shares.index');
+    Route::get('/shared-patients', [SharedPatientController::class, 'index'])->name('shared-patients.index');
+    Route::post('/shared-patients/{patient}/incidents/read', [SharedPatientController::class, 'readIncidents'])
+        ->whereUuid('patient')
+        ->name('shared-patients.incidents.read');
+    Route::delete('/shared-patients/{patient}', [SharedPatientController::class, 'destroy'])
+        ->whereUuid('patient')
+        ->name('shared-patients.destroy');
     Route::post('/shares', [ShareController::class, 'store'])->name('shares.store');
     Route::put('/shares/{specialist}', [ShareController::class, 'update'])
         ->whereUuid('specialist')

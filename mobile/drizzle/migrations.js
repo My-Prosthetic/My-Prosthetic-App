@@ -20,6 +20,7 @@ import m0015 from "./0015_superb_randall.sql"
 import m0016 from "./0016_add_prosthesis_image_ref.sql"
 import m0017 from "./0017_funding_uuid_ids.sql"
 import m0018 from "./0018_prosthesis_start_calendar_date.sql"
+import m0019 from "./0019_repair_missing_share_tables.sql"
 
 export default {
 	journal,
@@ -43,5 +44,6 @@ export default {
 		m0016,
 		m0017,
 		m0018,
+		m0019,
 	},
 }

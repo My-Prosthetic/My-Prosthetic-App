@@ -1,8 +1,10 @@
 import * as Crypto from "expo-crypto"
 import { and, eq, isNull, ne } from "drizzle-orm"
-import { getDatabaseSession } from "@/db/client"
+import { getDatabaseSession, type LocalDatabase } from "@/db/client"
 import { shares, type SharePermissions } from "@/db/schema/shares"
 import { shareSyncQueue } from "@/db/schema/shareSyncQueue"
+
+type ShareTransaction = Parameters<Parameters<LocalDatabase["db"]["transaction"]>[0]>[0]
 
 type CreateLocalShareInput = {
 	specialist: {
@@ -133,7 +135,8 @@ export function getLocalShares(expectedAccountKey: string) {
 export function updateLocalShare(
 	expectedAccountKey: string,
 	specialistId: string,
-	input: SharePermissions
+	input: SharePermissions,
+	transaction?: ShareTransaction
 ) {
 	const session = getDatabaseSession()
 
@@ -152,7 +155,7 @@ export function updateLocalShare(
 		incidents: [...input.incidents],
 	}
 
-	return database.transaction((tx) => {
+	const update = (tx: ShareTransaction) => {
 		const existing = tx
 			.select()
 			.from(shares)
@@ -202,7 +205,8 @@ export function updateLocalShare(
 				createdAt: now,
 			})
 			.run()
-	})
+	}
+	return transaction ? update(transaction) : database.transaction(update)
 }
 
 export function deleteLocalShare(expectedAccountKey: string, specialistId: string) {
