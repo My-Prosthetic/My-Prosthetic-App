@@ -267,6 +267,7 @@ export default function NewIncidentScreen() {
 					setPhotoUris(photos)
 					setAudioUri(existing.audioUri ?? undefined)
 					setSelectedProsthesisId(existing.prosthesisId)
+					setIsSharingWithProsthetist(existing.isSharingWithProsthetist)
 					return
 				}
 				const requestedId = Array.isArray(params.prosthesisId)
