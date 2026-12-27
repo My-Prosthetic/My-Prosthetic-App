@@ -11,7 +11,7 @@ import { validFileName, type FileContext, type PickedFile } from "@/src/utils/fi
 import { ThemedInput } from "@/src/components/ThemedInput"
 import { ThemedText } from "@/src/components/ThemedText"
 import { FileSheet, FileSheetButton } from "./FileSheet"
-import IconClose from "@/assets/icons/incident/close.svg"
+import IconClose from "@/assets/icons/x.svg"
 
 type QueuedFile = { id: number; file: PickedFile; name: string }
 

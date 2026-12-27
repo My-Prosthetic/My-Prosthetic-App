@@ -39,12 +39,13 @@ import { HourPickerModal } from "@/src/components/HourPicker"
 import { ThemedInput } from "@/src/components/ThemedInput"
 import { ThemedDialog } from "@/src/components/ThemedDialog"
 import { SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
-import IconChevronDown from "@/assets/icons/incident/chevron-down.svg"
-import IconSchemaArrow from "@/assets/icons/incident/schema-arrow.svg"
-import IconFile from "@/assets/icons/incident/file.svg"
-import IconPlus from "@/assets/icons/incident/plus.svg"
-import IconClose from "@/assets/icons/incident/close.svg"
-import IconMic from "@/assets/icons/incident/mic.svg"
+import IconChevronDown from "@/assets/icons/chevron-down.svg"
+import IconChevronLeft from "@/assets/icons/chevron-left.svg"
+import IconChevronRight from "@/assets/icons/chevron-right.svg"
+import IconFile from "@/assets/icons/file.svg"
+import IconPlus from "@/assets/icons/plus.svg"
+import IconClose from "@/assets/icons/x.svg"
+import IconMic from "@/assets/icons/mic.svg"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
@@ -619,7 +620,7 @@ export default function NewIncidentScreen() {
 						<ThemedText variant="H3" colorName="graphite0" style={styles.timeValue}>
 							{timeText}
 						</ThemedText>
-						<Arrow direction="down" size={18} color={colors.blue1} />
+						<IconChevronDown width={18} height={18} color={colors.blue1} />
 					</ThemedView>
 				</View>
 
@@ -780,7 +781,7 @@ export default function NewIncidentScreen() {
 								}
 								style={styles.schemaArrow}
 							>
-								<Arrow direction="left" size={40} color={colors.blue2} />
+								<IconChevronLeft width={40} height={40} color={colors.blue2} />
 							</ThemedView>
 							<View style={styles.bodyMapContainer}>
 								<IncidentBodyMap
@@ -793,7 +794,7 @@ export default function NewIncidentScreen() {
 								onPress={() => setBodyViewIndex((current) => (current + 1) % BODY_VIEWS.length)}
 								style={styles.schemaArrow}
 							>
-								<Arrow direction="right" size={40} color={colors.blue2} />
+								<IconChevronRight width={40} height={40} color={colors.blue2} />
 							</ThemedView>
 						</View>
 					</View>
@@ -880,28 +881,6 @@ export default function NewIncidentScreen() {
 				}}
 			/>
 		</KeyboardAwareScreen>
-	)
-}
-
-function Arrow({
-	direction,
-	size,
-	color,
-}: {
-	direction: "left" | "right" | "down"
-	size: number
-	color: string
-}) {
-	return (
-		<View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-			{direction === "down" ? (
-				<IconChevronDown width={size} height={size * (12 / 20)} color={color} />
-			) : (
-				<View style={direction === "left" ? { transform: [{ scaleX: -1 }] } : undefined}>
-					<IconSchemaArrow width={size * (22 / 40)} height={size} color={color} />
-				</View>
-			)}
-		</View>
 	)
 }
 
