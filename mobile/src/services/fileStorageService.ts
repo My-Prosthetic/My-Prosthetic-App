@@ -20,7 +20,6 @@ import {
 	insertPendingEntry,
 	markEntriesDeleting,
 	markEntryReady,
-	incidentPhotoUris,
 } from "@/db/repositories/fileRepository"
 import {
 	contextKey,
@@ -129,40 +128,36 @@ async function importIncidentMedia(userId: number) {
 				prosthesisId: incident.prosthesisId,
 				resourceId: incident.id,
 			}
-			for (const uri of [
-				...incidentPhotoUris(incident.photoUrisJson, incident.id),
-				...(incident.audioUri ? [incident.audioUri] : []),
-			]) {
-				try {
-					if (known.some((entry) => entry.legacyUri === uri)) continue
-					const source = legacyIncidentFile(incident.id, uri)
-					if (!source.exists) {
-						console.warn("Incident media is missing:", incident.id)
-						continue
-					}
-					const picked = pickedFile({
-						uri: source.uri,
-						name: source.name,
-						size: source.size,
-						mimeType: source.type || null,
-					})
-					picked.createdAt = incident.createdAt
-					let name = picked.name
-					let suffix = 1
-					while (
-						known.some(
-							(entry) =>
-								entry.contextKey === contextKey(context) &&
-								entry.parentId === null &&
-								entry.nameKey === `${name}${picked.extension}`.toLowerCase()
-						)
-					)
-						name = `${picked.name.slice(0, 100)} (${suffix++})`
-					await saveEntry(userId, context, null, name, picked, uri)
-					known.splice(0, known.length, ...getOwnedEntries(userId))
-				} catch (error) {
-					console.warn("Skipping incident attachment:", { incidentId: incident.id, error })
+			const uri = incident.audioUri
+			if (!uri || known.some((entry) => entry.legacyUri === uri)) continue
+			try {
+				const source = legacyIncidentFile(incident.id, uri)
+				if (!source.exists) {
+					console.warn("Incident media is missing:", incident.id)
+					continue
 				}
+				const picked = pickedFile({
+					uri: source.uri,
+					name: source.name,
+					size: source.size,
+					mimeType: source.type || null,
+				})
+				picked.createdAt = incident.createdAt
+				let name = picked.name
+				let suffix = 1
+				while (
+					known.some(
+						(entry) =>
+							entry.contextKey === contextKey(context) &&
+							entry.parentId === null &&
+							entry.nameKey === `${name}${picked.extension}`.toLowerCase()
+					)
+				)
+					name = `${picked.name.slice(0, 100)} (${suffix++})`
+				await saveEntry(userId, context, null, name, picked, uri)
+				known.splice(0, known.length, ...getOwnedEntries(userId))
+			} catch (error) {
+				console.warn("Skipping incident attachment:", { incidentId: incident.id, error })
 			}
 		} catch (error) {
 			console.warn("Could not inspect incident media:", { incidentId: incident.id, error })

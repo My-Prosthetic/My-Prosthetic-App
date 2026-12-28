@@ -17,7 +17,6 @@ export const incidents = sqliteTable(
 		activity: text("activity"),
 		description: text("description"),
 		occurredAt: text("occurred_at").notNull(),
-		photoUrisJson: text("photo_uris_json").notNull().default("[]"),
 		audioUri: text("audio_uri"),
 		createdAt: text("created_at").notNull(),
 		updatedAt: text("updated_at").notNull(),

@@ -9,24 +9,6 @@ import { brands } from "../schema/prostheses/brands"
 import { incidents } from "../schema/incidents"
 import { contextKey, ManagedFileError, type FileContext } from "@/src/utils/fileMetadata"
 
-export function incidentPhotoUris(value: string, incidentId?: string): string[] {
-	try {
-		const parsed: unknown = JSON.parse(value)
-		if (!Array.isArray(parsed)) {
-			console.warn("Incident photo metadata is not an array:", incidentId)
-			return []
-		}
-		return parsed.filter((item): item is string => {
-			if (typeof item === "string" && item.length > 0) return true
-			console.warn("Skipping an invalid incident photo reference:", incidentId)
-			return false
-		})
-	} catch (error) {
-		console.warn("Invalid incident photo JSON:", { incidentId, error })
-		return []
-	}
-}
-
 export function assertFileOwner(userId: number) {
 	if (!getDatabaseSession()) throw new ManagedFileError("context")
 	const current = db.select().from(users).orderBy(desc(users.id)).get()

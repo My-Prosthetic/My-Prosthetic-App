@@ -16,7 +16,6 @@ import {
 	useAudioRecorder,
 	useAudioRecorderState,
 } from "expo-audio"
-import * as ImagePicker from "expo-image-picker"
 import { Directory, File, Paths } from "expo-file-system"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useTranslation } from "react-i18next"
@@ -44,13 +43,16 @@ import IconChevronLeft from "@/assets/icons/chevron-left.svg"
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconFile from "@/assets/icons/file.svg"
 import IconPlus from "@/assets/icons/plus.svg"
-import IconClose from "@/assets/icons/x.svg"
 import IconMic from "@/assets/icons/mic.svg"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
 import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 import { formatHour } from "@/src/utils/dateTimeUtils"
+import {
+	PendingFileAttachments,
+	type PendingFileAttachmentsHandle,
+} from "@/src/components/files/PendingFileAttachments"
 
 type IncidentComponent = Awaited<ReturnType<typeof getComponentsByProsthesisId>>[number]
 
@@ -77,7 +79,6 @@ const WEEKDAY_KEYS = [
 	"newIncident.weekdays.sat",
 ] as const
 const BODY_VIEWS: IncidentBodyView[] = ["side", "top_inside", "front_back"]
-const MAX_PHOTOS = 3
 const DESCRIPTION_MAX_LENGTH = 500
 const DATE_PAGE_SIZE = 14
 const INCIDENTS_DIRECTORY = "incidents"
@@ -118,17 +119,12 @@ function getIncidentMediaDirectory(incidentId: string) {
 	return new Directory(Paths.document, session.storagePrefix, INCIDENTS_DIRECTORY, incidentId)
 }
 
-async function persistIncidentMedia(
-	sourceUri: string,
-	incidentId: string,
-	prefix: "photo" | "audio",
-	fallbackExtension: string
-) {
+async function persistIncidentAudio(sourceUri: string, incidentId: string) {
 	const directory = getIncidentMediaDirectory(incidentId)
 	directory.create({ idempotent: true, intermediates: true })
 	const destination = new File(
 		directory,
-		`${prefix}-${Crypto.randomUUID()}${getMediaExtension(sourceUri, fallbackExtension)}`
+		`audio-${Crypto.randomUUID()}${getMediaExtension(sourceUri, ".m4a")}`
 	)
 	await new File(sourceUri).copy(destination)
 	return destination.uri
@@ -173,17 +169,6 @@ function normalizeCustomValue(value: string) {
 	return value.trim().toLocaleLowerCase()
 }
 
-function parsePhotoUris(value: string): string[] {
-	try {
-		const parsed: unknown = JSON.parse(value)
-		return Array.isArray(parsed)
-			? parsed.filter((uri): uri is string => typeof uri === "string")
-			: []
-	} catch {
-		return []
-	}
-}
-
 export default function NewIncidentScreen() {
 	const router = useRouter()
 	const params = useLocalSearchParams<{ prosthesisId?: string; incidentId?: string }>()
@@ -193,8 +178,11 @@ export default function NewIncidentScreen() {
 	const { width } = useWindowDimensions()
 	const styles = useMemo(() => getStyles(colors, width), [colors, width])
 	const incidentIdRef = useRef(Crypto.randomUUID())
+	const incidentCreatedRef = useRef(false)
 	const savedRef = useRef(false)
-	const originalMediaRef = useRef<{ photos: string[]; audio?: string }>({ photos: [] })
+	const pendingAudioUriRef = useRef<string | null>(null)
+	const originalMediaRef = useRef<{ audio?: string }>({})
+	const filesRef = useRef<PendingFileAttachmentsHandle>(null)
 	const [editRecord, setEditRecord] = useState<Incident | null>(null)
 	const now = useMemo(() => new Date(), [])
 	const [selectedDate, setSelectedDate] = useState(now)
@@ -219,7 +207,6 @@ export default function NewIncidentScreen() {
 	const [selectedComponentId, setSelectedComponentId] = useState<string>()
 	const [coordinates, setCoordinates] = useState<IncidentCoordinates>()
 	const [bodyViewIndex, setBodyViewIndex] = useState(0)
-	const [photoUris, setPhotoUris] = useState<string[]>([])
 	const [audioUri, setAudioUri] = useState<string>()
 	const [isSaving, setIsSaving] = useState(false)
 	const [customTypes, setCustomTypes] = useState<string[]>([])
@@ -255,8 +242,7 @@ export default function NewIncidentScreen() {
 				setProstheses(prosthesisRows)
 				if (existing) {
 					const occurred = new Date(existing.occurredAt)
-					const photos = parsePhotoUris(existing.photoUrisJson)
-					originalMediaRef.current = { photos, audio: existing.audioUri ?? undefined }
+					originalMediaRef.current = { audio: existing.audioUri ?? undefined }
 					setEditRecord(existing)
 					setSelectedDate(occurred)
 					setTimeText(formatHour(occurred))
@@ -264,7 +250,6 @@ export default function NewIncidentScreen() {
 					setActivity(existing.activity ?? "")
 					setDescription(existing.description ?? "")
 					setIntensity(existing.intensity ?? 0)
-					setPhotoUris(photos)
 					setAudioUri(existing.audioUri ?? undefined)
 					setSelectedProsthesisId(existing.prosthesisId)
 					setIsSharingWithProsthetist(existing.isSharingWithProsthetist)
@@ -325,13 +310,15 @@ export default function NewIncidentScreen() {
 	}, [selectedProsthesisId, editRecord])
 	useEffect(() => {
 		const incidentId = incidentIdRef.current
-
 		return () => {
+			if (pendingAudioUriRef.current) deleteIncidentMediaFile(pendingAudioUriRef.current)
 			if (!savedRef.current) {
-				deleteIncidentMediaDirectory(incidentId)
+				if (!editId) {
+					deleteIncidentMediaDirectory(incidentId)
+				}
 			}
 		}
-	}, [])
+	}, [editId])
 	const selectedComponent = components.find((component) => component.id === selectedComponentId)
 	const selectedDateKey = toDateKey(selectedDate)
 	const hideIntensity = incidentType === "mechanical_failure"
@@ -406,79 +393,18 @@ export default function NewIncidentScreen() {
 		try {
 			await audioRecorder.stop()
 			if (!audioRecorder.uri) return
-			if (audioUri && audioUri !== originalMediaRef.current.audio) {
-				deleteIncidentMediaFile(audioUri)
-			}
-			const persistentUri = await persistIncidentMedia(
+			const persistentUri = await persistIncidentAudio(
 				audioRecorder.uri,
-				incidentIdRef.current,
-				"audio",
-				".m4a"
+				editId ?? incidentIdRef.current
 			)
+			if (audioUri && audioUri !== originalMediaRef.current.audio) deleteIncidentMediaFile(audioUri)
+			pendingAudioUriRef.current = persistentUri
 			setAudioUri(persistentUri)
 			await setAudioModeAsync({ allowsRecording: false })
 		} catch (error) {
 			console.error("Failed to stop recording:", error)
 			Alert.alert(t("common.error"), t("newIncident.recordingError"))
 		}
-	}
-	const addPickedImage = async (uri: string) => {
-		if (photoUris.length >= MAX_PHOTOS) {
-			Alert.alert(t("newIncident.photoLimitTitle"), t("newIncident.photoLimit"))
-			return
-		}
-		try {
-			const persistentUri = await persistIncidentMedia(uri, incidentIdRef.current, "photo", ".jpg")
-			setPhotoUris((current) => [...current, persistentUri].slice(0, MAX_PHOTOS))
-		} catch (error) {
-			console.error("Failed to persist photo:", error)
-			Alert.alert(t("common.error"), t("newIncident.fileError"))
-		}
-	}
-	const takePhoto = async () => {
-		const permission = await ImagePicker.requestCameraPermissionsAsync()
-		if (!permission.granted) {
-			Alert.alert(t("common.error"), t("newIncident.cameraPermission"))
-			return
-		}
-		const result = await ImagePicker.launchCameraAsync({
-			mediaTypes: ["images"],
-			quality: 0.9,
-			allowsEditing: false,
-		})
-		if (!result.canceled && result.assets[0]) {
-			await addPickedImage(result.assets[0].uri)
-		}
-	}
-	const pickPhoto = async () => {
-		const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-		if (!permission.granted) {
-			Alert.alert(t("common.error"), t("newIncident.galleryPermission"))
-			return
-		}
-		const result = await ImagePicker.launchImageLibraryAsync({
-			mediaTypes: ["images"],
-			quality: 0.9,
-			allowsMultipleSelection: false,
-		})
-		if (!result.canceled && result.assets[0]) {
-			await addPickedImage(result.assets[0].uri)
-		}
-	}
-	const showAddPhotoActions = () => {
-		if (photoUris.length >= MAX_PHOTOS) {
-			Alert.alert(t("newIncident.photoLimitTitle"), t("newIncident.photoLimit"))
-			return
-		}
-		Alert.alert(t("newIncident.addFile"), t("newIncident.choosePhotoSource"), [
-			{ text: t("newIncident.camera"), onPress: () => void takePhoto() },
-			{ text: t("newIncident.gallery"), onPress: () => void pickPhoto() },
-			{ text: t("common.cancel"), style: "cancel" },
-		])
-	}
-	const removePhoto = (uri: string) => {
-		if (!originalMediaRef.current.photos.includes(uri)) deleteIncidentMediaFile(uri)
-		setPhotoUris((current) => current.filter((value) => value !== uri))
 	}
 	const saveIncident = async () => {
 		if (editId && !editRecord) return
@@ -515,21 +441,28 @@ export default function NewIncidentScreen() {
 				activity: activity.trim(),
 				description: description.trim(),
 				occurredAt,
-				photoUris,
 				audioUri,
 				isSharingWithProsthetist,
 			}
-			if (editId) {
-				const updated = await updateIncident(editId, input)
+			const incidentId = editId ?? incidentIdRef.current
+			if (editId || incidentCreatedRef.current) {
+				const updated = await updateIncident(incidentId, input)
 				if (!updated) throw new Error("Incident not found")
-				for (const uri of originalMediaRef.current.photos) {
-					if (!photoUris.includes(uri)) deleteIncidentMediaFile(uri)
-				}
 				if (originalMediaRef.current.audio && originalMediaRef.current.audio !== audioUri) {
 					deleteIncidentMediaFile(originalMediaRef.current.audio)
 				}
-			} else await createIncident(input)
+			} else {
+				await createIncident(input)
+				incidentCreatedRef.current = true
+			}
 			savedRef.current = true
+			originalMediaRef.current = { audio: audioUri }
+			pendingAudioUriRef.current = null
+			await filesRef.current?.save({
+				type: "incident",
+				prosthesisId: selectedProsthesisId,
+				resourceId: incidentId,
+			})
 			Alert.alert(t("newIncident.savedTitle"), t("newIncident.savedMessage"), [
 				{ text: t("common.save"), onPress: () => router.back() },
 			])
@@ -677,7 +610,10 @@ export default function NewIncidentScreen() {
 					{audioUri && !recorderState.isRecording && (
 						<ThemedView
 							onPress={() => {
-								if (audioUri !== originalMediaRef.current.audio) deleteIncidentMediaFile(audioUri)
+								if (audioUri !== originalMediaRef.current.audio) {
+									deleteIncidentMediaFile(audioUri)
+									pendingAudioUriRef.current = null
+								}
 								setAudioUri(undefined)
 							}}
 							style={styles.audioRemove}
@@ -804,7 +740,10 @@ export default function NewIncidentScreen() {
 				<View style={styles.fileSection}>
 					<ThemedView
 						colorName="blue0"
-						onPress={showAddPhotoActions}
+						onPress={() => {
+							if (!isSaving) filesRef.current?.open()
+						}}
+						disabled={isSaving}
 						style={styles.addFileRow}
 						accessibilityLabel={t("newIncident.addImages")}
 					>
@@ -814,22 +753,7 @@ export default function NewIncidentScreen() {
 						</ThemedText>
 						<IconPlus color={colors.graphite0} width={18} height={18} />
 					</ThemedView>
-
-					{photoUris.map((uri, index) => (
-						<View key={uri} style={styles.photoRow}>
-							<ThemedText variant="H3" colorName="blue2" style={styles.photoName}>
-								• {t("newIncident.photoName")}_{index + 1}
-								{getMediaExtension(uri, ".jpg")}
-							</ThemedText>
-							<ThemedView
-								onPress={() => removePhoto(uri)}
-								accessibilityLabel={t("newIncident.removePhoto", { number: index + 1 })}
-								style={styles.removePhotoButton}
-							>
-								<IconClose color={colors.false} width={19} height={19} />
-							</ThemedView>
-						</View>
-					))}
+					<PendingFileAttachments ref={filesRef} />
 				</View>
 
 				{!selectedProsthesisId && (
@@ -1052,15 +976,6 @@ const getStyles = (colors: ThemeColors, width: number) => {
 				borderRadius: 20,
 			},
 			addFileText: { flex: 1, fontSize: width < 360 ? 12 : 14, lineHeight: 18 },
-			photoRow: {
-				flexDirection: "row",
-				alignItems: "center",
-				justifyContent: "center",
-				minHeight: 44,
-				gap: 4,
-			},
-			photoName: { fontSize: 14 },
-			removePhotoButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 			saveButton: {
 				height: 52,
 				width: "100%",

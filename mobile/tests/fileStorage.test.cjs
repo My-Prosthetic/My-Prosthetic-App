@@ -159,29 +159,25 @@ test("missing physical files can be removed, and stale users cannot read or writ
 	)
 })
 
-test("removing imported media preserves incident originals and prevents reimport after restart", async (t) => {
+test("removing imported audio preserves incident originals and prevents reimport after restart", async (t) => {
 	const h = harness(t)
-	const original = path.join(h.root, "incidents/i1/photo.jpg")
 	const audio = path.join(h.root, "incidents/i1/voice.m4a")
-	fs.mkdirSync(path.dirname(original), { recursive: true })
-	fs.writeFileSync(original, "photo")
+	fs.mkdirSync(path.dirname(audio), { recursive: true })
 	fs.writeFileSync(audio, "voice")
-	const photoUri = pathToFileURL(original).href
 	const audioUri = pathToFileURL(audio).href
 	h.sql
 		.prepare(
-			"INSERT INTO incidents(id,prosthesis_id,type,occurred_at,photo_uris_json,audio_uri,created_at,updated_at) VALUES('i1','p1','abrasion','2026-01-01',?,?,'2026-01-01','2026-01-01')"
+			"INSERT INTO incidents(id,prosthesis_id,type,occurred_at,audio_uri,created_at,updated_at) VALUES('i1','p1','abrasion','2026-01-01',?,'2026-01-01','2026-01-01')"
 		)
-		.run(JSON.stringify([photoUri]), audioUri)
+		.run(audioUri)
 	const entries = await h.service.listManagedFiles(h.access)
-	assert.equal(entries.length, 2)
+	assert.equal(entries.length, 1)
+	assert.equal(entries[0].category, "audio")
 	assert.ok(entries.every((entry) => entry.contextType === "incident"))
-	assert.equal((await h.service.listManagedFiles(h.access)).length, 2)
+	assert.equal((await h.service.listManagedFiles(h.access)).length, 1)
 	for (const entry of entries) await h.service.deleteManagedEntry(h.access, entry.id)
-	assert.equal(fs.readFileSync(original, "utf8"), "photo")
 	assert.equal(fs.readFileSync(audio, "utf8"), "voice")
-	const incident = h.sql.prepare("SELECT photo_uris_json, audio_uri FROM incidents").get()
-	assert.deepEqual(JSON.parse(incident.photo_uris_json), [photoUri])
+	const incident = h.sql.prepare("SELECT audio_uri FROM incidents").get()
 	assert.equal(incident.audio_uri, audioUri)
 	assert.ok(h.rows().every((row) => row.state === "ignored"))
 	assert.deepEqual(await h.service.listManagedFiles(h.access), [])
@@ -199,7 +195,7 @@ test("removing imported media preserves incident originals and prevents reimport
 		h.metadata.pickedFile({ uri: h.asset.uri, name: "photo.jpg" })
 	)
 	assert.equal((await h.service.listManagedFiles(h.access)).length, 1)
-	assert.equal(fs.readFileSync(original, "utf8"), "photo")
+	assert.equal(fs.readFileSync(audio, "utf8"), "voice")
 })
 
 test("path tampering cannot delete outside managed storage", async (t) => {
@@ -549,15 +545,15 @@ test("an unclaimed legacy database is preserved and never assigned to a newly lo
 	assert.equal(h.secure.has("local_legacy_owner_v1"), false)
 })
 
-test("invalid incident references and failed copies cannot block valid files or audio in other incidents", async (t) => {
+test("invalid legacy audio references and failed copies cannot block valid audio", async (t) => {
 	const h = harness(t)
 	await h.service.saveManagedEntry(h.access, h.context, null, "Existing", h.asset)
-	function incident(id, photos, audio = null) {
+	function incident(id, audio = null) {
 		h.sql
 			.prepare(
-				"INSERT INTO incidents(id,prosthesis_id,type,occurred_at,photo_uris_json,audio_uri,created_at,updated_at) VALUES(?,'p1','abrasion','2026-01-01',?,?,'2026-01-01','2026-01-01')"
+				"INSERT INTO incidents(id,prosthesis_id,type,occurred_at,audio_uri,created_at,updated_at) VALUES(?,'p1','abrasion','2026-01-01',?,'2026-01-01','2026-01-01')"
 			)
-			.run(id, photos, audio)
+			.run(id, audio)
 	}
 	function media(id, name) {
 		const file = path.join(h.root, "incidents", id, name)
@@ -565,30 +561,21 @@ test("invalid incident references and failed copies cannot block valid files or 
 		fs.writeFileSync(file, "original")
 		return pathToFileURL(file).href
 	}
-	const photo = media("good", "photo.jpg")
-	const audio = media("bad-json", "voice.m4a")
-	incident("bad-uri", JSON.stringify(["http://invalid", "file:///outside/private.jpg"]))
-	const failedCopy = media("copy-failure", "copy-failure.jpg")
-	const failedMetadata = media("metadata-failure", "metadata-failure.jpg")
-	h.faults.copyNames = ["copy-failure.jpg"]
-	h.faults.metadataNames = ["metadata-failure.jpg"]
-	incident("copy-failure", JSON.stringify([failedCopy]))
-	incident("metadata-failure", JSON.stringify([failedMetadata]))
-	incident("bad-json", "invalid JSON", audio)
-	incident(
-		"good",
-		JSON.stringify([
-			null,
-			{ uri: "invalid" },
-			photo,
-			pathToFileURL(path.join(h.root, "incidents/good/missing.jpg")).href,
-		])
-	)
+	const audio = media("good", "voice.m4a")
+	const failedCopy = media("copy-failure", "copy-failure.m4a")
+	const failedMetadata = media("metadata-failure", "metadata-failure.m4a")
+	h.faults.copyNames = ["copy-failure.m4a"]
+	h.faults.metadataNames = ["metadata-failure.m4a"]
+	incident("bad-uri", "file:///outside/private.m4a")
+	incident("copy-failure", failedCopy)
+	incident("metadata-failure", failedMetadata)
+	incident("bad-path", "invalid URI")
+	incident("missing", pathToFileURL(path.join(h.root, "incidents/missing/missing.m4a")).href)
+	incident("good", audio)
 	const entries = await h.service.listManagedFiles(h.access)
-	assert.equal(entries.length, 3)
+	assert.equal(entries.length, 2)
 	assert.ok(entries.some((entry) => entry.category === "audio"))
-	assert.equal((await h.service.listManagedFiles(h.access)).length, 3)
-	assert.equal(fs.readFileSync(fileURLToPath(photo), "utf8"), "original")
+	assert.equal((await h.service.listManagedFiles(h.access)).length, 2)
 	assert.equal(fs.readFileSync(fileURLToPath(audio), "utf8"), "original")
 	assert.equal(fs.readFileSync(fileURLToPath(failedCopy), "utf8"), "original")
 	assert.equal(fs.readFileSync(fileURLToPath(failedMetadata), "utf8"), "original")
