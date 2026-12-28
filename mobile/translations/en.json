@@ -567,6 +567,7 @@
 		"recordingError": "Could not record the voice note.",
 		"recording": "Recording: {{seconds}} s",
 		"voiceNoteAdded": "Voice note added",
+		"voiceNoteAlreadyExists": "Added voice note can be seen in Your files",
 		"remove": "Remove",
 		"photoLimitTitle": "Photo limit",
 		"photoLimit": "You can add up to 3 photos to one incident.",

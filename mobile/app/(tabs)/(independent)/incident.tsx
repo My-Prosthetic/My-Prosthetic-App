@@ -208,6 +208,7 @@ export default function NewIncidentScreen() {
 	const [coordinates, setCoordinates] = useState<IncidentCoordinates>()
 	const [bodyViewIndex, setBodyViewIndex] = useState(0)
 	const [audioUri, setAudioUri] = useState<string>()
+	const [hasPreviouslyAddedAudio, setHasPreviouslyAddedAudio] = useState<boolean>(false)
 	const [isSaving, setIsSaving] = useState(false)
 	const [customTypes, setCustomTypes] = useState<string[]>([])
 	const [customActivities, setCustomActivities] = useState<string[]>([])
@@ -250,7 +251,7 @@ export default function NewIncidentScreen() {
 					setActivity(existing.activity ?? "")
 					setDescription(existing.description ?? "")
 					setIntensity(existing.intensity ?? 0)
-					setAudioUri(existing.audioUri ?? undefined)
+					setHasPreviouslyAddedAudio(existing.audioUri ? true : false)
 					setSelectedProsthesisId(existing.prosthesisId)
 					setIsSharingWithProsthetist(existing.isSharingWithProsthetist)
 					return
@@ -624,13 +625,15 @@ export default function NewIncidentScreen() {
 						</ThemedView>
 					)}
 				</View>
-				{(recorderState.isRecording || audioUri) && (
+				{(recorderState.isRecording || audioUri || hasPreviouslyAddedAudio) && (
 					<ThemedText variant="H3" colorName="blue2" style={styles.audioStatus}>
 						{recorderState.isRecording
 							? t("newIncident.recording", {
 									seconds: Math.floor(recorderState.durationMillis / 1000),
 								})
-							: t("newIncident.voiceNoteAdded")}
+							: audioUri
+								? t("newIncident.voiceNoteAdded")
+								: t("newIncident.voiceNoteAlreadyExists")}
 					</ThemedText>
 				)}
 

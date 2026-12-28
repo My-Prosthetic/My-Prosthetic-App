@@ -568,6 +568,7 @@
 		"recordingError": "Nie udało się nagrać notatki głosowej.",
 		"recording": "Nagrywanie: {{seconds}} s",
 		"voiceNoteAdded": "Notatka głosowa została dodana",
+		"voiceNoteAlreadyExists": "Dodana notatka głosowa jest dostępna w Twoich plikach",
 		"remove": "Usuń",
 		"photoLimitTitle": "Limit zdjęć",
 		"photoLimit": "Do jednego incydentu możesz dodać maksymalnie 3 zdjęcia.",
