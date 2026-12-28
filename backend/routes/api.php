@@ -4,7 +4,9 @@ use App\Http\Controllers\AccountSettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\OAuthController;
+use App\Http\Controllers\OfflinePatientController;
 use App\Http\Controllers\PasswordResetOtpController;
+use App\Http\Controllers\PatientCardController;
 use App\Http\Controllers\PatientProsthesisController;
 use App\Http\Controllers\ShareController;
 use App\Http\Controllers\SharedPatientController;
@@ -12,6 +14,7 @@ use App\Http\Controllers\SpecialistNoteController;
 use App\Http\Controllers\SpecialistSearchController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\WalletEntryController;
+use App\Models\OfflinePatient;
 use App\Models\SpecialistNote;
 use App\Models\WalletEntry;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -70,6 +73,17 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::delete('/shared-patients/{patient}', [SharedPatientController::class, 'destroy'])
         ->whereUuid('patient')
         ->name('shared-patients.destroy');
+    Route::prefix('/offline-patients')->can('manage', OfflinePatient::class)->name('offline-patients.')->group(function (): void {
+        Route::post('/import', [OfflinePatientController::class, 'store'])->name('store');
+        Route::prefix('/{patient}')->whereUuid('patient')->group(function (): void {
+            Route::get('/card', [OfflinePatientController::class, 'show'])->name('card');
+            Route::get('/private-note', [OfflinePatientController::class, 'privateNote'])->name('private-note.show');
+            Route::post('/private-note', [OfflinePatientController::class, 'savePrivateNote'])->name('private-note.save');
+            Route::get('/notes', [OfflinePatientController::class, 'recommendations'])->name('notes.index');
+            Route::post('/notes', [OfflinePatientController::class, 'saveRecommendation'])->name('notes.store');
+            Route::delete('/', [OfflinePatientController::class, 'archive'])->name('archive');
+        });
+    });
     Route::post('/shares', [ShareController::class, 'store'])->name('shares.store');
     Route::put('/shares/{specialist}', [ShareController::class, 'update'])
         ->whereUuid('specialist')
@@ -87,6 +101,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->can('viewRecords', 'patient')
         ->name('patients.')
         ->group(function (): void {
+            Route::get('/card', [PatientCardController::class, 'show'])->name('card.show');
+            Route::get('/private-note', [PatientCardController::class, 'privateNote'])->name('private-note.show');
+            Route::post('/private-note', [PatientCardController::class, 'savePrivateNote'])->name('private-note.save');
             Route::get('/prostheses', [PatientProsthesisController::class, 'index'])
                 ->name('prostheses.index');
             Route::get('/prostheses/{prosthesis}', [PatientProsthesisController::class, 'show'])

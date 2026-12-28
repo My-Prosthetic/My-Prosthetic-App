@@ -195,8 +195,7 @@ export async function buildStructuredExport({
 							inArray(incidents.prosthesisId, incidentProsthesisIds),
 							gte(incidents.occurredAt, fromIso),
 							lte(incidents.occurredAt, toIso),
-							isNull(incidents.deletedAt),
-							eq(incidents.isSharingWithProsthetist, true)
+							isNull(incidents.deletedAt)
 						)
 					)
 					.orderBy(asc(incidents.occurredAt))

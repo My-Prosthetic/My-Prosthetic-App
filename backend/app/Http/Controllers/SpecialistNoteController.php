@@ -11,12 +11,11 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 class SpecialistNoteController extends Controller
 {
-    public function index(ListSpecialistNotesRequest $request, User $patient): AnonymousResourceCollection
+    public function index(ListSpecialistNotesRequest $request, User $patient): JsonResponse
     {
         $notes = SpecialistNote::query()
             ->visibleTo($this->actor($request), $patient)
@@ -24,10 +23,11 @@ class SpecialistNoteController extends Controller
             ->with('author')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->cursorPaginate(20)
+            ->cursorPaginate($request->integer('per_page', 20))
             ->withQueryString();
 
-        return SpecialistNoteResource::collection($notes);
+        return SpecialistNoteResource::collection($notes)->response()
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function store(StoreSpecialistNoteRequest $request, User $patient): JsonResponse
@@ -38,6 +38,7 @@ class SpecialistNoteController extends Controller
 
         return SpecialistNoteResource::make($note)
             ->response()
+            ->header('Cache-Control', 'private, no-store')
             ->setStatusCode(Response::HTTP_CREATED);
     }
 

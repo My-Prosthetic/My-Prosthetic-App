@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, View } from "react-native"
-import { useCallback, useMemo, useState } from "react"
-import { useFocusEffect, useRouter } from "expo-router"
+import { useMemo, useState } from "react"
+import { useRouter } from "expo-router"
+import { useAuth } from "@/context/AuthContext"
 import { useTheme } from "@/context/ThemeContext"
 import { useTranslation } from "react-i18next"
 
@@ -23,53 +24,43 @@ import { ThemedText } from "@/src/components/ThemedText"
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconPersonGear from "@/assets/icons/person-gear.svg"
 import { useDateFormatter } from "@/src/hooks/useDateFormatter"
+import { useRecommendationInbox } from "@/src/hooks/useRecommendationInbox"
 
 //TODO
 const handleEditSpecialists = () => {}
 
 export default function SpecialistsListScreen() {
+	const { status, sessionKey } = useAuth()
+	if (status !== "AUTHENTICATED" && status !== "GUEST") return null
+	return <SpecialistsList key={sessionKey} />
+}
+
+function SpecialistsList() {
 	const { colors } = useTheme()
 	const { t } = useTranslation()
 	const router = useRouter()
 
-	const [specialistsList, setSpecialistsList] = useState<SpecialistListItem[]>([])
+	const {
+		data,
+		loading: isLoading,
+		loadError,
+		syncError,
+	} = useRecommendationInbox(getSpecialistsWithSummary)
 	const [searchQuery, setSearchQuery] = useState("")
-	const [isLoading, setIsLoading] = useState(true)
-	const [loadError, setLoadError] = useState(false)
 
-	useFocusEffect(
-		useCallback(() => {
-			let isCancelled = false
-
-			const loadSpecialists = async () => {
-				try {
-					const rows = await getSpecialistsWithSummary()
-					if (isCancelled) return
-					setSpecialistsList(rows)
-					setLoadError(false)
-				} catch (error) {
-					console.error("Failed to load specialists:", error)
-					if (!isCancelled) setLoadError(true)
-				} finally {
-					if (!isCancelled) setIsLoading(false)
-				}
-			}
-
-			void loadSpecialists()
-			return () => {
-				isCancelled = true
-			}
-		}, [])
-	)
-
-	const hasSpecialists = specialistsList.length > 0
+	const hasSpecialists = (data?.length ?? 0) > 0
 
 	const normalizedQuery = searchQuery.trim().toLocaleLowerCase()
 	const filteredSpecialists = useMemo(
 		() =>
-			specialistsList
+			(data ?? [])
 				.filter((specialist) =>
-					[specialist.name, specialist.surname, specialist.email, specialist.phone]
+					[
+						specialist.name || t("recommendations.unknownAuthor"),
+						specialist.surname,
+						specialist.email,
+						specialist.phone,
+					]
 						.filter((value): value is string => Boolean(value))
 						.some((value) => value.toLocaleLowerCase().includes(normalizedQuery))
 				)
@@ -80,7 +71,7 @@ export default function SpecialistsListScreen() {
 					const bTime = Number.isNaN(bTimestamp) ? 0 : bTimestamp
 					return bTime - aTime
 				}),
-		[specialistsList, normalizedQuery]
+		[data, normalizedQuery, t]
 	)
 
 	const handleOnSpecialistPress = (_specialistId: string) => {
@@ -100,6 +91,7 @@ export default function SpecialistsListScreen() {
 				onChangeText={setSearchQuery}
 			/>
 			<ScrollView contentContainerStyle={listStyles.listContainer}>
+				{syncError && <ThemedText variant="H4" colorName="blue2" tx="recommendations.syncError" />}
 				{isLoading && !hasSpecialists ? (
 					<ThemedText variant="H4" colorName="blue2">
 						{t("recommendations.loading")}
@@ -147,8 +139,9 @@ interface SpecialistRowProps {
 const SpecialistRow = ({ specialist, onPress, yesterdayLabel }: SpecialistRowProps) => {
 	const styles = useMemo(() => getStyles(), [])
 	const { dateFormat } = useDateFormatter()
+	const { t } = useTranslation()
 
-	const displayName = getSpecialistDisplayName(specialist)
+	const displayName = getSpecialistDisplayName(specialist) || t("recommendations.unknownAuthor")
 	const initials = getSpecialistInitials(displayName)
 	const { lastMessage, unreadCount } = specialist
 

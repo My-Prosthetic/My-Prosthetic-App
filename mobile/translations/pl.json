@@ -223,6 +223,8 @@
 		"editSpecialists": "Edytuj moich specjalistów",
 		"loading": "Wczytywanie specjalistów...",
 		"loadError": "Nie udało się wczytać specjalistów.",
+		"syncError": "Nie udało się pobrać zaleceń. Dostępna jest historia zapisana na tym urządzeniu.",
+		"unknownAuthor": "Autor niedostępny",
 		"empty": "Nie ma jeszcze żadnych specjalistów.",
 		"noResults": "Brak specjalistów pasujących do wyszukiwania.",
 		"specialistRole": "Specjalista protetyk",

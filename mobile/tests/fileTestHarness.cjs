@@ -98,6 +98,7 @@ function harness(t) {
 		if (connections.has(name)) return connections.get(name)
 		assert.match(name, /^[a-zA-Z0-9_.-]+$/)
 		const sql = new DatabaseSync(path.join(root, name), { enableDoubleQuotedStringLiterals: true })
+		const openWriteCursors = []
 		const adapter = {
 			__testSql: sql,
 			closeSync() {
@@ -137,6 +138,15 @@ function harness(t) {
 							const rows = statement.all(...params)
 							return { getAllSync: () => rows, getFirstSync: () => rows[0] }
 						}
+						if (faults.stepWriteOnce && sql.isTransaction && /\breturning\b/i.test(query)) {
+							// Expo SQLite runSync steps once and leaves a returned row unread.
+							const cursor = statement.iterate(...params)
+							if (!cursor.next().done) openWriteCursors.push(cursor)
+							return { changes: 0 }
+						}
+						if (/^rollback\b/i.test(query)) {
+							for (const cursor of openWriteCursors.splice(0)) cursor.return()
+						}
 						const result = statement.run(...params)
 						return { changes: result.changes, lastInsertRowId: result.lastInsertRowid }
 					},
@@ -165,6 +175,7 @@ function harness(t) {
 	const native = {
 		react: {
 			createContext: () => ({ Provider: "Provider" }),
+			useCallback: (callback) => callback,
 			useState(initial) {
 				const host = hookHost
 				const index = host.index++
@@ -273,14 +284,19 @@ function harness(t) {
 		},
 		"@/src/services/apiClient": {
 			apiClient: {
-				post: async (url) => {
+				post: async (url, body, config) => {
 					api.calls.push([url, secure.get("auth_token")])
+					if (url === "/sync" && api.syncRequest) return api.syncRequest(body, config)
 					if (api.logoutError) throw api.logoutError
 					return { data: {} }
 				},
 				get: async (url, config) => {
 					const token = config.headers.Authorization.replace("Bearer ", "")
 					api.calls.push([url, token])
+					if (url.endsWith("/notes") && api.recommendationRequest) {
+						return api.recommendationRequest(url, config)
+					}
+					if (url === "/shares" && api.sharesRequest) return api.sharesRequest(config)
 					if (api.profileRequest) return api.profileRequest(config)
 					if (!profiles.has(token)) throw new Error("Injected profile lookup failure")
 					return { data: { data: profiles.get(token) } }
@@ -289,7 +305,13 @@ function harness(t) {
 		},
 	}
 	function resolve(target) {
-		for (const candidate of [target, target + ".ts", target + ".js", path.join(target, "index.ts")])
+		for (const candidate of [
+			target,
+			target + ".ts",
+			target + ".tsx",
+			target + ".js",
+			path.join(target, "index.ts"),
+		])
 			if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate
 		throw new Error(`Missing test module ${target}`)
 	}
@@ -410,6 +432,36 @@ function harness(t) {
 					for (const cleanup of cleanups) cleanup?.()
 				},
 			}
+		},
+		focusRecommendationInbox(auth, read) {
+			const host = { state: [], index: 0 }
+			let onNetworkChange
+			let focus
+			native.react.useContext = () => auth
+			native["react-native"].AppState = {
+				currentState: "active",
+				addEventListener: () => ({ remove() {} }),
+			}
+			native["expo-router"] = {
+				useFocusEffect: (callback) => {
+					focus = callback
+				},
+			}
+			native["expo-network"] = {
+				addNetworkStateListener(callback) {
+					onNetworkChange = callback
+					return { remove() {} }
+				},
+			}
+			const { useRecommendationInbox: renderInbox } = load("src/hooks/useRecommendationInbox.ts")
+			hookHost = host
+			try {
+				renderInbox(read)
+			} finally {
+				hookHost = null
+			}
+			const blur = focus()
+			return { blur, restoreNetwork: () => onNetworkChange({ isConnected: true }) }
 		},
 		restart() {
 			cache.clear()

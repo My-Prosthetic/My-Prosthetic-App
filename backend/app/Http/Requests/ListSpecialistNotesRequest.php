@@ -20,6 +20,7 @@ class ListSpecialistNotesRequest extends FormRequest
     {
         return [
             'type' => ['sometimes', 'string', Rule::enum(SpecialistNoteType::class)],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:20'],
         ];
     }
 }

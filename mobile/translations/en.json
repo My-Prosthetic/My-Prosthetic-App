@@ -223,6 +223,8 @@
 		"editSpecialists": "Edit my specialists",
 		"loading": "Loading specialists...",
 		"loadError": "Could not load specialists.",
+		"syncError": "Could not fetch recommendations. Your saved history is available on this device.",
+		"unknownAuthor": "Author unavailable",
 		"empty": "No specialists yet.",
 		"noResults": "No specialists match your search.",
 		"specialistRole": "Prosthetist",

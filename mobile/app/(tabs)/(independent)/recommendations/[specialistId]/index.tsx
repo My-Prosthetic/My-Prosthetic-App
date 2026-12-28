@@ -1,7 +1,9 @@
 import { ScrollView, StyleSheet, View } from "react-native"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import { useLocalSearchParams } from "expo-router"
 import { useTranslation } from "react-i18next"
+import { useAuth } from "@/context/AuthContext"
+import { getDatabaseSession } from "@/db/client"
 
 import {
 	getSpecialistWithMessagesById,
@@ -18,6 +20,7 @@ import {
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
+import { useRecommendationInbox } from "@/src/hooks/useRecommendationInbox"
 
 interface RecommendationItem {
 	id: string
@@ -92,7 +95,8 @@ function SpecialistCard({
 	specialist: SpecialistWithMessages
 	role: string
 }) {
-	const displayName = getSpecialistDisplayName(specialist)
+	const { t } = useTranslation()
+	const displayName = getSpecialistDisplayName(specialist) || t("recommendations.unknownAuthor")
 
 	return (
 		<ThemedView colorName="bg_0" style={styles.specialistCard}>
@@ -154,55 +158,42 @@ function RecommendationEntry({ item }: { item: RecommendationItem }) {
 }
 
 export default function RecommendationsScreen() {
+	const { status, sessionKey } = useAuth()
 	const { specialistId: specialistIdParam } = useLocalSearchParams<{
 		specialistId?: string | string[]
 	}>()
 	const specialistId = Array.isArray(specialistIdParam) ? specialistIdParam[0] : specialistIdParam
+	if (status !== "AUTHENTICATED" && status !== "GUEST") return null
+	return <RecommendationThread key={sessionKey + ":" + specialistId} specialistId={specialistId} />
+}
+
+function RecommendationThread({ specialistId }: { specialistId?: string }) {
+	const { sessionKey } = useAuth()
 	const { t } = useTranslation()
 	const scrollRef = useRef<ScrollView>(null)
-	const [specialist, setSpecialist] = useState<SpecialistWithMessages | null>(null)
-	const [isLoading, setIsLoading] = useState(true)
-	const [loadError, setLoadError] = useState(false)
 	const { dateFormat } = useDateFormatter()
+	const read = useCallback(
+		() => (specialistId ? getSpecialistWithMessagesById(specialistId) : Promise.resolve(null)),
+		[specialistId]
+	)
+	const {
+		data: specialist,
+		loading: isLoading,
+		loadError,
+		syncError,
+	} = useRecommendationInbox(read)
 
 	useEffect(() => {
-		let isCancelled = false
-
-		const loadSpecialist = async () => {
-			setIsLoading(true)
-			setLoadError(false)
-			setSpecialist(null)
-
-			if (!specialistId) {
-				setIsLoading(false)
-				return
-			}
-
-			try {
-				const result = await getSpecialistWithMessagesById(specialistId)
-				if (isCancelled) return
-				setSpecialist(result)
-
-				if (result) {
-					try {
-						await markSpecialistMessagesAsRead(specialistId)
-					} catch (error) {
-						console.error("Failed to mark specialist messages as read:", error)
-					}
-				}
-			} catch (error) {
-				console.error("Failed to load specialist messages:", error)
-				if (!isCancelled) setLoadError(true)
-			} finally {
-				if (!isCancelled) setIsLoading(false)
-			}
+		if (
+			specialist &&
+			getDatabaseSession()?.key === sessionKey &&
+			specialist.messages.some((message) => message.isUnread)
+		) {
+			void markSpecialistMessagesAsRead(specialist.id).catch(() => {
+				console.warn("Could not update the recommendation read status.")
+			})
 		}
-
-		void loadSpecialist()
-		return () => {
-			isCancelled = true
-		}
-	}, [specialistId])
+	}, [specialist, sessionKey])
 
 	const recommendationItems = useMemo(
 		() =>
@@ -231,6 +222,9 @@ export default function RecommendationsScreen() {
 				</ThemedView>
 
 				<View style={styles.feedContainer}>
+					{syncError && (
+						<ThemedText variant="H4" colorName="blue2" tx="recommendations.syncError" />
+					)}
 					{isLoading ? (
 						<ThemedText variant="H4" colorName="blue2">
 							{t("recommendations.loading")}

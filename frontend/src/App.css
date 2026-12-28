@@ -19,13 +19,20 @@
 :root {
 	--blue: #065a8e;
 	--blue-light: #72aacc;
+	--blue-pale: #d3eeff;
 	--paper: #fafcff;
 	--field: #f1f6fb;
 	--graphite: #2b3a51;
 	--magenta: #a43bb2;
+	--magenta-light: #b74cc5;
 	--green: #09803f;
 	--red: #b51932;
-	--gradient: linear-gradient(115deg, #065a8e 12%, #72aacc 72%, #d3eeff 100%);
+	--gradient: linear-gradient(
+		115deg,
+		var(--blue) 12%,
+		var(--blue-light) 72%,
+		var(--blue-pale) 100%
+	);
 	--body-font: Cabin, sans-serif;
 	--heading-font: Montserrat, sans-serif;
 }
@@ -327,7 +334,7 @@ h1 {
 	margin-top: 1.6vh;
 }
 .info-notice {
-	background: #d3eeff;
+	background: var(--blue-pale);
 }
 .error-notice {
 	background: #fff0f2;

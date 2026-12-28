@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Stack, ThemeProvider as NavThemeProvider, DefaultTheme } from "expo-router"
-import { StyleSheet } from "react-native"
+import { AppState, StyleSheet } from "react-native"
 import { useFonts } from "expo-font"
 import * as SplashScreen from "expo-splash-screen"
 import { Roboto_500Medium } from "@expo-google-fonts/roboto"
@@ -18,6 +18,8 @@ import { KeyboardProvider } from "react-native-keyboard-controller"
 import { StartupScreen } from "@/src/components/startup/StartupScreen"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
+import { useNetworkStatus } from "@/src/hooks/useNetworkStatus"
+import { requestSharedMedicalHistorySync } from "@/src/services/sharedRecordsSync"
 
 SplashScreen.preventAutoHideAsync().catch((error) => {
 	console.warn("SplashScreen error:", error)
@@ -102,6 +104,17 @@ const styles = StyleSheet.create({
 
 function SessionNavigation(props: { fontsLoaded: boolean; fontsError: Error | null }) {
 	const { sessionKey, status } = useAuth()
+	const { isOnline } = useNetworkStatus()
+	useEffect(() => {
+		if (status !== "AUTHENTICATED" || !sessionKey || !isOnline) return
+
+		requestSharedMedicalHistorySync(sessionKey)
+		const foreground = AppState.addEventListener("change", (state) => {
+			if (state === "active") requestSharedMedicalHistorySync(sessionKey)
+		})
+		return () => foreground.remove()
+	}, [sessionKey, status, isOnline])
+
 	useEffect(() => {
 		if (
 			!__DEV__ ||
