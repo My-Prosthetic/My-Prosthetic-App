@@ -166,3 +166,18 @@ export async function updateIncident(
 		return updated ?? null
 	})
 }
+
+export async function deleteIncident(id: string): Promise<Incident | null> {
+	const now = new Date().toISOString()
+	const [deleted] = await db
+		.update(incidents)
+		.set({
+			deletedAt: now,
+			updatedAt: now,
+			isDirty: true,
+		})
+		.where(and(eq(incidents.id, id), isNull(incidents.deletedAt)))
+		.returning()
+
+	return deleted ?? null
+}

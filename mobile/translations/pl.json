@@ -517,6 +517,13 @@
 	"newIncident": {
 		"editTitle": "EDYTUJ INCYDENT",
 		"saveEdit": "ZAPISZ ZMIANY",
+		"deleteIncident": "USUŃ INCYDENT",
+		"deleteWarningTitle": "Usunięcie incydentu",
+		"deleteWarningMessage": "Czy na pewno chcesz usunąć ten incydent?",
+		"continueDelete": "Kontynuuj",
+		"deleteConfirmTitle": "Potwierdź usunięcie incydentu",
+		"deleteConfirmMessage": "Incydent zostanie usunięty. Tej czynności nie można cofnąć.",
+		"deleteError": "Nie udało się usunąć incydentu.",
 		"title": "NOWY INCYDENT",
 		"time": "GODZINA",
 		"type": "TYP INCYDENTU:",

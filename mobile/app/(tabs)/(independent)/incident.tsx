@@ -23,6 +23,7 @@ import { ThemeColors, useTheme } from "@/context/ThemeContext"
 import { getDatabaseSession } from "@/db/client"
 import {
 	createIncident,
+	deleteIncident,
 	getIncidentById,
 	getIncidentCustomValues,
 	updateIncident,
@@ -44,6 +45,7 @@ import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconFile from "@/assets/icons/file.svg"
 import IconPlus from "@/assets/icons/plus.svg"
 import IconMic from "@/assets/icons/mic.svg"
+import IconTrash from "@/assets/icons/trash-bin.svg"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
@@ -474,6 +476,39 @@ export default function NewIncidentScreen() {
 			setIsSaving(false)
 		}
 	}
+	const handleDelete = () => {
+		if (!editId || !editRecord || isSaving) return
+
+		Alert.alert(t("newIncident.deleteWarningTitle"), t("newIncident.deleteWarningMessage"), [
+			{ text: t("common.cancel"), style: "cancel" },
+			{
+				text: t("newIncident.continueDelete"),
+				style: "destructive",
+				onPress: () => {
+					Alert.alert(t("newIncident.deleteConfirmTitle"), t("newIncident.deleteConfirmMessage"), [
+						{ text: t("common.cancel"), style: "cancel" },
+						{
+							text: t("newIncident.deleteIncident"),
+							style: "destructive",
+							onPress: async () => {
+								try {
+									setIsSaving(true)
+									const deleted = await deleteIncident(editId)
+									if (!deleted) throw new Error("Incident not found")
+									router.back()
+								} catch (error) {
+									console.error("Failed to delete incident:", error)
+									Alert.alert(t("common.error"), t("newIncident.deleteError"))
+								} finally {
+									setIsSaving(false)
+								}
+							},
+						},
+					])
+				},
+			},
+		])
+	}
 	const selectIncidentType = (value: string) => {
 		setIncidentType(value)
 		if (value === "phantom_pain" || value === "mechanical_failure") {
@@ -765,22 +800,46 @@ export default function NewIncidentScreen() {
 					</ThemedText>
 				)}
 
-				<ThemedView
-					colorName="blue2"
-					onPress={() => void saveIncident()}
-					disabled={isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)}
-					style={[
-						styles.saveButton,
-						(isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)) &&
-							styles.disabledButton,
-					]}
-				>
-					<ThemedText variant="H1" colorName="bg_0" style={styles.saveButtonText}>
-						{t(
-							isSaving ? "newIncident.saving" : editId ? "newIncident.saveEdit" : "newIncident.save"
-						)}
-					</ThemedText>
-				</ThemedView>
+				<View style={styles.actions}>
+					<ThemedView
+						colorName="blue2"
+						onPress={() => void saveIncident()}
+						disabled={isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)}
+						style={[
+							styles.saveButton,
+							(isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)) &&
+								styles.disabledButton,
+						]}
+					>
+						<ThemedText variant="H1" colorName="bg_0" style={styles.saveButtonText}>
+							{t(
+								isSaving
+									? "newIncident.saving"
+									: editId
+										? "newIncident.saveEdit"
+										: "newIncident.save"
+							)}
+						</ThemedText>
+					</ThemedView>
+					{editId && (
+						<>
+							<ThemedView
+								colorName="false"
+								onPress={!isSaving && editRecord ? handleDelete : undefined}
+								disabled={isSaving || !editRecord}
+								style={[styles.saveButton, (isSaving || !editRecord) && styles.disabledButton]}
+							>
+								<ThemedText variant="H1" colorName="bg_0" style={styles.saveButtonText}>
+									{t("newIncident.deleteIncident")}
+								</ThemedText>
+							</ThemedView>
+							<ThemedView onPress={() => router.back()} style={styles.cancelButton}>
+								<IconTrash color={colors.false} />
+								<ThemedText tx="common.cancel" variant="H1" colorName="false" />
+							</ThemedView>
+						</>
+					)}
+				</View>
 			</ThemedView>
 
 			<ThemedDialog
@@ -985,7 +1044,14 @@ const getStyles = (colors: ThemeColors, width: number) => {
 				alignItems: "center",
 				justifyContent: "center",
 				borderRadius: 19,
-				marginTop: 30,
+			},
+			actions: { gap: 16, marginTop: 30 },
+			cancelButton: {
+				minHeight: 44,
+				flexDirection: "row",
+				alignItems: "center",
+				justifyContent: "center",
+				gap: 10,
 			},
 			disabledButton: { opacity: 0.5 },
 			saveButtonText: { fontSize: 14, lineHeight: 19 },
