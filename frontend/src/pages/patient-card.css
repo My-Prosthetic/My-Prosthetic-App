@@ -1,0 +1,324 @@
+.dashboard-main.patient-card {
+	width: min(1234px, calc(100% - 40px));
+	margin-top: 28px;
+	color: var(--graphite);
+}
+.patient-card-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 18px;
+	margin-bottom: 32px;
+	color: var(--blue);
+}
+.patient-card-back .dashboard-icon,
+.measurement-card .dashboard-icon {
+	width: 12px;
+	height: 18px;
+}
+.patient-summary {
+	display: grid;
+	grid-template-columns: 1.08fr 1.4fr 1.07fr 0.9fr;
+	min-height: 135px;
+	gap: 0;
+	padding: 16px 20px;
+	border: 1px solid var(--blue-light);
+	border-radius: 15px;
+	margin-bottom: 44px;
+	background: var(--paper);
+	font-size: 18px;
+	overflow-wrap: anywhere;
+}
+.patient-summary > * {
+	min-width: 0;
+}
+.offline-patient-summary {
+	grid-template-columns: 1.08fr 1.4fr 1.1fr;
+}
+.patient-summary > dl {
+	border-left: 1px solid #d3eeff;
+	margin: 10px 0 2px;
+	padding: 0 16px 0 29px;
+}
+.patient-summary dl {
+	display: grid;
+	align-content: start;
+	gap: 10px;
+}
+.patient-summary dl div {
+	line-height: 1.35;
+}
+.patient-summary dl dt,
+.patient-summary dl dd {
+	display: inline;
+	margin: 0;
+	font-weight: inherit;
+}
+.patient-summary dl dt {
+	color: var(--blue);
+	margin-right: 0.24em;
+}
+.patient-summary-id {
+	font-size: 15px;
+}
+.patient-summary-identity {
+	display: flex;
+	align-items: flex-start;
+	gap: 20px;
+	padding-right: 16px;
+}
+.patient-summary-identity h1 {
+	margin: 6px 0 10px;
+	color: var(--blue);
+	font-family: var(--heading-font);
+	font-size: 22px;
+	font-weight: 700;
+	text-align: left;
+}
+.patient-summary-identity dl {
+	margin: 0;
+}
+.patient-avatar {
+	display: grid;
+	place-items: center;
+	width: 60px;
+	height: 60px;
+	flex: 0 0 60px;
+	border-radius: 50%;
+	background: var(--blue-light);
+	color: var(--paper);
+}
+.patient-avatar .dashboard-icon {
+	width: 36px;
+	height: 36px;
+}
+.patient-card-panel {
+	background: var(--paper);
+	border-radius: 15px;
+}
+.patient-card-tabs {
+	display: grid;
+	grid-template-columns: 1.14fr 1.24fr 0.81fr 0.97fr;
+	background: var(--blue);
+	border-radius: 15px;
+}
+.patient-card-tabs a {
+	display: grid;
+	place-items: center;
+	min-height: 51px;
+	padding: 8px 12px;
+	border-radius: 15px;
+	color: var(--paper);
+	font-size: 18px;
+	text-align: center;
+}
+.patient-card-tabs a.active {
+	color: var(--graphite);
+	background: #d3eeff;
+}
+.patient-card-tabs a:focus-visible {
+	outline-offset: -4px;
+}
+.patient-card-columns {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: start;
+	gap: clamp(24px, 4vw, 50px);
+	padding: 39px clamp(24px, 3.2vw, 45px) 25px;
+}
+.patient-card-columns h2 {
+	margin: 0 0 14px;
+	font-family: var(--body-font);
+	font-weight: 500;
+	font-size: 16px;
+	color: var(--blue);
+}
+.patient-card-state {
+	padding: 24px;
+}
+.patient-card-state h2 {
+	font-size: 20px;
+	color: var(--blue);
+}
+.patient-medical-panel {
+	display: grid;
+	align-content: start;
+	gap: 32px;
+	min-height: 543px;
+	padding: 20px 24px 44px;
+	border-radius: 20px;
+	background: #d3eeff;
+}
+.patient-conditions,
+.patient-medications {
+	margin: 0;
+	font-size: 18px;
+	overflow-wrap: anywhere;
+}
+.patient-conditions {
+	padding-left: 12px;
+}
+.patient-medications {
+	padding-left: 30px;
+}
+.patient-medications > li {
+	margin-bottom: 8px;
+}
+.patient-medications > li::marker {
+	color: var(--blue);
+}
+.measurement-card {
+	display: grid;
+	justify-items: start;
+	gap: 4px;
+	margin-top: 24px;
+}
+.measurement-card [role="link"] {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	color: #7d4590;
+}
+.patient-summary .patient-kind {
+	font-size: 15px;
+}
+.offline-recommendation-notice {
+	font-size: 15px;
+}
+.offline-patient-report {
+	padding: 0 clamp(12px, 3.2vw, 45px) 25px;
+}
+.offline-patient-report summary {
+	color: var(--blue);
+}
+.card-text-field {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 8px;
+	padding: 10px 14px;
+	border: 1px solid var(--blue-light);
+	border-radius: 20px;
+	background: var(--paper);
+}
+.patient-recommendations .card-text-field {
+	background: var(--field);
+}
+.card-text-field textarea {
+	display: block;
+	width: 100%;
+	min-height: 50px;
+	padding: 2px 8px;
+	resize: vertical;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--graphite);
+	font: 500 18px/1.25 var(--body-font);
+}
+.card-text-field textarea::placeholder {
+	color: #4a5b70;
+	opacity: 1;
+}
+.private-patient-note textarea {
+	min-height: 76px;
+}
+.card-text-field .card-submit {
+	min-width: 80px;
+	min-height: 24px;
+	padding: 1px 14px;
+	border-radius: 12px;
+	font: 700 12px/1.5 var(--heading-font);
+}
+.patient-card-retry {
+	padding: 6px 14px;
+}
+.patient-card .app-notice {
+	margin: 8px 0;
+}
+.recommendation-history {
+	margin-top: 29px;
+}
+.recommendation-list {
+	display: grid;
+	gap: 18px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.recommendation-list p {
+	margin: 0;
+	padding: 12px 23px 15px;
+	border: 1px solid var(--blue-light);
+	border-radius: 20px;
+	font-size: 18px;
+	line-height: 1.23;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.recommendation-list footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 2px 12px;
+	margin-top: 6px;
+	color: var(--blue);
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.recommendation-pagination {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	margin-top: 13px;
+	color: var(--blue);
+}
+.recommendation-pagination .dashboard-icon {
+	width: 14px;
+	height: 20px;
+}
+@media (max-width: 1040px) {
+	.patient-summary {
+		grid-template-columns: 1fr 1fr;
+		gap: 16px;
+	}
+	.patient-summary > dl {
+		margin: 0;
+		padding-left: 16px;
+	}
+	.patient-summary > dl:nth-child(3) {
+		border-left: 0;
+		padding-left: 0;
+	}
+}
+@media (max-width: 760px) {
+	.patient-card-columns {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.patient-card-tabs {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.patient-medical-panel {
+		min-height: auto;
+		padding-bottom: 24px;
+	}
+	.card-text-field .card-submit {
+		min-height: 44px;
+	}
+}
+@media (max-width: 500px) {
+	.patient-summary {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.patient-summary > dl {
+		border-left: 0;
+		border-top: 1px solid #d3eeff;
+		padding: 12px 0 0;
+	}
+	.patient-card-tabs a {
+		font-size: 16px;
+	}
+	.patient-card-columns {
+		padding-inline: 12px;
+	}
+}

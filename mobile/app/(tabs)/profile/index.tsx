@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native"
 import { useFocusEffect, useRouter } from "expo-router"
 import { useTranslation } from "react-i18next"
 
+import { useAuth } from "@/context/AuthContext"
 import { useTheme } from "@/context/ThemeContext"
 import {
 	addMedicalCondition,
@@ -21,6 +22,7 @@ import { ThemedDialog } from "@/src/components/ThemedDialog"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
+import { requestSharedMedicalHistorySync } from "@/src/services/sharedRecordsSync"
 
 import IconChevronRight from "@/assets/icons/chevron-right.svg"
 import IconMeasure from "@/assets/icons/measure-filled.svg"
@@ -35,6 +37,7 @@ const normalizeEntry = (value: string) => value.trim().toLocaleLowerCase()
 
 export default function ProfileScreen() {
 	const { colors } = useTheme()
+	const { sessionKey, status } = useAuth()
 	const router = useRouter()
 	const { t } = useTranslation()
 
@@ -66,6 +69,11 @@ export default function ProfileScreen() {
 			}
 		}, [])
 	)
+
+	const syncMedicalHistory = useCallback(() => {
+		if (status === "AUTHENTICATED" && sessionKey) requestSharedMedicalHistorySync(sessionKey)
+	}, [sessionKey, status])
+	useFocusEffect(syncMedicalHistory)
 
 	useEffect(() => {
 		let mounted = true
@@ -112,6 +120,7 @@ export default function ProfileScreen() {
 	const handleKLevelSelect = async (level: KLevelId) => {
 		await updateMedicalKLevel(level)
 		setSelectedKLevel(level)
+		syncMedicalHistory()
 	}
 
 	const handleAddCondition = async (input: { name: string }) => {
@@ -124,6 +133,7 @@ export default function ProfileScreen() {
 				name: savedCondition.name,
 			},
 		])
+		syncMedicalHistory()
 	}
 
 	const handleAddMedication = async (input: { name: string; usage: string }) => {
@@ -137,6 +147,7 @@ export default function ProfileScreen() {
 				usage: savedMedication.usage,
 			},
 		])
+		syncMedicalHistory()
 	}
 
 	const handleSaveCondition = async (name: string) => {
@@ -154,6 +165,7 @@ export default function ProfileScreen() {
 
 		if (deletedCondition) {
 			setConditions((current) => current.filter((condition) => condition.id !== id))
+			syncMedicalHistory()
 		}
 	}
 
@@ -162,6 +174,7 @@ export default function ProfileScreen() {
 
 		if (deletedMedication) {
 			setMedications((current) => current.filter((medication) => medication.id !== id))
+			syncMedicalHistory()
 		}
 	}
 

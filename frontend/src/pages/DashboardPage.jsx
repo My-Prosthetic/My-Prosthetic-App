@@ -2,13 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import { apiError, http, initializeCsrf } from "../api/http.js"
-import { AppHeader } from "../components/AppHeader.jsx"
 import { DashboardIcon } from "../components/DashboardIcon.jsx"
 import { PatientImport } from "../components/PatientImport.jsx"
 import { Modal } from "../components/Modal.jsx"
 import { Notice } from "../components/Notice.jsx"
-import { formatUpdatedAt, prosthesisLabel } from "../utils/patientDisplay.js"
-import "./dashboard.css"
+import { formatUpdatedAt, patientPath, prosthesisLabel } from "../utils/patientDisplay.js"
 
 export function DashboardPage() {
 	const { t } = useTranslation()
@@ -30,10 +28,16 @@ export function DashboardPage() {
 	const [removing, setRemoving] = useState(false)
 	const [removeError, setRemoveError] = useState("")
 	const [notice, setNotice] = useState("")
-	const pending = useRef(false)
-	const pendingOpen = useRef(false)
+	const pending = useRef(null)
+	const pendingOpen = useRef(null)
 	const [openingId, setOpeningId] = useState(null)
 	const [openError, setOpenError] = useState("")
+	useEffect(() => {
+		return () => {
+			pending.current?.abort()
+			pendingOpen.current?.abort()
+		}
+	}, [])
 	useEffect(() => {
 		let active = true
 		const controller = new window.AbortController()
@@ -71,51 +75,63 @@ export function DashboardPage() {
 	}
 	const openCard = async (patient) => {
 		if (pendingOpen.current) return
-		pendingOpen.current = true
+		const request = new window.AbortController()
+		pendingOpen.current = request
 		setOpeningId(patient.id)
 		setOpenError("")
 		try {
 			if (patient.can_read_incidents) {
 				await initializeCsrf()
-				await http.post(`/api/shared-patients/${encodeURIComponent(patient.id)}/incidents/read`, {
-					incident_ids: patient.unread_incident_ids,
-				})
+				if (request.signal.aborted) return
+				await http.post(
+					`/api/shared-patients/${encodeURIComponent(patient.id)}/incidents/read`,
+					{ incident_ids: patient.unread_incident_ids },
+					{ signal: request.signal }
+				)
 			}
-			navigate(`/patients/${encodeURIComponent(patient.id)}`, {
+			if (request.signal.aborted) return
+			navigate(patientPath(patient.id, patient.kind) + "/card", {
 				state: { returnTo: `/dashboard?${searchParams.toString()}` },
 			})
 		} catch (failure) {
+			if (request.signal.aborted) return
 			setOpenError(
 				`Nie udało się otworzyć karty i zapisać odczytu. ${t(apiError(failure).message)} Spróbuj ponownie, wybierając „Otwórz Kartę”.`
 			)
 		} finally {
-			pendingOpen.current = false
-			setOpeningId(null)
+			pendingOpen.current = null
+			if (!request.signal.aborted) setOpeningId(null)
 		}
 	}
 	const remove = async () => {
 		if (pending.current) return
-		pending.current = true
+		const request = new window.AbortController()
+		pending.current = request
 		setRemoving(true)
 		setRemoveError("")
 		try {
 			await initializeCsrf()
-			await http.delete(`/api/shared-patients/${encodeURIComponent(selected.id)}`)
-			setNotice(`Usunięto udostępnienie: ${selected.name}.`)
+			if (request.signal.aborted) return
+			const offline = selected.kind === "offline"
+			const prefix = offline ? "/api/offline-patients/" : "/api/shared-patients/"
+			await http.delete(prefix + encodeURIComponent(selected.id), { signal: request.signal })
+			if (request.signal.aborted) return
+			setNotice(`${offline ? "Zarchiwizowano kartę" : "Usunięto udostępnienie"}: ${selected.name}.`)
 			setSelected(null)
 			setLoading(true)
 			setReload((value) => value + 1)
 		} catch (failure) {
-			setRemoveError(apiError(failure).message)
+			if (!request.signal.aborted) setRemoveError(apiError(failure).message)
 		} finally {
-			pending.current = false
-			setRemoving(false)
+			pending.current = null
+			if (!request.signal.aborted) setRemoving(false)
 		}
 	}
 	const meta = result?.meta
+	const archive = selected?.kind === "offline"
+	const removeLabel = archive ? "Zarchiwizuj kartę" : "Usuń udostępnienie"
 	return (
-		<div className="dashboard-shell">
-			<AppHeader />
+		<>
 			<main className="dashboard-main">
 				<div className="dashboard-heading">
 					<span className="dashboard-home">
@@ -134,7 +150,7 @@ export function DashboardPage() {
 						<DashboardIcon name="search" />
 						<input
 							aria-label="Szukaj pacjenta"
-							placeholder="Szukaj pacjenta (Imię, Nazwisko, ID...)"
+							placeholder="Szukaj pacjenta (Imię, Nazwisko, ID)..."
 							type="search"
 							maxLength={100}
 							value={query.q}
@@ -159,7 +175,17 @@ export function DashboardPage() {
 							Wymagają uwagi ({result?.counts.attention ?? "—"})
 						</button>
 					</div>
-					<PatientImport />
+					<PatientImport
+						onImported={({ id, created }) => {
+							setNotice(
+								created
+									? "Dodano kartę pacjenta offline."
+									: "Ten raport jest już na liście pacjentów."
+							)
+							setReload((value) => value + 1)
+							change({ q: "#MP-" + id.toUpperCase(), filter: "all", page: 1 })
+						}}
+					/>
 				</div>
 				<Notice error>{openError}</Notice>
 				{notice && (
@@ -171,12 +197,12 @@ export function DashboardPage() {
 					className="patient-table-wrap"
 					tabIndex={0}
 					role="region"
-					aria-label="Lista udostępnionych pacjentów"
+					aria-label="Lista pacjentów"
 					aria-busy={loading}
 				>
 					<table className="patient-table">
 						<caption className="visually-hidden">
-							Pacjenci, którzy udostępnili Ci dokumentację
+							Udostępnieni pacjenci i pacjenci dodani z pliku
 						</caption>
 						<colgroup>
 							<col className="patient-col" />
@@ -184,36 +210,30 @@ export function DashboardPage() {
 							<col className="prosthesis-col" />
 							<col className="status-col" />
 							<col className="action-col" />
-							<col className="delete-col" />
 						</colgroup>
 						<thead>
 							<tr>
-								{["Pacjent", "Ostatnia aktualizacja", "Proteza", "Status", "Akcja"].map(
+								{["Pacjent", "Ostatnia aktualizacja", "Proteza", "Status", "Akcje"].map(
 									(heading) => (
 										<th key={heading} scope="col">
 											{heading}
 										</th>
 									)
 								)}
-								<th scope="col" className="delete-heading">
-									<span className="visually-hidden">Usuń udostępnienie</span>
-								</th>
 							</tr>
 						</thead>
 						<tbody>
 							{loading ? (
 								<tr>
-									<td colSpan={6} className="table-state">
+									<td colSpan={5} className="table-state">
 										<p role="status">
-											{result
-												? "Aktualizowanie listy pacjentów…"
-												: "Ładowanie udostępnionych pacjentów…"}
+											{result ? "Aktualizowanie listy pacjentów…" : "Ładowanie pacjentów…"}
 										</p>
 									</td>
 								</tr>
 							) : error ? (
 								<tr>
-									<td colSpan={6} className="table-state">
+									<td colSpan={5} className="table-state">
 										<Notice error>{error}</Notice>
 										<button className="app-button" onClick={() => setReload((value) => value + 1)}>
 											Spróbuj ponownie
@@ -222,13 +242,11 @@ export function DashboardPage() {
 								</tr>
 							) : !result?.data.length ? (
 								<tr>
-									<td colSpan={6} className="table-state">
-										<h2>
-											{result?.counts.all === 0 ? "Brak udostępnionych pacjentów" : "Brak wyników"}
-										</h2>
+									<td colSpan={5} className="table-state">
+										<h2>{result?.counts.all === 0 ? "Brak pacjentów" : "Brak wyników"}</h2>
 										<p>
 											{result?.counts.all === 0
-												? "Gdy pacjent udostępni Ci dokumentację, pojawi się na tej liście. Możesz także otworzyć lokalny podgląd karty z pliku."
+												? "Pacjenci pojawią się po udostępnieniu dokumentacji lub zaimportowaniu karty z pliku."
 												: "Żaden pacjent nie pasuje do wyszukiwania lub wybranego filtra."}
 										</p>
 										{result?.counts.all > 0 && (
@@ -243,10 +261,11 @@ export function DashboardPage() {
 								</tr>
 							) : (
 								result.data.map((patient) => (
-									<tr key={patient.id}>
+									<tr key={patient.kind + patient.id}>
 										<th scope="row">
 											<span className="patient-name">{patient.name}</span>
 											<span className="patient-id">ID: {patient.display_id}</span>
+											{patient.kind === "offline" && <span className="patient-kind">Offline</span>}
 										</th>
 										<td>
 											<time dateTime={patient.last_updated_at || undefined}>
@@ -258,39 +277,45 @@ export function DashboardPage() {
 												? patient.prostheses.map((prosthesis) => (
 														<div key={prosthesis.id}>{prosthesisLabel(prosthesis)}</div>
 													))
-												: "Brak udostępnionej protezy"}
+												: patient.kind === "offline"
+													? "Brak protezy w raporcie"
+													: "Brak udostępnionej protezy"}
 										</td>
 										<td>
-											<span
-												className={`patient-status ${patient.has_new_incident ? "new" : "stable"}`}
-											>
-												<span className="status-dot" />
-												{patient.has_new_incident ? "Nowy incydent" : "Stan stabilny"}
-											</span>
+											{patient.kind === "offline" ? (
+												"Dane z importu"
+											) : (
+												<span
+													className={`patient-status ${patient.has_new_incident ? "new" : "stable"}`}
+												>
+													<span className="status-dot" />
+													{patient.has_new_incident ? "Nowy incydent" : "Stan stabilny"}
+												</span>
+											)}
 										</td>
 										<td>
-											<button
-												type="button"
-												className="open-patient"
-												disabled={openingId !== null}
-												onClick={() => openCard(patient)}
-												aria-label={`Otwórz Kartę: ${patient.name}`}
-											>
-												{openingId === patient.id ? "Otwieranie…" : "Otwórz Kartę"}
-											</button>
-										</td>
-										<td className="delete-cell">
-											<button
-												className="icon-button delete-share"
-												type="button"
-												aria-label={`Usuń udostępnienie: ${patient.name}`}
-												onClick={() => {
-													setSelected(patient)
-													setRemoveError("")
-												}}
-											>
-												<DashboardIcon name="trash" />
-											</button>
+											<div className="patient-actions">
+												<button
+													type="button"
+													className="open-patient"
+													disabled={openingId !== null}
+													onClick={() => openCard(patient)}
+													aria-label={`Otwórz Kartę: ${patient.name}`}
+												>
+													{openingId === patient.id ? "Otwieranie…" : "Otwórz Kartę"}
+												</button>
+												<button
+													className="icon-button delete-share"
+													type="button"
+													aria-label={`${patient.kind === "offline" ? "Zarchiwizuj kartę" : "Usuń udostępnienie"}: ${patient.name}`}
+													onClick={() => {
+														setSelected(patient)
+														setRemoveError("")
+													}}
+												>
+													<DashboardIcon name="trash" />
+												</button>
+											</div>
 										</td>
 									</tr>
 								))
@@ -325,13 +350,17 @@ export function DashboardPage() {
 				</div>
 			</main>
 			{selected && (
-				<Modal title="Usuń udostępnienie" busy={removing} onClose={() => setSelected(null)}>
+				<Modal title={removeLabel} busy={removing} onClose={() => setSelected(null)}>
 					<p>
-						Czy usunąć udostępnienie dokumentacji pacjenta <strong>{selected.name}</strong>?
+						{archive
+							? "Czy zarchiwizować kartę pacjenta "
+							: "Czy usunąć udostępnienie dokumentacji pacjenta "}
+						<strong>{selected.name}</strong>?
 					</p>
 					<p>
-						Utracisz dostęp do dokumentacji. Konto pacjenta i jego udostępnienia innym specjalistom
-						zostaną zachowane.
+						{archive
+							? "Karta zniknie z pulpitu. Raport, notatka i historia zaleceń zostaną zachowane w archiwum."
+							: "Utracisz dostęp do dokumentacji. Konto pacjenta i jego udostępnienia innym specjalistom zostaną zachowane."}
 					</p>
 					<Notice error>{removeError}</Notice>
 					<div className="modal-actions">
@@ -339,11 +368,11 @@ export function DashboardPage() {
 							Anuluj
 						</button>
 						<button className="app-button danger-button" disabled={removing} onClick={remove}>
-							{removing ? "Usuwanie…" : "Usuń udostępnienie"}
+							{removing ? "Zapisywanie…" : removeLabel}
 						</button>
 					</div>
 				</Modal>
 			)}
-		</div>
+		</>
 	)
 }

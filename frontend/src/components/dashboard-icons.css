@@ -18,6 +18,9 @@
 .icon-profile {
 	--icon: url("../assets/icons/person-gear.svg");
 }
+.icon-person {
+	--icon: url("../assets/icons/person.svg");
+}
 .icon-previous {
 	--icon: url("../assets/icons/chevron-left.svg");
 }

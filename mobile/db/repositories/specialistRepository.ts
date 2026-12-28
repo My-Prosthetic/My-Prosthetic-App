@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm"
 
-import { db } from "../client"
+import { db, type LocalDatabase } from "../client"
 import {
 	specialists,
 	type Specialist,
@@ -83,14 +83,17 @@ export async function getSpecialistWithMessagesById(id: string) {
 	return specialist ?? null
 }
 
-export async function upsertSpecialist(input: UpsertSpecialistInput) {
+function specialistUpsert(
+	database: Pick<LocalDatabase["db"], "insert">,
+	input: UpsertSpecialistInput
+) {
 	const optionalValues = {
 		...(input.surname !== undefined ? { surname: input.surname } : {}),
 		...(input.email !== undefined ? { email: input.email } : {}),
 		...(input.phone !== undefined ? { phone: input.phone } : {}),
 	}
 
-	const [specialist] = await db
+	return database
 		.insert(specialists)
 		.values({
 			id: input.id,
@@ -103,7 +106,10 @@ export async function upsertSpecialist(input: UpsertSpecialistInput) {
 			target: specialists.id,
 			set: { name: input.name, ...optionalValues },
 		})
-		.returning()
+}
+
+export async function upsertSpecialist(input: UpsertSpecialistInput) {
+	const [specialist] = await specialistUpsert(db, input).returning()
 
 	if (!specialist) {
 		throw new Error("Failed to save specialist")
@@ -122,10 +128,13 @@ function normalizeCreatedAt(createdAt: string): string {
 	return new Date(timestamp).toISOString()
 }
 
-export async function upsertSpecialistMessage(input: UpsertSpecialistMessageInput) {
+function messageUpsert(
+	database: Pick<LocalDatabase["db"], "insert">,
+	input: UpsertSpecialistMessageInput
+) {
 	const createdAt = normalizeCreatedAt(input.createdAt)
 
-	const [message] = await db
+	return database
 		.insert(specialistMessages)
 		.values({ ...input, createdAt })
 		.onConflictDoUpdate({
@@ -136,13 +145,28 @@ export async function upsertSpecialistMessage(input: UpsertSpecialistMessageInpu
 				createdAt,
 			},
 		})
-		.returning()
+}
+
+export async function upsertSpecialistMessage(input: UpsertSpecialistMessageInput) {
+	const [message] = await messageUpsert(db, input).returning()
 
 	if (!message) {
 		throw new Error("Failed to save specialist message")
 	}
 
 	return message
+}
+
+export function saveRecommendationPage(
+	database: LocalDatabase["db"],
+	page: { specialist: UpsertSpecialistInput; message: UpsertSpecialistMessageInput }[]
+) {
+	database.transaction((transaction) => {
+		// SQLite cannot commit while a RETURNING statement still has unread rows.
+		const authors = new Map(page.map(({ specialist }) => [specialist.id, specialist]))
+		for (const specialist of authors.values()) specialistUpsert(transaction, specialist).run()
+		for (const { message } of page) messageUpsert(transaction, message).run()
+	})
 }
 
 export async function markSpecialistMessagesAsRead(specialistId: string) {

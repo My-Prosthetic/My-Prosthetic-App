@@ -22,6 +22,8 @@ RUN apk add --no-cache \
         opcache \
     && apk del $PHPIZE_DEPS
 
+RUN printf 'upload_max_filesize=5M\npost_max_size=8M\n' > "$PHP_INI_DIR/conf.d/patient-import.ini"
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html

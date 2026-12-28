@@ -4,13 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ReadPatientIncidentsRequest;
 use App\Http\Requests\SharedPatientsRequest;
+use App\Models\OfflinePatient;
 use App\Models\User;
 use App\Models\UserShare;
 use App\Services\SharedIncidentLog;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class SharedPatientController extends Controller
@@ -19,22 +22,32 @@ class SharedPatientController extends Controller
 
     public function index(SharedPatientsRequest $request): JsonResponse
     {
-        $query = $request->specialist()->sharedPatients()->where('role', 'patient');
-        $all = (clone $query)->count();
-        $unreadPatients = $this->incidentLog->unread($request->specialist())->select('user_shares.patient_id');
-        $attention = (clone $query)->whereIn('users.id', $unreadPatients)->count();
-        if ($request->string('filter')->toString() === 'attention') {
-            $query->whereIn('users.id', $unreadPatients);
+        $specialist = $request->specialist();
+        $online = $specialist->sharedPatients()->where('users.role', 'patient');
+        $offline = OfflinePatient::query()->activeFor($specialist);
+        $all = (clone $online)->count() + (clone $offline)->count();
+        $unreadPatients = $this->incidentLog->unread($specialist)->select('user_shares.patient_id');
+        $requiringAttention = (clone $online)->whereIn('users.id', $unreadPatients);
+        $attention = (clone $requiringAttention)->count();
+        $attentionOnly = $request->string('filter')->toString() === 'attention';
+
+        $candidates = ($attentionOnly ? $requiringAttention : clone $online)->getQuery()->toBase()
+            ->select(['users.id', 'users.name', 'users.search_name'])->selectRaw("'online' AS kind");
+        if (! $attentionOnly) {
+            $candidates->unionAll((clone $offline)->toBase()
+                ->select(['id', 'name', 'search_name'])->selectRaw("'offline' AS kind"));
         }
+
+        $query = DB::query()->fromSub($candidates, 'patients');
         $phrase = trim(User::searchNameFrom($request->string('q')->toString()));
 
         if ($phrase !== '') {
-            $query->where(function (Builder $match) use ($phrase): void {
-                $match->where(function (Builder $names) use ($phrase): void {
+            $query->where(function (QueryBuilder $match) use ($phrase): void {
+                $match->where(function (QueryBuilder $names) use ($phrase): void {
                     foreach (preg_split('/\s+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) as $word) {
-                        $names->whereRaw("users.search_name LIKE ? ESCAPE '!'", [$this->like($word)]);
+                        $names->whereRaw("search_name LIKE ? ESCAPE '!'", [$this->like($word)]);
                     }
-                })->orWhereRaw("LOWER(CAST(users.id AS TEXT)) LIKE ? ESCAPE '!'", [
+                })->orWhereRaw("LOWER(CAST(id AS TEXT)) LIKE ? ESCAPE '!'", [
                     $this->like(preg_replace('/^(id:\s*)?#?(mp-)?/i', '', $phrase)),
                 ]);
             });
@@ -42,10 +55,26 @@ class SharedPatientController extends Controller
 
         $total = (clone $query)->count();
         $page = min($request->integer('page', 1), max(1, (int) ceil($total / 5)));
-        $patients = $query->orderBy('users.name')->orderBy('users.id')->paginate(5, ['users.*'], 'page', $page);
+        $patients = $query->orderBy('name')->orderBy('id')->orderBy('kind')->paginate(5, ['id', 'kind'], 'page', $page, $total);
+        $rows = $patients->getCollection();
+        $onlineIds = $rows->where('kind', 'online')->pluck('id');
+        $offlineIds = $rows->where('kind', 'offline')->pluck('id');
+        $onlineRecords = $online->whereIn('users.id', $onlineIds)->get()->keyBy('id');
+        $offlineRecords = $offline->whereKey($offlineIds->all())
+            ->get(['id', 'name', 'report', 'updated_at'])->keyBy('id');
+        $summaries = $rows->map(function ($row) use ($onlineRecords, $offlineRecords, $specialist): ?array {
+            if ($row->kind === 'online') {
+                $patient = $onlineRecords->get($row->id);
+
+                return $patient === null ? null : $this->summary($patient, $specialist);
+            }
+            $patient = $offlineRecords->get($row->id);
+
+            return $patient === null ? null : $this->offlineSummary($patient);
+        })->filter()->values();
 
         return response()->json([
-            'data' => $patients->getCollection()->map(fn (User $patient): array => $this->summary($patient, $request->specialist())),
+            'data' => $summaries,
             'meta' => [
                 'current_page' => $patients->currentPage(),
                 'last_page' => $patients->lastPage(),
@@ -56,7 +85,7 @@ class SharedPatientController extends Controller
             ],
             'counts' => ['all' => $all, 'attention' => $attention],
             'attention_available' => true,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function destroy(SharedPatientsRequest $request, string $patient): Response
@@ -98,6 +127,7 @@ class SharedPatientController extends Controller
 
         return [
             'id' => $patient->id,
+            'kind' => 'online',
             'display_id' => '#MP-'.Str::upper($patient->id),
             'name' => $patient->name,
             'last_updated_at' => $dates->filter()->map(fn ($date) => Carbon::parse($date))->sort()->last()?->toISOString(),
@@ -111,6 +141,21 @@ class SharedPatientController extends Controller
             'has_new_incident' => $unread !== [],
             'can_read_incidents' => $permissions->incidentLog || $permissions->incidents !== [],
             'unread_incident_ids' => $unread,
+        ];
+    }
+
+    private function offlineSummary(OfflinePatient $patient): array
+    {
+        return [
+            'id' => $patient->id,
+            'kind' => 'offline',
+            'display_id' => $patient->displayId(),
+            'name' => $patient->name,
+            'last_updated_at' => $patient->updated_at?->toISOString(),
+            'prostheses' => $patient->export()->prostheses(),
+            'has_new_incident' => null,
+            'can_read_incidents' => false,
+            'unread_incident_ids' => [],
         ];
     }
 

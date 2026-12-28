@@ -26,8 +26,11 @@ type SharesResponse = {
 
 const authorization = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } })
 
-export async function getShares(token: string): Promise<Share[]> {
-	const response = await apiClient.get<SharesResponse>("/shares", authorization(token))
+export async function getShares(token: string, timeout?: number): Promise<Share[]> {
+	const response = await apiClient.get<SharesResponse>("/shares", {
+		...authorization(token),
+		timeout,
+	})
 	return response.data.data
 }
 
