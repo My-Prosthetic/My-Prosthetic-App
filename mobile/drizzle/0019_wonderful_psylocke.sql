@@ -1,0 +1,1 @@
+ALTER TABLE `incidents` DROP COLUMN `photo_uris_json`;

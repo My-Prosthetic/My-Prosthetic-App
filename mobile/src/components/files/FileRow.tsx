@@ -13,7 +13,7 @@ import IconImage from "@/assets/icons/image.svg"
 import IconVideo from "@/assets/icons/video.svg"
 import IconCube from "@/assets/icons/cube.svg"
 import IconPdf from "@/assets/icons/pdf.svg"
-import IconAudio from "@/assets/icons/incident/mic.svg"
+import IconAudio from "@/assets/icons/mic.svg"
 import IconTrash from "@/assets/icons/trash-bin.svg"
 import { useDateFormatter } from "@/src/hooks/useDateFormatter"
 

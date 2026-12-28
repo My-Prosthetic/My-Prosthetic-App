@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { memo, useEffect, useMemo, useRef, useState } from "react"
 import {
 	Alert,
-	Modal,
-	Pressable,
-	ScrollView,
+	FlatList,
 	StyleProp,
 	StyleSheet,
 	TextStyle,
@@ -18,7 +16,6 @@ import {
 	useAudioRecorder,
 	useAudioRecorderState,
 } from "expo-audio"
-import * as ImagePicker from "expo-image-picker"
 import { Directory, File, Paths } from "expo-file-system"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useTranslation } from "react-i18next"
@@ -26,6 +23,7 @@ import { ThemeColors, useTheme } from "@/context/ThemeContext"
 import { getDatabaseSession } from "@/db/client"
 import {
 	createIncident,
+	deleteIncident,
 	getIncidentById,
 	getIncidentCustomValues,
 	updateIncident,
@@ -37,19 +35,26 @@ import { getAllProstheses, type Prosthesis } from "@/db/repositories/prosthesisR
 import { IncidentBodyMap, type IncidentBodyView } from "@/src/components/incidents/IncidentBodyMap"
 import { ThemedHeader } from "@/src/components/ThemedHeader"
 import { DropdownSelect } from "@/src/components/DropdownSelect"
+import { HourPickerModal } from "@/src/components/HourPicker"
 import { ThemedInput } from "@/src/components/ThemedInput"
+import { ThemedDialog } from "@/src/components/ThemedDialog"
 import { SHORT_TEXT_MAX_LENGTH } from "@/src/constants/textLimits"
-import IconChevronDown from "@/assets/icons/incident/chevron-down.svg"
-import IconSchemaArrow from "@/assets/icons/incident/schema-arrow.svg"
-import IconFile from "@/assets/icons/incident/file.svg"
-import IconPlus from "@/assets/icons/incident/plus.svg"
-import IconClose from "@/assets/icons/incident/close.svg"
-import IconMic from "@/assets/icons/incident/mic.svg"
+import IconChevronDown from "@/assets/icons/chevron-down.svg"
+import IconChevronLeft from "@/assets/icons/chevron-left.svg"
+import IconChevronRight from "@/assets/icons/chevron-right.svg"
+import IconFile from "@/assets/icons/file.svg"
+import IconPlus from "@/assets/icons/plus.svg"
+import IconMic from "@/assets/icons/mic.svg"
+import IconTrash from "@/assets/icons/trash-bin.svg"
 import { ThemedText } from "@/src/components/ThemedText"
 import { ThemedView } from "@/src/components/ThemedView"
 import ThemedCheckbox from "@/src/components/ThemedCheckbox"
 import { KeyboardAwareScreen } from "@/src/components/KeyboardAwareScreen"
 import { formatHour } from "@/src/utils/dateTimeUtils"
+import {
+	PendingFileAttachments,
+	type PendingFileAttachmentsHandle,
+} from "@/src/components/files/PendingFileAttachments"
 
 type IncidentComponent = Awaited<ReturnType<typeof getComponentsByProsthesisId>>[number]
 
@@ -76,9 +81,8 @@ const WEEKDAY_KEYS = [
 	"newIncident.weekdays.sat",
 ] as const
 const BODY_VIEWS: IncidentBodyView[] = ["side", "top_inside", "front_back"]
-const MAX_PHOTOS = 3
 const DESCRIPTION_MAX_LENGTH = 500
-const CUSTOM_VALUE = "__custom__"
+const DATE_PAGE_SIZE = 14
 const INCIDENTS_DIRECTORY = "incidents"
 
 function parseCoordinates(
@@ -117,17 +121,12 @@ function getIncidentMediaDirectory(incidentId: string) {
 	return new Directory(Paths.document, session.storagePrefix, INCIDENTS_DIRECTORY, incidentId)
 }
 
-async function persistIncidentMedia(
-	sourceUri: string,
-	incidentId: string,
-	prefix: "photo" | "audio",
-	fallbackExtension: string
-) {
+async function persistIncidentAudio(sourceUri: string, incidentId: string) {
 	const directory = getIncidentMediaDirectory(incidentId)
 	directory.create({ idempotent: true, intermediates: true })
 	const destination = new File(
 		directory,
-		`${prefix}-${Crypto.randomUUID()}${getMediaExtension(sourceUri, fallbackExtension)}`
+		`audio-${Crypto.randomUUID()}${getMediaExtension(sourceUri, ".m4a")}`
 	)
 	await new File(sourceUri).copy(destination)
 	return destination.uri
@@ -172,17 +171,6 @@ function normalizeCustomValue(value: string) {
 	return value.trim().toLocaleLowerCase()
 }
 
-function parsePhotoUris(value: string): string[] {
-	try {
-		const parsed: unknown = JSON.parse(value)
-		return Array.isArray(parsed)
-			? parsed.filter((uri): uri is string => typeof uri === "string")
-			: []
-	} catch {
-		return []
-	}
-}
-
 export default function NewIncidentScreen() {
 	const router = useRouter()
 	const params = useLocalSearchParams<{ prosthesisId?: string; incidentId?: string }>()
@@ -192,13 +180,23 @@ export default function NewIncidentScreen() {
 	const { width } = useWindowDimensions()
 	const styles = useMemo(() => getStyles(colors, width), [colors, width])
 	const incidentIdRef = useRef(Crypto.randomUUID())
+	const incidentCreatedRef = useRef(false)
 	const savedRef = useRef(false)
-	const originalMediaRef = useRef<{ photos: string[]; audio?: string }>({ photos: [] })
+	const pendingAudioUriRef = useRef<string | null>(null)
+	const originalMediaRef = useRef<{ audio?: string }>({})
+	const filesRef = useRef<PendingFileAttachmentsHandle>(null)
 	const [editRecord, setEditRecord] = useState<Incident | null>(null)
-	const dateScrollRef = useRef<ScrollView>(null)
 	const now = useMemo(() => new Date(), [])
 	const [selectedDate, setSelectedDate] = useState(now)
 	const [timeText, setTimeText] = useState(formatHour(now))
+	const [dates, setDates] = useState<Date[]>(() =>
+		Array.from({ length: DATE_PAGE_SIZE }, (_, index) => {
+			const date = new Date(now)
+			date.setHours(0, 0, 0, 0)
+			date.setDate(date.getDate() - index)
+			return date
+		})
+	)
 	const [timePickerOpen, setTimePickerOpen] = useState(false)
 	const [incidentType, setIncidentType] = useState("")
 	const [isSharingWithProsthetist, setIsSharingWithProsthetist] = useState(false)
@@ -211,25 +209,26 @@ export default function NewIncidentScreen() {
 	const [selectedComponentId, setSelectedComponentId] = useState<string>()
 	const [coordinates, setCoordinates] = useState<IncidentCoordinates>()
 	const [bodyViewIndex, setBodyViewIndex] = useState(0)
-	const [photoUris, setPhotoUris] = useState<string[]>([])
 	const [audioUri, setAudioUri] = useState<string>()
+	const [hasPreviouslyAddedAudio, setHasPreviouslyAddedAudio] = useState<boolean>(false)
 	const [isSaving, setIsSaving] = useState(false)
 	const [customTypes, setCustomTypes] = useState<string[]>([])
 	const [customActivities, setCustomActivities] = useState<string[]>([])
-	const [customTypeMode, setCustomTypeMode] = useState(false)
-	const [customActivityMode, setCustomActivityMode] = useState(false)
-	const [customTypeDraft, setCustomTypeDraft] = useState("")
-	const [customActivityDraft, setCustomActivityDraft] = useState("")
+	const [customOptionType, setCustomOptionType] = useState<"type" | "activity" | null>(null)
 	const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
 	const recorderState = useAudioRecorderState(audioRecorder, 250)
-	const dates = useMemo(() => {
-		return Array.from({ length: 365 }, (_, index) => {
-			const date = new Date(now)
-			date.setHours(0, 0, 0, 0)
-			date.setDate(date.getDate() - (364 - index))
-			return date
+	const loadOlderDates = () => {
+		setDates((currentDates) => {
+			const oldestDate = currentDates[currentDates.length - 1]
+			if (!oldestDate) return currentDates
+			const olderDates = Array.from({ length: DATE_PAGE_SIZE }, (_, index) => {
+				const date = new Date(oldestDate)
+				date.setDate(date.getDate() - index - 1)
+				return date
+			})
+			return [...currentDates, ...olderDates]
 		})
-	}, [now])
+	}
 	useEffect(() => {
 		let mounted = true
 		const load = async () => {
@@ -246,8 +245,7 @@ export default function NewIncidentScreen() {
 				setProstheses(prosthesisRows)
 				if (existing) {
 					const occurred = new Date(existing.occurredAt)
-					const photos = parsePhotoUris(existing.photoUrisJson)
-					originalMediaRef.current = { photos, audio: existing.audioUri ?? undefined }
+					originalMediaRef.current = { audio: existing.audioUri ?? undefined }
 					setEditRecord(existing)
 					setSelectedDate(occurred)
 					setTimeText(formatHour(occurred))
@@ -255,9 +253,9 @@ export default function NewIncidentScreen() {
 					setActivity(existing.activity ?? "")
 					setDescription(existing.description ?? "")
 					setIntensity(existing.intensity ?? 0)
-					setPhotoUris(photos)
-					setAudioUri(existing.audioUri ?? undefined)
+					setHasPreviouslyAddedAudio(existing.audioUri ? true : false)
 					setSelectedProsthesisId(existing.prosthesisId)
+					setIsSharingWithProsthetist(existing.isSharingWithProsthetist)
 					return
 				}
 				const requestedId = Array.isArray(params.prosthesisId)
@@ -281,6 +279,7 @@ export default function NewIncidentScreen() {
 			mounted = false
 		}
 	}, [params.prosthesisId, editId, t])
+
 	useEffect(() => {
 		let mounted = true
 		const loadComponents = async () => {
@@ -315,14 +314,17 @@ export default function NewIncidentScreen() {
 	}, [selectedProsthesisId, editRecord])
 	useEffect(() => {
 		const incidentId = incidentIdRef.current
-
 		return () => {
+			if (pendingAudioUriRef.current) deleteIncidentMediaFile(pendingAudioUriRef.current)
 			if (!savedRef.current) {
-				deleteIncidentMediaDirectory(incidentId)
+				if (!editId) {
+					deleteIncidentMediaDirectory(incidentId)
+				}
 			}
 		}
-	}, [])
+	}, [editId])
 	const selectedComponent = components.find((component) => component.id === selectedComponentId)
+	const selectedDateKey = toDateKey(selectedDate)
 	const hideIntensity = incidentType === "mechanical_failure"
 	const hideMapForType = incidentType === "phantom_pain" || incidentType === "mechanical_failure"
 	const showMap = selectedComponent?.model.type === "socket" && !hideMapForType
@@ -341,12 +343,10 @@ export default function NewIncidentScreen() {
 			...customTypes
 				.filter((value) => !builtInValues.has(value))
 				.map((value) => ({ label: value, value })),
-			{ label: t("newIncident.customValuePlaceholder"), value: CUSTOM_VALUE },
 		]
 	}, [customTypes, t])
 	const activityOptions = useMemo<SelectOption[]>(() => {
 		const builtIn: SelectOption[] = [
-			{ label: t("newIncident.none"), value: "" },
 			{ label: t("newIncident.activities.walking"), value: "walking" },
 			{ label: t("newIncident.activities.running"), value: "running" },
 			{ label: t("newIncident.activities.sitting"), value: "sitting" },
@@ -359,7 +359,6 @@ export default function NewIncidentScreen() {
 			...customActivities
 				.filter((value) => !builtInValues.has(value))
 				.map((value) => ({ label: value, value })),
-			{ label: t("newIncident.customValuePlaceholder"), value: CUSTOM_VALUE },
 		]
 	}, [customActivities, t])
 	const getComponentLabel = (component: IncidentComponent) => {
@@ -398,79 +397,18 @@ export default function NewIncidentScreen() {
 		try {
 			await audioRecorder.stop()
 			if (!audioRecorder.uri) return
-			if (audioUri && audioUri !== originalMediaRef.current.audio) {
-				deleteIncidentMediaFile(audioUri)
-			}
-			const persistentUri = await persistIncidentMedia(
+			const persistentUri = await persistIncidentAudio(
 				audioRecorder.uri,
-				incidentIdRef.current,
-				"audio",
-				".m4a"
+				editId ?? incidentIdRef.current
 			)
+			if (audioUri && audioUri !== originalMediaRef.current.audio) deleteIncidentMediaFile(audioUri)
+			pendingAudioUriRef.current = persistentUri
 			setAudioUri(persistentUri)
 			await setAudioModeAsync({ allowsRecording: false })
 		} catch (error) {
 			console.error("Failed to stop recording:", error)
 			Alert.alert(t("common.error"), t("newIncident.recordingError"))
 		}
-	}
-	const addPickedImage = async (uri: string) => {
-		if (photoUris.length >= MAX_PHOTOS) {
-			Alert.alert(t("newIncident.photoLimitTitle"), t("newIncident.photoLimit"))
-			return
-		}
-		try {
-			const persistentUri = await persistIncidentMedia(uri, incidentIdRef.current, "photo", ".jpg")
-			setPhotoUris((current) => [...current, persistentUri].slice(0, MAX_PHOTOS))
-		} catch (error) {
-			console.error("Failed to persist photo:", error)
-			Alert.alert(t("common.error"), t("newIncident.fileError"))
-		}
-	}
-	const takePhoto = async () => {
-		const permission = await ImagePicker.requestCameraPermissionsAsync()
-		if (!permission.granted) {
-			Alert.alert(t("common.error"), t("newIncident.cameraPermission"))
-			return
-		}
-		const result = await ImagePicker.launchCameraAsync({
-			mediaTypes: ["images"],
-			quality: 0.9,
-			allowsEditing: false,
-		})
-		if (!result.canceled && result.assets[0]) {
-			await addPickedImage(result.assets[0].uri)
-		}
-	}
-	const pickPhoto = async () => {
-		const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
-		if (!permission.granted) {
-			Alert.alert(t("common.error"), t("newIncident.galleryPermission"))
-			return
-		}
-		const result = await ImagePicker.launchImageLibraryAsync({
-			mediaTypes: ["images"],
-			quality: 0.9,
-			allowsMultipleSelection: false,
-		})
-		if (!result.canceled && result.assets[0]) {
-			await addPickedImage(result.assets[0].uri)
-		}
-	}
-	const showAddPhotoActions = () => {
-		if (photoUris.length >= MAX_PHOTOS) {
-			Alert.alert(t("newIncident.photoLimitTitle"), t("newIncident.photoLimit"))
-			return
-		}
-		Alert.alert(t("newIncident.addFile"), t("newIncident.choosePhotoSource"), [
-			{ text: t("newIncident.camera"), onPress: () => void takePhoto() },
-			{ text: t("newIncident.gallery"), onPress: () => void pickPhoto() },
-			{ text: t("common.cancel"), style: "cancel" },
-		])
-	}
-	const removePhoto = (uri: string) => {
-		if (!originalMediaRef.current.photos.includes(uri)) deleteIncidentMediaFile(uri)
-		setPhotoUris((current) => current.filter((value) => value !== uri))
 	}
 	const saveIncident = async () => {
 		if (editId && !editRecord) return
@@ -507,21 +445,28 @@ export default function NewIncidentScreen() {
 				activity: activity.trim(),
 				description: description.trim(),
 				occurredAt,
-				photoUris,
 				audioUri,
 				isSharingWithProsthetist,
 			}
-			if (editId) {
-				const updated = await updateIncident(editId, input)
+			const incidentId = editId ?? incidentIdRef.current
+			if (editId || incidentCreatedRef.current) {
+				const updated = await updateIncident(incidentId, input)
 				if (!updated) throw new Error("Incident not found")
-				for (const uri of originalMediaRef.current.photos) {
-					if (!photoUris.includes(uri)) deleteIncidentMediaFile(uri)
-				}
 				if (originalMediaRef.current.audio && originalMediaRef.current.audio !== audioUri) {
 					deleteIncidentMediaFile(originalMediaRef.current.audio)
 				}
-			} else await createIncident(input)
+			} else {
+				await createIncident(input)
+				incidentCreatedRef.current = true
+			}
 			savedRef.current = true
+			originalMediaRef.current = { audio: audioUri }
+			pendingAudioUriRef.current = null
+			await filesRef.current?.save({
+				type: "incident",
+				prosthesisId: selectedProsthesisId,
+				resourceId: incidentId,
+			})
 			Alert.alert(t("newIncident.savedTitle"), t("newIncident.savedMessage"), [
 				{ text: t("common.save"), onPress: () => router.back() },
 			])
@@ -532,82 +477,72 @@ export default function NewIncidentScreen() {
 			setIsSaving(false)
 		}
 	}
+	const handleDelete = () => {
+		if (!editId || !editRecord || isSaving) return
+
+		Alert.alert(t("newIncident.deleteWarningTitle"), t("newIncident.deleteWarningMessage"), [
+			{ text: t("common.cancel"), style: "cancel" },
+			{
+				text: t("newIncident.continueDelete"),
+				style: "destructive",
+				onPress: () => {
+					Alert.alert(t("newIncident.deleteConfirmTitle"), t("newIncident.deleteConfirmMessage"), [
+						{ text: t("common.cancel"), style: "cancel" },
+						{
+							text: t("newIncident.deleteIncident"),
+							style: "destructive",
+							onPress: async () => {
+								try {
+									setIsSaving(true)
+									const deleted = await deleteIncident(editId)
+									if (!deleted) throw new Error("Incident not found")
+									router.back()
+								} catch (error) {
+									console.error("Failed to delete incident:", error)
+									Alert.alert(t("common.error"), t("newIncident.deleteError"))
+								} finally {
+									setIsSaving(false)
+								}
+							},
+						},
+					])
+				},
+			},
+		])
+	}
 	const selectIncidentType = (value: string) => {
-		if (value === CUSTOM_VALUE) {
-			setCustomTypeMode(true)
-			setIncidentType("")
-			return
-		}
-		setCustomTypeMode(false)
 		setIncidentType(value)
 		if (value === "phantom_pain" || value === "mechanical_failure") {
 			setCoordinates(undefined)
 		}
 	}
-	const selectActivity = (value: string) => {
-		if (value === CUSTOM_VALUE) {
-			setCustomActivityMode(true)
-			setActivity("")
-			return
-		}
-		setCustomActivityMode(false)
-		setActivity(value)
-	}
-	const addCustomType = () => {
-		const value = customTypeDraft.trim()
-		if (!value) return
+	const selectActivity = (value: string) => setActivity(value)
+	const openCustomOptionDialog = (type: "type" | "activity") => setCustomOptionType(type)
+	const closeCustomOptionDialog = () => setCustomOptionType(null)
+	const saveCustomOption = (values: string[]) => {
+		if (!customOptionType) return
 
-		const existingValues = [
-			...INCIDENT_TYPES,
-			t("newIncident.types.pain"),
-			t("newIncident.types.abrasion"),
-			t("newIncident.types.poorFit"),
-			t("newIncident.types.phantomPain"),
-			t("newIncident.types.mechanicalFailure"),
-			...customTypes,
-		]
-		const normalizedValue = normalizeCustomValue(value)
-		const alreadyExists = existingValues.some(
-			(existingValue) => normalizeCustomValue(existingValue) === normalizedValue
-		)
+		const value = (values[0] ?? "").trim()
+		const options = customOptionType === "type" ? typeOptions : activityOptions
+		const existingValues = options.flatMap(({ label, value }) => (value ? [value, label] : []))
 
-		if (alreadyExists) {
+		if (
+			existingValues.some(
+				(existingValue) => normalizeCustomValue(existingValue) === normalizeCustomValue(value)
+			)
+		) {
 			Alert.alert(t("common.error"), t("newIncident.duplicateValue"))
 			return
 		}
 
-		setCustomTypes((current) => [...current, value])
-		setIncidentType(value)
-		setCustomTypeDraft("")
-		setCustomTypeMode(false)
-	}
-	const addCustomActivity = () => {
-		const value = customActivityDraft.trim()
-		if (!value) return
-
-		const existingValues = [
-			...ACTIVITY_VALUES.filter(Boolean),
-			t("newIncident.activities.walking"),
-			t("newIncident.activities.running"),
-			t("newIncident.activities.sitting"),
-			t("newIncident.activities.standing"),
-			t("newIncident.activities.sport"),
-			...customActivities,
-		]
-		const normalizedValue = normalizeCustomValue(value)
-		const alreadyExists = existingValues.some(
-			(existingValue) => normalizeCustomValue(existingValue) === normalizedValue
-		)
-
-		if (alreadyExists) {
-			Alert.alert(t("common.error"), t("newIncident.duplicateValue"))
-			return
+		if (customOptionType === "type") {
+			setCustomTypes((current) => [...current, value])
+			setIncidentType(value)
+		} else {
+			setCustomActivities((current) => [...current, value])
+			setActivity(value)
 		}
-
-		setCustomActivities((current) => [...current, value])
-		setActivity(value)
-		setCustomActivityDraft("")
-		setCustomActivityMode(false)
+		closeCustomOptionDialog()
 	}
 
 	return (
@@ -622,38 +557,27 @@ export default function NewIncidentScreen() {
 						tx={editId ? "newIncident.editTitle" : "newIncident.title"}
 						style={{ width: "100%" }}
 					/>
-					<ScrollView
+					<FlatList
 						horizontal
-						ref={dateScrollRef}
+						inverted
+						data={dates}
+						keyExtractor={(date) => toDateKey(date)}
+						renderItem={({ item }) => (
+							<IncidentDateItem
+								date={item}
+								selected={toDateKey(item) === selectedDateKey}
+								weekday={t(WEEKDAY_KEYS[item.getDay()])}
+								onSelectDate={setSelectedDate}
+								styles={styles}
+							/>
+						)}
+						extraData={selectedDateKey}
 						contentContainerStyle={styles.dateStrip}
 						showsHorizontalScrollIndicator={false}
-						onContentSizeChange={() => dateScrollRef.current?.scrollToEnd({ animated: false })}
-					>
-						{dates.map((date) => {
-							const selected = toDateKey(date) === toDateKey(selectedDate)
-							const weekday = t(WEEKDAY_KEYS[date.getDay()])
-							return (
-								<ThemedView
-									key={toDateKey(date)}
-									onPress={() => setSelectedDate(date)}
-									style={styles.dateItem}
-								>
-									<ThemedText variant="H1" colorName="blue1" style={styles.dateWeekday}>
-										{weekday}
-									</ThemedText>
-									<ThemedView colorName={selected ? "blue2" : "bg_0"} style={styles.dateDayBox}>
-										<ThemedText
-											variant="H3"
-											colorName={selected ? "bg_0" : "blue2"}
-											style={styles.dateDay}
-										>
-											{date.getDate()}
-										</ThemedText>
-									</ThemedView>
-								</ThemedView>
-							)
-						})}
-					</ScrollView>
+						nestedScrollEnabled
+						onEndReached={loadOlderDates}
+						onEndReachedThreshold={0.1}
+					/>
 				</ThemedView>
 
 				<View style={styles.timeRow}>
@@ -667,47 +591,33 @@ export default function NewIncidentScreen() {
 						<ThemedText variant="H3" colorName="graphite0" style={styles.timeValue}>
 							{timeText}
 						</ThemedText>
-						<Arrow direction="down" size={18} color={colors.blue1} />
+						<IconChevronDown width={18} height={18} color={colors.blue1} />
 					</ThemedView>
 				</View>
 
 				<FieldLabel text={t("newIncident.type")} />
 				<DropdownSelect
-					options={typeOptions.filter((option) => option.value !== CUSTOM_VALUE)}
+					options={typeOptions}
 					value={incidentType || undefined}
 					placeholder={t("newIncident.selectType")}
 					onChange={selectIncidentType}
 					customLast={{
 						tx: "newIncident.customValuePlaceholder",
-						onPress: () => selectIncidentType(CUSTOM_VALUE),
+						onPress: () => openCustomOptionDialog("type"),
 					}}
 				/>
-				{customTypeMode && (
-					<CustomValueInput
-						value={customTypeDraft}
-						onChange={setCustomTypeDraft}
-						onAdd={addCustomType}
-					/>
-				)}
 
 				<FieldLabel text={t("newIncident.circumstances")} />
 				<DropdownSelect
-					options={activityOptions.filter((option) => option.value !== CUSTOM_VALUE)}
-					value={activity}
-					placeholder={t("newIncident.none")}
+					options={activityOptions}
+					value={activity || undefined}
+					placeholder={t("newIncident.selectCircumstances")}
 					onChange={selectActivity}
 					customLast={{
 						tx: "newIncident.customValuePlaceholder",
-						onPress: () => selectActivity(CUSTOM_VALUE),
+						onPress: () => openCustomOptionDialog("activity"),
 					}}
 				/>
-				{customActivityMode && (
-					<CustomValueInput
-						value={customActivityDraft}
-						onChange={setCustomActivityDraft}
-						onAdd={addCustomActivity}
-					/>
-				)}
 
 				<FieldLabel text={t("newIncident.description")} />
 				<ThemedInput
@@ -737,7 +647,10 @@ export default function NewIncidentScreen() {
 					{audioUri && !recorderState.isRecording && (
 						<ThemedView
 							onPress={() => {
-								if (audioUri !== originalMediaRef.current.audio) deleteIncidentMediaFile(audioUri)
+								if (audioUri !== originalMediaRef.current.audio) {
+									deleteIncidentMediaFile(audioUri)
+									pendingAudioUriRef.current = null
+								}
 								setAudioUri(undefined)
 							}}
 							style={styles.audioRemove}
@@ -748,13 +661,15 @@ export default function NewIncidentScreen() {
 						</ThemedView>
 					)}
 				</View>
-				{(recorderState.isRecording || audioUri) && (
+				{(recorderState.isRecording || audioUri || hasPreviouslyAddedAudio) && (
 					<ThemedText variant="H3" colorName="blue2" style={styles.audioStatus}>
 						{recorderState.isRecording
 							? t("newIncident.recording", {
 									seconds: Math.floor(recorderState.durationMillis / 1000),
 								})
-							: t("newIncident.voiceNoteAdded")}
+							: audioUri
+								? t("newIncident.voiceNoteAdded")
+								: t("newIncident.voiceNoteAlreadyExists")}
 					</ThemedText>
 				)}
 
@@ -842,7 +757,7 @@ export default function NewIncidentScreen() {
 								}
 								style={styles.schemaArrow}
 							>
-								<Arrow direction="left" size={40} color={colors.blue2} />
+								<IconChevronLeft width={40} height={40} color={colors.blue2} />
 							</ThemedView>
 							<View style={styles.bodyMapContainer}>
 								<IncidentBodyMap
@@ -855,7 +770,7 @@ export default function NewIncidentScreen() {
 								onPress={() => setBodyViewIndex((current) => (current + 1) % BODY_VIEWS.length)}
 								style={styles.schemaArrow}
 							>
-								<Arrow direction="right" size={40} color={colors.blue2} />
+								<IconChevronRight width={40} height={40} color={colors.blue2} />
 							</ThemedView>
 						</View>
 					</View>
@@ -864,7 +779,10 @@ export default function NewIncidentScreen() {
 				<View style={styles.fileSection}>
 					<ThemedView
 						colorName="blue0"
-						onPress={showAddPhotoActions}
+						onPress={() => {
+							if (!isSaving) filesRef.current?.open()
+						}}
+						disabled={isSaving}
 						style={styles.addFileRow}
 						accessibilityLabel={t("newIncident.addImages")}
 					>
@@ -874,22 +792,7 @@ export default function NewIncidentScreen() {
 						</ThemedText>
 						<IconPlus color={colors.graphite0} width={18} height={18} />
 					</ThemedView>
-
-					{photoUris.map((uri, index) => (
-						<View key={uri} style={styles.photoRow}>
-							<ThemedText variant="H3" colorName="blue2" style={styles.photoName}>
-								• {t("newIncident.photoName")}_{index + 1}
-								{getMediaExtension(uri, ".jpg")}
-							</ThemedText>
-							<ThemedView
-								onPress={() => removePhoto(uri)}
-								accessibilityLabel={t("newIncident.removePhoto", { number: index + 1 })}
-								style={styles.removePhotoButton}
-							>
-								<IconClose color={colors.false} width={19} height={19} />
-							</ThemedView>
-						</View>
-					))}
+					<PendingFileAttachments ref={filesRef} />
 				</View>
 
 				{!selectedProsthesisId && (
@@ -898,62 +801,74 @@ export default function NewIncidentScreen() {
 					</ThemedText>
 				)}
 
-				<ThemedView
-					colorName="blue2"
-					onPress={() => void saveIncident()}
-					disabled={isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)}
-					style={[
-						styles.saveButton,
-						(isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)) &&
-							styles.disabledButton,
-					]}
-				>
-					<ThemedText variant="H1" colorName="bg_0" style={styles.saveButtonText}>
-						{t(
-							isSaving ? "newIncident.saving" : editId ? "newIncident.saveEdit" : "newIncident.save"
-						)}
-					</ThemedText>
-				</ThemedView>
+				<View style={styles.actions}>
+					<ThemedView
+						colorName="blue2"
+						onPress={() => void saveIncident()}
+						disabled={isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)}
+						style={[
+							styles.saveButton,
+							(isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)) &&
+								styles.disabledButton,
+						]}
+					>
+						<ThemedText variant="H1" colorName="bg_0" style={styles.saveButtonText}>
+							{t(
+								isSaving
+									? "newIncident.saving"
+									: editId
+										? "newIncident.saveEdit"
+										: "newIncident.save"
+							)}
+						</ThemedText>
+					</ThemedView>
+					{editId && (
+						<>
+							<ThemedView
+								colorName="false"
+								onPress={!isSaving && editRecord ? handleDelete : undefined}
+								disabled={isSaving || !editRecord}
+								style={[styles.saveButton, (isSaving || !editRecord) && styles.disabledButton]}
+							>
+								<ThemedText variant="H1" colorName="bg_0" style={styles.saveButtonText}>
+									{t("newIncident.deleteIncident")}
+								</ThemedText>
+							</ThemedView>
+							<ThemedView onPress={() => router.back()} style={styles.cancelButton}>
+								<IconTrash color={colors.false} />
+								<ThemedText tx="common.cancel" variant="H1" colorName="false" />
+							</ThemedView>
+						</>
+					)}
+				</View>
 			</ThemedView>
 
-			{timePickerOpen && (
-				<IncidentTimePicker
-					visible
-					timeText={timeText}
-					maxTimeText={
-						toDateKey(selectedDate) === toDateKey(new Date()) ? formatHour(new Date()) : undefined
-					}
-					onClose={() => setTimePickerOpen(false)}
-					onConfirm={(time) => {
-						setTimeText(time)
-						setTimePickerOpen(false)
-					}}
-					cancelLabel={t("common.cancel")}
-				/>
-			)}
-		</KeyboardAwareScreen>
-	)
-}
+			<ThemedDialog
+				visible={customOptionType !== null}
+				title={
+					customOptionType === "type"
+						? t("newIncident.customTypeTitle")
+						: t("newIncident.customActivityTitle")
+				}
+				inputs={[{ variant: "regular", maxLength: SHORT_TEXT_MAX_LENGTH }]}
+				validate={(values) =>
+					(values[0] ?? "").trim().length > 0 ? null : "newComponent.validation.customOptionName"
+				}
+				onSave={saveCustomOption}
+				onCancel={closeCustomOptionDialog}
+			/>
 
-function Arrow({
-	direction,
-	size,
-	color,
-}: {
-	direction: "left" | "right" | "down"
-	size: number
-	color: string
-}) {
-	return (
-		<View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-			{direction === "down" ? (
-				<IconChevronDown width={size} height={size * (12 / 20)} color={color} />
-			) : (
-				<View style={direction === "left" ? { transform: [{ scaleX: -1 }] } : undefined}>
-					<IconSchemaArrow width={size * (22 / 40)} height={size} color={color} />
-				</View>
-			)}
-		</View>
+			<HourPickerModal
+				visible={timePickerOpen}
+				initialHour={Number(timeText.split(":")[0])}
+				initialMinute={Number(timeText.split(":")[1])}
+				onClose={() => setTimePickerOpen(false)}
+				onSave={(hour, minute) => {
+					setTimeText(`${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`)
+					setTimePickerOpen(false)
+				}}
+			/>
+		</KeyboardAwareScreen>
 	)
 }
 
@@ -965,183 +880,6 @@ function FieldLabel({ text, style }: { text: string; style?: StyleProp<TextStyle
 	)
 }
 
-function CustomValueInput({
-	value,
-	onChange,
-	onAdd,
-}: {
-	value: string
-	onChange: (value: string) => void
-	onAdd: () => void
-}) {
-	const { t } = useTranslation()
-	const { colors } = useTheme()
-	return (
-		<View style={localStyles.customValueRow}>
-			<ThemedInput
-				variant="regular"
-				value={value}
-				onChangeText={onChange}
-				placeholder={t("newIncident.customValuePlaceholder")}
-				maxLength={SHORT_TEXT_MAX_LENGTH}
-				viewStyle={localStyles.customValueInput}
-			/>
-			<ThemedView onPress={onAdd} colorName="blue2" style={localStyles.customValueButton}>
-				<IconPlus color={colors.bg_0} width={20} height={20} />
-			</ThemedView>
-		</View>
-	)
-}
-
-const WHEEL_ROW_HEIGHT = 60
-
-function TimeWheel({
-	value,
-	max,
-	onChange,
-}: {
-	value: number
-	max: number
-	onChange: (value: number) => void
-}) {
-	const ref = useRef<ScrollView>(null)
-	const values = useMemo(() => Array.from({ length: max + 1 }, (_, index) => index), [max])
-	const updateFromScroll = (offset: number) => {
-		onChange(Math.max(0, Math.min(max, Math.round(offset / WHEEL_ROW_HEIGHT))))
-	}
-	useEffect(() => {
-		ref.current?.scrollTo({ y: value * WHEEL_ROW_HEIGHT, animated: false })
-	}, [value])
-	return (
-		<ScrollView
-			ref={ref}
-			style={localStyles.wheel}
-			contentContainerStyle={localStyles.wheelContent}
-			showsVerticalScrollIndicator={false}
-			nestedScrollEnabled
-			snapToInterval={WHEEL_ROW_HEIGHT}
-			decelerationRate="fast"
-			onContentSizeChange={() =>
-				ref.current?.scrollTo({ y: value * WHEEL_ROW_HEIGHT, animated: false })
-			}
-			onMomentumScrollEnd={(event) => updateFromScroll(event.nativeEvent.contentOffset.y)}
-			onScrollEndDrag={(event) => updateFromScroll(event.nativeEvent.contentOffset.y)}
-		>
-			{values.map((option) => (
-				<ThemedView
-					key={option}
-					onPress={() => {
-						ref.current?.scrollTo({ y: option * WHEEL_ROW_HEIGHT, animated: true })
-						onChange(option)
-					}}
-					style={localStyles.wheelItem}
-				>
-					<ThemedText
-						variant="H0"
-						colorName={option === value ? "blue2" : "blue1"}
-						style={option === value ? localStyles.wheelSelectedText : localStyles.wheelText}
-					>
-						{String(option).padStart(2, "0")}
-					</ThemedText>
-				</ThemedView>
-			))}
-		</ScrollView>
-	)
-}
-
-//TODO use HourPicker
-function IncidentTimePicker({
-	visible,
-	timeText,
-	maxTimeText,
-	onConfirm,
-	onClose,
-	cancelLabel,
-}: {
-	visible: boolean
-	timeText: string
-	maxTimeText?: string
-	onConfirm: (time: string) => void
-	onClose: () => void
-	cancelLabel: string
-}) {
-	const { t } = useTranslation()
-	const { colors } = useTheme()
-	const [parsedHours, parsedMinutes] = timeText.split(":").map(Number)
-	const [maxHours, maxMinutes] = maxTimeText?.split(":").map(Number) ?? [23, 59]
-	const initialHours = Math.min(parsedHours || 0, maxHours)
-	const initialMinutes =
-		initialHours === maxHours ? Math.min(parsedMinutes || 0, maxMinutes) : parsedMinutes || 0
-	const [hours, setHours] = useState(initialHours)
-	const [minutes, setMinutes] = useState(initialMinutes)
-	const minuteMax = hours === maxHours ? maxMinutes : 59
-
-	const handleHoursChange = (value: number) => {
-		setHours(value)
-		if (value === maxHours && minutes > maxMinutes) {
-			setMinutes(maxMinutes)
-		}
-	}
-
-	const formatted = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`
-	return (
-		<Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-			<View style={localStyles.modalRoot}>
-				<Pressable
-					onPress={onClose}
-					style={[StyleSheet.absoluteFill, { backgroundColor: colors.graphite0, opacity: 0.35 }]}
-				/>
-				<ThemedView colorName="bg_1" borderColor="blue1" style={localStyles.modalCard}>
-					<ThemedText variant="H3" colorName="blue2" style={localStyles.modalTitle}>
-						{t("newIncident.chooseTime")}
-					</ThemedText>
-					<View style={localStyles.wheelsContainer}>
-						<ThemedView
-							colorName="blue0"
-							style={localStyles.selectedWheelRow}
-							pointerEvents="none"
-						/>
-						<TimeWheel value={hours} max={maxHours} onChange={handleHoursChange} />
-						<ThemedText variant="H0" colorName="blue2" style={localStyles.wheelColon}>
-							:
-						</ThemedText>
-						<TimeWheel value={minutes} max={minuteMax} onChange={setMinutes} />
-					</View>
-					<View style={localStyles.modalActions}>
-						<ThemedView
-							colorName="bg_0"
-							borderColor="graphite0"
-							onPress={onClose}
-							style={localStyles.cancelTimeButton}
-						>
-							<IconClose color={colors.graphite0} width={19} height={19} />
-							<ThemedText variant="H2" colorName="graphite0">
-								{cancelLabel}
-							</ThemedText>
-						</ThemedView>
-						<ThemedView
-							colorName="blue2"
-							onPress={() => onConfirm(formatted)}
-							style={localStyles.confirmTimeButton}
-						>
-							<ThemedText
-								variant="H2"
-								colorName="bg_0"
-								style={localStyles.confirmTimeText}
-								numberOfLines={1}
-								adjustsFontSizeToFit
-								minimumFontScale={0.75}
-							>
-								{t("newIncident.confirmTime")} {formatted}
-							</ThemedText>
-						</ThemedView>
-					</View>
-				</ThemedView>
-			</View>
-		</Modal>
-	)
-}
-
 const localStyles = StyleSheet.create({
 	fieldLabel: {
 		marginTop: 16,
@@ -1149,67 +887,6 @@ const localStyles = StyleSheet.create({
 		textAlign: "left",
 		textTransform: "uppercase",
 	},
-	customValueRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 },
-	customValueInput: { flex: 1, width: "auto" },
-	customValueButton: {
-		width: 48,
-		height: 48,
-		borderRadius: 15,
-		alignItems: "center",
-		justifyContent: "center",
-	},
-	modalRoot: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 16 },
-	modalCard: {
-		width: "100%",
-		maxWidth: 420,
-		paddingTop: 24,
-		paddingHorizontal: 22,
-		paddingBottom: 20,
-		borderRadius: 22,
-	},
-	modalTitle: { textAlign: "center", fontSize: 23, lineHeight: 30 },
-	wheelsContainer: {
-		position: "relative",
-		flexDirection: "row",
-		justifyContent: "center",
-		alignItems: "center",
-		height: 190,
-		marginTop: 22,
-		marginBottom: 22,
-	},
-	selectedWheelRow: {
-		position: "absolute",
-		height: WHEEL_ROW_HEIGHT,
-		left: 28,
-		right: 28,
-		top: 65,
-		borderRadius: 18,
-	},
-	wheel: { flexGrow: 0, width: 95, height: 180 },
-	wheelContent: { paddingVertical: WHEEL_ROW_HEIGHT },
-	wheelItem: { height: WHEEL_ROW_HEIGHT, alignItems: "center", justifyContent: "center" },
-	wheelText: { fontSize: 28, lineHeight: 36 },
-	wheelSelectedText: { fontSize: 30, lineHeight: 38 },
-	wheelColon: { width: 28, textAlign: "center", fontSize: 30, zIndex: 1 },
-	modalActions: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
-	cancelTimeButton: {
-		flexDirection: "row",
-		justifyContent: "center",
-		alignItems: "center",
-		gap: 9,
-		minWidth: 115,
-		height: 48,
-		paddingHorizontal: 11,
-		borderRadius: 17,
-	},
-	confirmTimeButton: {
-		flex: 1,
-		justifyContent: "center",
-		alignItems: "center",
-		minHeight: 48,
-		borderRadius: 17,
-	},
-	confirmTimeText: { fontSize: 15 },
 })
 
 const getStyles = (colors: ThemeColors, width: number) => {
@@ -1362,22 +1039,20 @@ const getStyles = (colors: ThemeColors, width: number) => {
 				borderRadius: 20,
 			},
 			addFileText: { flex: 1, fontSize: width < 360 ? 12 : 14, lineHeight: 18 },
-			photoRow: {
-				flexDirection: "row",
-				alignItems: "center",
-				justifyContent: "center",
-				minHeight: 44,
-				gap: 4,
-			},
-			photoName: { fontSize: 14 },
-			removePhotoButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 			saveButton: {
 				height: 52,
 				width: "100%",
 				alignItems: "center",
 				justifyContent: "center",
 				borderRadius: 19,
-				marginTop: 30,
+			},
+			actions: { gap: 16, marginTop: 30 },
+			cancelButton: {
+				minHeight: 44,
+				flexDirection: "row",
+				alignItems: "center",
+				justifyContent: "center",
+				gap: 10,
 			},
 			disabledButton: { opacity: 0.5 },
 			saveButtonText: { fontSize: 14, lineHeight: 19 },
@@ -1385,3 +1060,30 @@ const getStyles = (colors: ThemeColors, width: number) => {
 		return styles
 	}
 }
+
+const IncidentDateItem = memo(function IncidentDateItem({
+	date,
+	selected,
+	weekday,
+	onSelectDate,
+	styles,
+}: {
+	date: Date
+	selected: boolean
+	weekday: string
+	onSelectDate: (date: Date) => void
+	styles: ReturnType<typeof getStyles>
+}) {
+	return (
+		<ThemedView onPress={() => onSelectDate(date)} style={styles.dateItem}>
+			<ThemedText variant="H1" colorName="blue1" style={styles.dateWeekday}>
+				{weekday}
+			</ThemedText>
+			<ThemedView colorName={selected ? "blue2" : "bg_0"} style={styles.dateDayBox}>
+				<ThemedText variant="H3" colorName={selected ? "bg_0" : "blue2"} style={styles.dateDay}>
+					{date.getDate()}
+				</ThemedText>
+			</ThemedView>
+		</ThemedView>
+	)
+})

@@ -24,7 +24,6 @@ export type CreateIncidentInput = {
 	activity?: string
 	description?: string
 	occurredAt: string
-	photoUris?: string[]
 	audioUri?: string
 	isSharingWithProsthetist?: boolean
 }
@@ -70,7 +69,6 @@ export async function createIncident(input: CreateIncidentInput) {
 			activity: input.activity || null,
 			description: input.description?.trim() || null,
 			occurredAt: input.occurredAt,
-			photoUrisJson: JSON.stringify(input.photoUris ?? []),
 			audioUri: input.audioUri ?? null,
 			createdAt: now,
 			updatedAt: now,
@@ -158,7 +156,6 @@ export async function updateIncident(
 				activity: input.activity || null,
 				description: input.description?.trim() || null,
 				occurredAt: input.occurredAt,
-				photoUrisJson: JSON.stringify(input.photoUris ?? []),
 				audioUri: input.audioUri ?? null,
 				isSharingWithProsthetist: input.isSharingWithProsthetist ?? false,
 				updatedAt: new Date().toISOString(),
@@ -168,4 +165,19 @@ export async function updateIncident(
 			.returning()
 		return updated ?? null
 	})
+}
+
+export async function deleteIncident(id: string): Promise<Incident | null> {
+	const now = new Date().toISOString()
+	const [deleted] = await db
+		.update(incidents)
+		.set({
+			deletedAt: now,
+			updatedAt: now,
+			isDirty: true,
+		})
+		.where(and(eq(incidents.id, id), isNull(incidents.deletedAt)))
+		.returning()
+
+	return deleted ?? null
 }

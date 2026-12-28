@@ -2,6 +2,7 @@ import * as Crypto from "expo-crypto"
 import { and, desc, eq, isNull } from "drizzle-orm"
 
 import { db } from "../client"
+import { incidents } from "../schema/incidents"
 import { components } from "@/db/schema/prostheses/components"
 import { prostheses } from "@/db/schema/prostheses/prostheses"
 import { toCalendarDate } from "@/src/utils/calendarDate"
@@ -95,6 +96,15 @@ export async function deleteProsthesis(id: string) {
 		if (!prosthesis) {
 			return null
 		}
+
+		await tx
+			.update(incidents)
+			.set({
+				deletedAt: now,
+				updatedAt: now,
+				isDirty: true,
+			})
+			.where(and(eq(incidents.prosthesisId, id), isNull(incidents.deletedAt)))
 
 		await tx
 			.update(components)
