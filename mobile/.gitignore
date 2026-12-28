@@ -49,3 +49,9 @@ yarn-error.*
 
 # android studio
 .idea/
+
+# VSCode
+.vscode/
+
+# used to add path for Android SDK
+local.properties

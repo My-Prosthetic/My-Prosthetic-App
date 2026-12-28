@@ -57,17 +57,17 @@ export const darkTheme: ThemeColors = {
 
 export const highContrastTheme: ThemeColors = {
 	...brandColors,
-	warning: "#FF8C00",
-	false: "#B51932",
-	true: "#149751",
-	bg_0: "#FAFCFF",
-	bg_1: "#43F2C5",
-	bg_2: "#E0E6EE",
-	blue0: "#5A94F2",
-	blue1: "#6A51E7",
-	blue2: "#000080",
+	warning: "#8A4500",
+	false: "#9E1128",
+	true: "#006130",
+	bg_0: "#FFFFFF",
+	bg_1: "#F2F4F7",
+	bg_2: "#C8D1DC",
+	blue0: "#C6DBFF",
+	blue1: "#1554AD",
+	blue2: "#00174A",
 	graphite0: "#000000",
-	magenta0: "#216655",
+	magenta0: "#7A1B87",
 }
 
 export const highContrastDarkTheme: ThemeColors = {
@@ -76,13 +76,13 @@ export const highContrastDarkTheme: ThemeColors = {
 	false: "#c90021",
 	true: "#2EDB84",
 	bg_0: "#000000",
-	bg_1: "#080C14",
-	bg_2: "#121926",
+	bg_1: "#0A0F18",
+	bg_2: "#1A2233",
 	blue0: "#00315A",
 	blue1: "#5E9BC2",
 	blue2: "#66D0FF",
-	graphite0: "#D5DEEC",
-	magenta0: "#7f398a",
+	graphite0: "#FFFFFF",
+	magenta0: "#CE93D8",
 }
 
 type ColorMode = "light" | "dark"

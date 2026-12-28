@@ -279,6 +279,7 @@ export default function NewIncidentScreen() {
 			mounted = false
 		}
 	}, [params.prosthesisId, editId, t])
+
 	useEffect(() => {
 		let mounted = true
 		const loadComponents = async () => {
