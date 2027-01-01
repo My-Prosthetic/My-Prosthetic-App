@@ -95,6 +95,15 @@
 	"dashboard": {
 		"title": "PANEL PROTETYKA",
 		"welcome": "Witaj, {{name}}.",
-		"logout": "WYLOGUJ"
+		"logout": "WYLOGUJ",
+		"removeShare": {
+			"title": "Usuń udostępnienie",
+			"actionFor": "Usuń udostępnienie: {{name}}",
+			"question": "Czy usunąć udostępnienie dokumentacji pacjenta {{name}}?",
+			"consequence": "Utracisz dostęp do udostępnionych danych. Po wykonaniu tej operacji nie można jej anulować.",
+			"cancel": "Anuluj",
+			"pending": "Usuwanie…",
+			"success": "Usunięto udostępnienie: {{name}}."
+		}
 	}
 }

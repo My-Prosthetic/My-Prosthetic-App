@@ -48,8 +48,8 @@ class SharedIncidentLog
 
             $visible = $this->visible($specialist)->where('user_shares.id', $share->id)
                 ->whereIn('incidents.id', $incidentIds)->pluck('incidents.id')->all();
-            if (array_diff($incidentIds, $visible) !== []) {
-                abort(403);
+            if ($visible === []) {
+                return;
             }
 
             $readAt = now();

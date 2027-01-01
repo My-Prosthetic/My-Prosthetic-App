@@ -1,4 +1,4 @@
-import { eq, inArray, isNull, or } from "drizzle-orm"
+import { and, eq, inArray, isNull, or } from "drizzle-orm"
 import { getDatabaseSession, type DatabaseSession } from "@/db/client"
 import { incidents } from "@/db/schema/incidents"
 import { prostheses } from "@/db/schema/prostheses/prostheses"
@@ -18,7 +18,7 @@ export async function pushSharedRecords(
 	const incidentRows = database
 		.select()
 		.from(incidents)
-		.where(inArray(incidents.id, incidentIds))
+		.where(and(inArray(incidents.id, incidentIds), eq(incidents.isDirty, true)))
 		.all()
 	const componentIds = new Set<string>()
 	for (const incident of incidentRows) {
@@ -90,18 +90,29 @@ export async function pushSharedRecords(
 		],
 		[
 			"incidents",
-			incidentRows.map((row) => ({
-				id: row.id,
-				prosthesis_id: row.prosthesisId,
-				component_id: row.componentId,
-				type: row.type,
-				activity: row.activity,
-				intensity: row.intensity,
-				description: row.description,
-				pain_point: row.coordinatesJson ? JSON.parse(row.coordinatesJson) : null,
-				occurred_at: new Date(row.occurredAt).toISOString(),
-				...moments(row),
-			})),
+			incidentRows.map((row) => {
+				let painPoint: unknown = null
+				if (row.coordinatesJson !== null) {
+					try {
+						painPoint = JSON.parse(row.coordinatesJson)
+					} catch (cause) {
+						throw new Error(`Invalid coordinates for incident ${row.id}`, { cause })
+					}
+				}
+
+				return {
+					id: row.id,
+					prosthesis_id: row.prosthesisId,
+					component_id: row.componentId,
+					type: row.type,
+					activity: row.activity,
+					intensity: row.intensity,
+					description: row.description,
+					pain_point: painPoint,
+					occurred_at: new Date(row.occurredAt).toISOString(),
+					...moments(row),
+				}
+			}),
 		],
 	] as const
 

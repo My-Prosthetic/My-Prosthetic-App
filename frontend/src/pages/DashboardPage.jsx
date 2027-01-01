@@ -31,9 +31,6 @@ export function DashboardPage() {
 	const [removeError, setRemoveError] = useState("")
 	const [notice, setNotice] = useState("")
 	const pending = useRef(false)
-	const pendingOpen = useRef(false)
-	const [openingId, setOpeningId] = useState(null)
-	const [openError, setOpenError] = useState("")
 	useEffect(() => {
 		let active = true
 		const controller = new window.AbortController()
@@ -69,29 +66,10 @@ export function DashboardPage() {
 		setLoading(true)
 		setSearchParams({ ...query, ...patch }, { replace: true })
 	}
-	const openCard = async (patient) => {
-		if (pendingOpen.current) return
-		pendingOpen.current = true
-		setOpeningId(patient.id)
-		setOpenError("")
-		try {
-			if (patient.can_read_incidents) {
-				await initializeCsrf()
-				await http.post(`/api/shared-patients/${encodeURIComponent(patient.id)}/incidents/read`, {
-					incident_ids: patient.unread_incident_ids,
-				})
-			}
-			navigate(`/patients/${encodeURIComponent(patient.id)}`, {
-				state: { returnTo: `/dashboard?${searchParams.toString()}` },
-			})
-		} catch (failure) {
-			setOpenError(
-				`Nie udało się otworzyć karty i zapisać odczytu. ${t(apiError(failure).message)} Spróbuj ponownie, wybierając „Otwórz Kartę”.`
-			)
-		} finally {
-			pendingOpen.current = false
-			setOpeningId(null)
-		}
+	const openCard = (patient) => {
+		navigate(`/patients/${encodeURIComponent(patient.id)}`, {
+			state: { returnTo: `/dashboard?${searchParams.toString()}` },
+		})
 	}
 	const remove = async () => {
 		if (pending.current) return
@@ -101,7 +79,7 @@ export function DashboardPage() {
 		try {
 			await initializeCsrf()
 			await http.delete(`/api/shared-patients/${encodeURIComponent(selected.id)}`)
-			setNotice(`Usunięto udostępnienie: ${selected.name}.`)
+			setNotice(t("dashboard.removeShare.success", { name: selected.name }))
 			setSelected(null)
 			setLoading(true)
 			setReload((value) => value + 1)
@@ -161,7 +139,6 @@ export function DashboardPage() {
 					</div>
 					<PatientImport />
 				</div>
-				<Notice error>{openError}</Notice>
 				{notice && (
 					<p role="status" className="dashboard-feedback">
 						{notice}
@@ -196,7 +173,7 @@ export function DashboardPage() {
 									)
 								)}
 								<th scope="col" className="delete-heading">
-									<span className="visually-hidden">Usuń udostępnienie</span>
+									<span className="visually-hidden">{t("dashboard.removeShare.title")}</span>
 								</th>
 							</tr>
 						</thead>
@@ -272,18 +249,17 @@ export function DashboardPage() {
 											<button
 												type="button"
 												className="open-patient"
-												disabled={openingId !== null}
 												onClick={() => openCard(patient)}
 												aria-label={`Otwórz Kartę: ${patient.name}`}
 											>
-												{openingId === patient.id ? "Otwieranie…" : "Otwórz Kartę"}
+												Otwórz Kartę
 											</button>
 										</td>
 										<td className="delete-cell">
 											<button
 												className="icon-button delete-share"
 												type="button"
-												aria-label={`Usuń udostępnienie: ${patient.name}`}
+												aria-label={t("dashboard.removeShare.actionFor", { name: patient.name })}
 												onClick={() => {
 													setSelected(patient)
 													setRemoveError("")
@@ -325,21 +301,20 @@ export function DashboardPage() {
 				</div>
 			</main>
 			{selected && (
-				<Modal title="Usuń udostępnienie" busy={removing} onClose={() => setSelected(null)}>
-					<p>
-						Czy usunąć udostępnienie dokumentacji pacjenta <strong>{selected.name}</strong>?
-					</p>
-					<p>
-						Utracisz dostęp do dokumentacji. Konto pacjenta i jego udostępnienia innym specjalistom
-						zostaną zachowane.
-					</p>
+				<Modal
+					title={t("dashboard.removeShare.title")}
+					busy={removing}
+					onClose={() => setSelected(null)}
+				>
+					<p>{t("dashboard.removeShare.question", { name: selected.name })}</p>
+					<p>{t("dashboard.removeShare.consequence")}</p>
 					<Notice error>{removeError}</Notice>
 					<div className="modal-actions">
 						<button className="import-button" disabled={removing} onClick={() => setSelected(null)}>
-							Anuluj
+							{t("dashboard.removeShare.cancel")}
 						</button>
 						<button className="app-button danger-button" disabled={removing} onClick={remove}>
-							{removing ? "Usuwanie…" : "Usuń udostępnienie"}
+							{t(removing ? "dashboard.removeShare.pending" : "dashboard.removeShare.title")}
 						</button>
 					</div>
 				</Modal>

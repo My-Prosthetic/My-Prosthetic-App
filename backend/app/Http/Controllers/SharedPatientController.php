@@ -29,14 +29,19 @@ class SharedPatientController extends Controller
         $phrase = trim(User::searchNameFrom($request->string('q')->toString()));
 
         if ($phrase !== '') {
-            $query->where(function (Builder $match) use ($phrase): void {
+            $id = trim(preg_replace('/^(?:id:\s*(?:#?mp-)?|#?mp-)/', '', $phrase, 1, $hasPrefix) ?? '');
+            $searchById = preg_match('/\A[0-9a-f-]*[0-9a-f][0-9a-f-]*\z/', $id) === 1
+                && ($hasPrefix > 0 || strlen($id) >= 6);
+
+            $query->where(function (Builder $match) use ($phrase, $id, $searchById): void {
                 $match->where(function (Builder $names) use ($phrase): void {
                     foreach (preg_split('/\s+/u', $phrase, -1, PREG_SPLIT_NO_EMPTY) as $word) {
                         $names->whereRaw("users.search_name LIKE ? ESCAPE '!'", [$this->like($word)]);
                     }
-                })->orWhereRaw("LOWER(CAST(users.id AS TEXT)) LIKE ? ESCAPE '!'", [
-                    $this->like(preg_replace('/^(id:\s*)?#?(mp-)?/i', '', $phrase)),
-                ]);
+                });
+                if ($searchById) {
+                    $match->orWhereRaw("LOWER(CAST(users.id AS TEXT)) LIKE ? ESCAPE '!'", [$this->like($id)]);
+                }
             });
         }
 

@@ -247,9 +247,7 @@ export function deleteLocalShare(expectedAccountKey: string, specialistId: strin
 
 		const processing = queued.find((item) => item.status === "processing")
 
-		const wasNeverSynced = !processing && queued.some((item) => item.operation === "create")
-
-		const needsDelete = processing ? processing.operation !== "delete" : !wasNeverSynced
+		const needsDelete = processing?.operation !== "delete"
 
 		tx.update(shares)
 			.set({ deletedAt: now, updatedAt: now })
