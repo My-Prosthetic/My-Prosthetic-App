@@ -1133,7 +1133,7 @@
 		"incidents": "Incydenty",
 		"notFound": "Ta zgoda już nie istnieje. Zamknij okno i odśwież listę.",
 		"revoke": "Usuń",
-		"revokeConfirmation": "Odebrać dostęp dla {{name}}? Zmiana na serwerze zacznie obowiązywać po synchronizacji.",
+		"revokeConfirmation": "Cofnąć dostęp dla {{name}}? Po synchronizacji protetyk utraci dostęp do udostępnionych danych. Po wykonaniu tej operacji nie można jej anulować.",
 		"revokeError": "Nie udało się zapisać odebrania dostępu. Spróbuj ponownie."
 	}
 }

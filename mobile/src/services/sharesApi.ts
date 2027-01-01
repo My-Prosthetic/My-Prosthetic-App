@@ -24,35 +24,47 @@ type SharesResponse = {
 	data: Share[]
 }
 
-export async function getShares(): Promise<Share[]> {
-	const response = await apiClient.get<SharesResponse>("/shares")
+const authorization = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } })
+
+export async function getShares(token: string): Promise<Share[]> {
+	const response = await apiClient.get<SharesResponse>("/shares", authorization(token))
 	return response.data.data
 }
 
 export async function createShare(
 	specialistId: string,
-	permissions: SharePermissions
+	permissions: SharePermissions,
+	token: string
 ): Promise<Share> {
-	const response = await apiClient.post<ShareResponse>("/shares", {
-		specialist_id: specialistId.toLowerCase(),
-		permissions,
-	})
+	const response = await apiClient.post<ShareResponse>(
+		"/shares",
+		{
+			specialist_id: specialistId.toLowerCase(),
+			permissions,
+		},
+		authorization(token)
+	)
 
 	return response.data.data
 }
 
 export async function updateShare(
 	specialistId: string,
-	permissions: SharePermissions
+	permissions: SharePermissions,
+	token: string
 ): Promise<Share> {
 	const response = await apiClient.put<ShareResponse>(
 		`/shares/${encodeURIComponent(specialistId.toLowerCase())}`,
-		{ permissions }
+		{ permissions },
+		authorization(token)
 	)
 
 	return response.data.data
 }
 
-export async function deleteShare(specialistId: string): Promise<void> {
-	await apiClient.delete(`/shares/${encodeURIComponent(specialistId.toLowerCase())}`)
+export async function deleteShare(specialistId: string, token: string): Promise<void> {
+	await apiClient.delete(
+		`/shares/${encodeURIComponent(specialistId.toLowerCase())}`,
+		authorization(token)
+	)
 }

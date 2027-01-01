@@ -23,6 +23,9 @@ import { Directory, File, Paths } from "expo-file-system"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useTranslation } from "react-i18next"
 import { ThemeColors, useTheme } from "@/context/ThemeContext"
+import { useAuth } from "@/context/AuthContext"
+import { useShares } from "@/src/hooks/useShares"
+import { syncPendingShares } from "@/src/services/sharesSync"
 import { getDatabaseSession } from "@/db/client"
 import {
 	createIncident,
@@ -202,6 +205,9 @@ export default function NewIncidentScreen() {
 	const [timePickerOpen, setTimePickerOpen] = useState(false)
 	const [incidentType, setIncidentType] = useState("")
 	const [isSharingWithProsthetist, setIsSharingWithProsthetist] = useState(false)
+	const { sessionKey } = useAuth()
+	const { shares } = useShares()
+	const [selectedRecipients, setSelectedRecipients] = useState<string[]>([])
 	const [activity, setActivity] = useState("")
 	const [description, setDescription] = useState("")
 	const [intensity, setIntensity] = useState(0)
@@ -472,7 +478,17 @@ export default function NewIncidentScreen() {
 		if (!originalMediaRef.current.photos.includes(uri)) deleteIncidentMediaFile(uri)
 		setPhotoUris((current) => current.filter((value) => value !== uri))
 	}
-	const saveIncident = async () => {
+	const recipients = editId
+		? []
+		: shares.filter(
+				({ permissions }) =>
+					selectedProsthesisId && permissions.prostheses.includes(selectedProsthesisId)
+			)
+	const recipientIds = recipients
+		.map(({ specialist }) => specialist.id)
+		.filter((id) => selectedRecipients.includes(id))
+
+	const saveIncident = async (now: number) => {
 		if (editId && !editRecord) return
 		if (!selectedProsthesisId) {
 			Alert.alert(t("common.error"), t("newIncident.validation.prosthesis"))
@@ -491,7 +507,7 @@ export default function NewIncidentScreen() {
 			Alert.alert(t("common.error"), t("newIncident.validation.time"))
 			return
 		}
-		if (new Date(occurredAt).getTime() > Date.now()) {
+		if (new Date(occurredAt).getTime() > now) {
 			Alert.alert(t("common.error"), t("newIncident.validation.futureDate"))
 			return
 		}
@@ -509,7 +525,9 @@ export default function NewIncidentScreen() {
 				occurredAt,
 				photoUris,
 				audioUri,
-				isSharingWithProsthetist,
+				isSharingWithProsthetist: recipients.length
+					? recipientIds.length > 0
+					: isSharingWithProsthetist,
 			}
 			if (editId) {
 				const updated = await updateIncident(editId, input)
@@ -520,7 +538,15 @@ export default function NewIncidentScreen() {
 				if (originalMediaRef.current.audio && originalMediaRef.current.audio !== audioUri) {
 					deleteIncidentMediaFile(originalMediaRef.current.audio)
 				}
-			} else await createIncident(input)
+			} else {
+				const sharing =
+					sessionKey && recipientIds.length ? { accountKey: sessionKey, recipientIds } : undefined
+				await createIncident(input, sharing)
+				if (sharing)
+					void syncPendingShares(sharing.accountKey).catch(() => {
+						console.warn("Could not run the share queue")
+					})
+			}
 			savedRef.current = true
 			Alert.alert(t("newIncident.savedTitle"), t("newIncident.savedMessage"), [
 				{ text: t("common.save"), onPress: () => router.back() },
@@ -804,16 +830,36 @@ export default function NewIncidentScreen() {
 					</>
 				)}
 
-				<ThemedView
-					style={styles.sharingLine}
-					onPress={() => setIsSharingWithProsthetist((checked) => !checked)}
-				>
-					<ThemedText tx="newIncident.shareWithProsthetist" variant="H1" colorName="blue2" />
-					<ThemedCheckbox
-						checked={isSharingWithProsthetist}
+				{recipients.map(({ specialist }) => (
+					<ThemedView key={specialist.id} style={styles.sharingLine}>
+						<View>
+							<ThemedText tx="newIncident.shareWithProsthetist" variant="H1" colorName="blue2" />
+							<ThemedText>{specialist.name}</ThemedText>
+						</View>
+						<ThemedCheckbox
+							checked={recipientIds.includes(specialist.id)}
+							onPress={() =>
+								setSelectedRecipients((ids) =>
+									ids.includes(specialist.id)
+										? ids.filter((id) => id !== specialist.id)
+										: [...ids, specialist.id]
+								)
+							}
+						/>
+					</ThemedView>
+				))}
+				{recipients.length === 0 && (
+					<ThemedView
+						style={styles.sharingLine}
 						onPress={() => setIsSharingWithProsthetist((checked) => !checked)}
-					/>
-				</ThemedView>
+					>
+						<ThemedText tx="newIncident.shareWithProsthetist" variant="H1" colorName="blue2" />
+						<ThemedCheckbox
+							checked={isSharingWithProsthetist}
+							onPress={() => setIsSharingWithProsthetist((checked) => !checked)}
+						/>
+					</ThemedView>
+				)}
 
 				{selectedProsthesisId && (
 					<>
@@ -900,7 +946,7 @@ export default function NewIncidentScreen() {
 
 				<ThemedView
 					colorName="blue2"
-					onPress={() => void saveIncident()}
+					onPress={() => void saveIncident(Date.now())}
 					disabled={isSaving || !selectedProsthesisId || Boolean(editId && !editRecord)}
 					style={[
 						styles.saveButton,

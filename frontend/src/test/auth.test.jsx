@@ -65,11 +65,21 @@ describe("session routing", () => {
 		expect(await screen.findByRole("heading", { name: "ZALOGUJ" })).toBeVisible()
 	})
 	it("restores the authenticated session from the specialist profile", async () => {
-		vi.spyOn(http, "get").mockResolvedValue({
-			data: { data: { name: "Anna", role: "prosthetist" } },
-		})
+		vi.spyOn(http, "get").mockImplementation((url) =>
+			Promise.resolve({
+				data:
+					url === "/api/profile"
+						? { data: { name: "Anna", role: "prosthetist" } }
+						: {
+								data: [],
+								counts: { all: 0, attention: 0 },
+								attention_available: true,
+								meta: { current_page: 1, last_page: 1, total: 0, from: null, to: null },
+							},
+			})
+		)
 		renderApp("/dashboard")
-		expect(await screen.findByText("Witaj, Anna.")).toBeVisible()
+		expect(await screen.findByText("Anna")).toBeVisible()
 	})
 	it("does not reveal protected content when session checks fail", async () => {
 		vi.spyOn(http, "get").mockRejectedValue(new Error("network"))

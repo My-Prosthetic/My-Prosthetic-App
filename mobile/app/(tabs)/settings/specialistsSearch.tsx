@@ -13,6 +13,7 @@ import { getAllProstheses } from "@/db/repositories/prosthesisRepository"
 import { useAuth } from "@/context/AuthContext"
 import { createLocalShare } from "@/db/repositories/shareRepository"
 import { getShareableIncidents } from "@/db/repositories/shareIncidentRepository"
+import { syncPendingShares } from "@/src/services/sharesSync"
 
 export default function SpecialistsSearchScreen() {
 	const { t } = useTranslation()
@@ -164,6 +165,9 @@ export default function SpecialistsSearchScreen() {
 						createLocalShare(sessionKey, {
 							specialist: selectedSpecialist,
 							permissions,
+						})
+						void syncPendingShares(sessionKey).catch(() => {
+							console.warn("Could not run the share queue")
 						})
 					}}
 				/>

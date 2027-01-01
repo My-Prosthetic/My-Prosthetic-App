@@ -58,6 +58,16 @@ async function readBinding(): Promise<AccountBinding | null> {
 	return null
 }
 
+export async function getLocalAccountToken(expectedAccountKey: string): Promise<string | null> {
+	const token = await SecureStore.getItemAsync("auth_token")
+	const binding = await readBinding()
+	return token &&
+		binding?.key === expectedAccountKey &&
+		binding.tokenHash === (await tokenHash(token))
+		? token
+		: null
+}
+
 async function openAccount(key: string, name?: string, token?: string) {
 	const legacyOwner = await SecureStore.getItemAsync(LEGACY_OWNER)
 	const database = getAccountDatabase(key, legacyOwner === key)

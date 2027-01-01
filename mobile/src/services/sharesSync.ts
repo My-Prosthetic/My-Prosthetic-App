@@ -1,24 +1,40 @@
 import { and, asc, eq, inArray } from "drizzle-orm"
 
-import type { LocalDatabase } from "@/db/client"
+import { getDatabaseSession, type DatabaseSession, type LocalDatabase } from "@/db/client"
 import { shareSyncQueue } from "@/db/schema/shareSyncQueue"
-import { getDatabaseSession } from "@/db/client"
 import { createShare, updateShare, deleteShare, getShares } from "./sharesApi"
 import type { SharePermissions } from "@/db/schema/shares"
-const activeSyncAccounts = new Set<string>()
+import { getLocalAccountToken } from "./localAccountService"
+import { pushSharedRecords } from "./sharedRecordsSync"
 
-export async function syncPendingShares(expectedAccountKey: string): Promise<void> {
-	if (activeSyncAccounts.has(expectedAccountKey)) {
-		return
+const activeSyncAccounts = new Map<string, Promise<void>>()
+const queuedReruns = new Set<string>()
+
+export function syncPendingShares(expectedAccountKey: string): Promise<void> {
+	const existing = activeSyncAccounts.get(expectedAccountKey)
+	if (existing) {
+		queuedReruns.add(expectedAccountKey)
+		return existing
 	}
 
-	activeSyncAccounts.add(expectedAccountKey)
-
-	try {
-		await runSync(expectedAccountKey)
-	} finally {
+	const pending = (async () => {
+		do {
+			queuedReruns.delete(expectedAccountKey)
+			await runSync(expectedAccountKey)
+		} while (queuedReruns.has(expectedAccountKey))
+	})().finally(() => {
 		activeSyncAccounts.delete(expectedAccountKey)
-	}
+		queuedReruns.delete(expectedAccountKey)
+	})
+	activeSyncAccounts.set(expectedAccountKey, pending)
+	return pending
+}
+
+async function getSyncSession(expectedAccountKey: string) {
+	const session = getDatabaseSession()
+	if (!session || session.key === "guest" || session.key !== expectedAccountKey) return null
+	const token = await getLocalAccountToken(expectedAccountKey)
+	return token && getDatabaseSession() === session ? { session, token } : null
 }
 
 function samePermissions(a: SharePermissions, b: SharePermissions): boolean {
@@ -39,7 +55,8 @@ function samePermissions(a: SharePermissions, b: SharePermissions): boolean {
 }
 
 async function recoverInterruptedOperations(
-	expectedAccountKey: string,
+	session: DatabaseSession,
+	token: string,
 	database: LocalDatabase["db"],
 	patientId: string
 ): Promise<void> {
@@ -58,10 +75,10 @@ async function recoverInterruptedOperations(
 	if (interrupted.length === 0) return
 
 	// Ask the backend for the actual current state.
-	const serverShares = await getShares()
+	const serverShares = await getShares(token)
 
 	const currentSession = getDatabaseSession()
-	if (!currentSession || currentSession.key !== expectedAccountKey) return
+	if (currentSession !== session) return
 
 	for (const item of interrupted) {
 		const serverShare = serverShares.find(
@@ -119,21 +136,20 @@ async function recoverInterruptedOperations(
 }
 
 async function runSync(expectedAccountKey: string): Promise<void> {
-	const session = getDatabaseSession()
-
-	if (!session || session.key === "guest" || session.key !== expectedAccountKey) {
-		return
-	}
+	const context = await getSyncSession(expectedAccountKey)
+	if (!context) return
+	const { session, token } = context
 
 	const patientId = session.key.slice("user_".length)
 	const database = session.database.db
 
 	try {
-		await recoverInterruptedOperations(expectedAccountKey, database, patientId)
+		await recoverInterruptedOperations(session, token, database, patientId)
 	} catch (error) {
 		console.error("Failed to recover interrupted share operations:", error)
 		return
 	}
+	if (getDatabaseSession() !== session) return
 
 	const queue = database
 		.select()
@@ -152,7 +168,7 @@ async function runSync(expectedAccountKey: string): Promise<void> {
 		// Check that the account hasn't changed.
 		const currentSession = getDatabaseSession()
 
-		if (!currentSession || currentSession.key !== expectedAccountKey) {
+		if (currentSession !== session) {
 			return
 		}
 
@@ -171,13 +187,17 @@ async function runSync(expectedAccountKey: string): Promise<void> {
 		}
 
 		try {
+			if (item.operation !== "delete" && item.permissions) {
+				await pushSharedRecords(session, token, [item.permissions])
+				if (getDatabaseSession() !== session) return
+			}
 			switch (item.operation) {
 				case "create":
 					if (!item.permissions) {
 						throw new Error("Missing permissions for CREATE operation.")
 					}
 
-					await createShare(item.specialistId, item.permissions)
+					await createShare(item.specialistId, item.permissions, token)
 					break
 
 				case "update":
@@ -185,17 +205,19 @@ async function runSync(expectedAccountKey: string): Promise<void> {
 						throw new Error("Missing permissions for UPDATE operation.")
 					}
 
-					await updateShare(item.specialistId, item.permissions)
+					await updateShare(item.specialistId, item.permissions, token)
 					break
 
 				case "delete":
-					await deleteShare(item.specialistId)
+					await deleteShare(item.specialistId, token)
 					break
 			}
 
 			// The API request succeeded. Remove this queue entry.
+			if (getDatabaseSession() !== session) return
 			database.delete(shareSyncQueue).where(eq(shareSyncQueue.id, item.id)).run()
 		} catch (error) {
+			if (getDatabaseSession() !== session) return
 			// Keep the operation for a later retry.
 			database
 				.update(shareSyncQueue)

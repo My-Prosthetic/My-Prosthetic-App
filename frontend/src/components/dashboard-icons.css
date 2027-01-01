@@ -1,0 +1,26 @@
+.dashboard-icon {
+	display: inline-block;
+	flex-shrink: 0;
+	width: 26px;
+	height: 26px;
+	background: currentColor;
+	mask: var(--icon) center / contain no-repeat;
+}
+.icon-home {
+	--icon: url("../assets/icons/home.svg");
+}
+.icon-search {
+	--icon: url("../assets/icons/search.svg");
+}
+.icon-trash {
+	--icon: url("../assets/icons/trash-bin.svg");
+}
+.icon-profile {
+	--icon: url("../assets/icons/person-gear.svg");
+}
+.icon-previous {
+	--icon: url("../assets/icons/chevron-left.svg");
+}
+.icon-next {
+	--icon: url("../assets/icons/chevron-right.svg");
+}

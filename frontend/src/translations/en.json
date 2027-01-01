@@ -95,6 +95,15 @@
 	"dashboard": {
 		"title": "SPECIALIST PANEL",
 		"welcome": "Hello, {{name}}.",
-		"logout": "LOG OUT"
+		"logout": "LOG OUT",
+		"removeShare": {
+			"title": "Remove sharing",
+			"actionFor": "Remove sharing: {{name}}",
+			"question": "Remove access to {{name}}’s patient records?",
+			"consequence": "You will lose access to the shared data. Once completed, this action cannot be undone.",
+			"cancel": "Cancel",
+			"pending": "Removing…",
+			"success": "Sharing removed: {{name}}."
+		}
 	}
 }
